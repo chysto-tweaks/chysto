@@ -54,4 +54,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           $name = "CHYSTO-$env:GITHUB_REF_NAME-portable.exe"
-          gh release create $env:GITHUB_REF_NAME $name "$name.sha256" CHYSTO-portable.exe CHYSTO-portable.exe.sha256 --draft --generate-notes --title "CHYSTO $env:GITHUB_REF_NAME"
+          # Hand-written notes for the version if there are any, else GitHub's own list.
+          $notes = "docs/release-notes/$env:GITHUB_REF_NAME.md"
+          $text = if (Test-Path $notes) { @('--notes-file', $notes) } else { @('--generate-notes') }
+          gh release create $env:GITHUB_REF_NAME $name "$name.sha256" CHYSTO-portable.exe CHYSTO-portable.exe.sha256 --draft @text --title "CHYSTO $env:GITHUB_REF_NAME"

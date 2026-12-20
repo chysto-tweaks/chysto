@@ -59,7 +59,7 @@
       "group": "apps",
       "risk": "safe",
       "reversibility": "reinstallable",
-      "verified": false,
+      "verified": true,
       "reboot": false,
       "min_build": null,
       "max_build": null,
@@ -524,7 +524,7 @@
       "group": "apps",
       "risk": "safe",
       "reversibility": "reinstallable",
-      "verified": false,
+      "verified": true,
       "reboot": false,
       "min_build": null,
       "max_build": null,
@@ -1714,14 +1714,18 @@
       "reboot": false,
       "min_build": null,
       "max_build": null,
-      "editions": [],
+      "editions": [
+        "pro",
+        "enterprise",
+        "education"
+      ],
       "title": {
         "uk": "Вимкнути OneDrive",
         "en": "Turn off OneDrive"
       },
       "description": {
-        "uk": "OneDrive не запускається й нічого не синхронізує, його тека зникає з Провідника. Сама програма і файли на диску лишаються. Файли, які є лише в хмарі, відкриватимуться тільки на сайті OneDrive.",
-        "en": "OneDrive stops starting and syncing, and its folder leaves Explorer. The program and the files on disk stay. Files that exist only in the cloud open only on the OneDrive website."
+        "uk": "OneDrive не запускається й нічого не синхронізує, його тека зникає з Провідника. Сама програма і файли на диску лишаються. Файли, які є лише в хмарі, відкриватимуться тільки на сайті OneDrive. Працює у Windows Pro; Home цю політику ігнорує.",
+        "en": "OneDrive stops starting and syncing, and its folder leaves Explorer. The program and the files on disk stay. Files that exist only in the cloud open only on the OneDrive website. Works on Windows Pro; Home ignores this policy."
       },
       "impact": null,
       "action": [

@@ -19,6 +19,7 @@ category = "junk"
 group = "apps"
 risk = "safe"
 reversibility = "reinstallable"
+verified = true
 title = { uk = "Видалити Microsoft 365 Copilot", en = "Remove Microsoft 365 Copilot" }
 description = { uk = "Прибирає застосунок-вітрину Microsoft 365. Сам Office, якщо він встановлений, лишається.", en = "Removes the Microsoft 365 hub app. Office itself, if installed, stays." }
 action = [{ type = "appx", package = "Microsoft.MicrosoftOfficeHub", image = true, store = "9WZDNCRD29V9" }]
@@ -172,6 +173,7 @@ category = "junk"
 group = "apps"
 risk = "safe"
 reversibility = "reinstallable"
+verified = true
 title = { uk = "Видалити Family Safety", en = "Remove Family Safety" }
 description = { uk = "Прибирає застосунок батьківського контролю. Не вмикай, якщо обмежуєш дитячий обліковий запис.", en = "Removes the parental controls app. Leave it if you manage a child's account." }
 action = [{ type = "appx", package = "MicrosoftCorporationII.MicrosoftFamily", image = true, store = "9PDJDJS743XF" }]
@@ -532,8 +534,10 @@ group = "onedrive"
 risk = "advanced"
 reversibility = "reversible"
 verified = true
+# The OneDrive sync policy is honoured on Pro, Enterprise and Education only.
+editions = ["pro", "enterprise", "education"]
 title = { uk = "Вимкнути OneDrive", en = "Turn off OneDrive" }
-description = { uk = "OneDrive не запускається й нічого не синхронізує, його тека зникає з Провідника. Сама програма і файли на диску лишаються. Файли, які є лише в хмарі, відкриватимуться тільки на сайті OneDrive.", en = "OneDrive stops starting and syncing, and its folder leaves Explorer. The program and the files on disk stay. Files that exist only in the cloud open only on the OneDrive website." }
+description = { uk = "OneDrive не запускається й нічого не синхронізує, його тека зникає з Провідника. Сама програма і файли на диску лишаються. Файли, які є лише в хмарі, відкриватимуться тільки на сайті OneDrive. Працює у Windows Pro; Home цю політику ігнорує.", en = "OneDrive stops starting and syncing, and its folder leaves Explorer. The program and the files on disk stay. Files that exist only in the cloud open only on the OneDrive website. Works on Windows Pro; Home ignores this policy." }
 action = [{ type = "registry", hive = "HKLM", key = 'SOFTWARE\Policies\Microsoft\Windows\OneDrive', name = "DisableFileSyncNGSC", on = { dword = 1 } }]
 
 [[tweak]]

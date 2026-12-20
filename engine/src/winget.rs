@@ -77,6 +77,30 @@ impl Winget {
         Self::install_from(id, "msstore")
     }
 
+    /// Updates App Installer, the package winget itself ships in, from the
+    /// community source. A new Windows ships a winget (1.6) that cannot reach
+    /// the Microsoft Store source; a current one can.
+    pub fn update_app_installer(&mut self) -> Result<(), Error> {
+        let output = run(&[
+            "upgrade",
+            "--id",
+            "Microsoft.AppInstaller",
+            "--exact",
+            "--source",
+            SOURCE,
+            "--silent",
+            "--accept-package-agreements",
+            "--accept-source-agreements",
+            "--disable-interactivity",
+        ])?;
+        let code = output.status.code().unwrap_or(-1) as u32;
+        if output.status.success() || code == UPDATE_NOT_APPLICABLE || code == NO_APPLICATIONS_FOUND {
+            Ok(())
+        } else {
+            Err(failure(&output))
+        }
+    }
+
     /// The programs winget can update. Reads only: nothing is installed.
     pub fn upgrades(&self) -> Result<Vec<Upgrade>, Error> {
         let output = run(&["upgrade", "--source", SOURCE, "--disable-interactivity"])?;

@@ -264,13 +264,27 @@ fn opening_stage(layout: &setup::Layout) -> setup::Stage {
     }
 }
 
+/// A size cut down to the work area of the screen the window is on: a laptop
+/// with a 1366×768 screen has only about 720 points of height above the taskbar.
+fn fit(window: &WebviewWindow, width: f64, height: f64) -> (f64, f64) {
+    let monitor = window.current_monitor().ok().flatten().or_else(|| window.primary_monitor().ok().flatten());
+    match monitor {
+        Some(monitor) => {
+            let area = monitor.work_area().size.to_logical::<f64>(monitor.scale_factor());
+            (width.min(area.width), height.min(area.height))
+        }
+        None => (width, height),
+    }
+}
+
 /// The app's window is large and resizable; setup and removal are a small fixed card.
 fn shape(window: &WebviewWindow, stage: setup::Stage) -> tauri::Result<()> {
     if stage == setup::Stage::App {
+        let (width, height) = fit(window, 1280.0, 820.0);
         window.set_resizable(true)?;
         window.set_maximizable(true)?;
-        window.set_min_size(Some(LogicalSize::new(1080.0, 680.0)))?;
-        window.set_size(LogicalSize::new(1280.0, 820.0))?;
+        window.set_min_size(Some(LogicalSize::new(width.min(1080.0), height.min(680.0))))?;
+        window.set_size(LogicalSize::new(width, height))?;
     } else {
         window.set_min_size(None::<LogicalSize<f64>>)?;
         window.set_size(LogicalSize::new(920.0, 560.0))?;
@@ -392,9 +406,7 @@ pub fn run() {
                     if stage == setup::Stage::App && start_with_rights() {
                         std::process::exit(0);
                     }
-                    if stage != setup::Stage::App {
-                        let _ = shape(&window, stage);
-                    }
+                    let _ = shape(&window, stage);
                 }
                 window.show()?;
             }

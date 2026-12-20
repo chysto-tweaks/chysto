@@ -17,7 +17,7 @@ Version 0.1.0 is a preview, and it is honest about what it does:
 | Installing apps (112 in the catalog) | Works, through `winget`. |
 | Profiles (`.chysto` files) | Work: save, open, move to another PC. |
 
-101 of the settings are marked `verified = true`: each was applied, survived a restart and was rolled back on a clean Windows 11 26H2 in a virtual machine ([how](docs/TESTING.md)). The rest could not be tested on that image. Windows Home and Pro have not been tested yet.
+103 of the settings are marked `verified = true`: each was applied, survived a restart and was rolled back on a clean Windows 11 26H2 in a virtual machine, on Home, Pro and Enterprise ([how](docs/TESTING.md)). The rest could not be tested: those apps are not in the current Windows images, or a VM has no High performance plan, or Windows deletes the app for good.
 
 ## What it does
 

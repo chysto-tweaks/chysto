@@ -120,13 +120,21 @@ fn restore_appx(package: &str, store: Option<&str>) -> Result<(), Error> {
         return Ok(());
     }
     match store {
-        // A new Windows ships a winget too old to reach the Store, so the hint matters.
-        Some(id) => Winget.install_from_store(id).map_err(|error| {
-            Error::Backend(format!(
-                "{package}: could not install it from the Microsoft Store ({error}). \
-                 If winget is out of date, update App Installer in the Microsoft Store and roll back again"
-            ))
-        }),
+        // A new Windows ships a winget too old to reach the Store: on a first
+        // failure, update App Installer (it carries winget) and try once more.
+        Some(id) => {
+            let mut winget = Winget;
+            winget.install_from_store(id).or_else(|_| {
+                winget.update_app_installer()?;
+                winget.install_from_store(id)
+            })
+            .map_err(|error| {
+                Error::Backend(format!(
+                    "{package}: could not install it from the Microsoft Store ({error}). \
+                     Update App Installer in the Microsoft Store and roll back again"
+                ))
+            })
+        }
         None => Err(Error::Backend(format!(
             "{package}: Windows deleted the files of this app and it cannot be installed automatically; \
              look for it in the Microsoft Store"

@@ -1,0 +1,1137 @@
+//! The engine on a fake system: every tweak of the real catalog goes on and
+//! comes back off, and the failure paths leave nothing half-done.
+
+use std::path::Path;
+
+use chysto_engine::app::App;
+use chysto_engine::apps::{install_all, parse_export, FakePackages, Progress};
+use chysto_engine::backend::{FakeBackend, Overlay, SystemBackend};
+use chysto_engine::catalog::Catalog;
+use chysto_engine::engine::{apply, detect, plan, revert_all, revert_session};
+use chysto_engine::hardware::{is_discrete, is_virtual, recommend, short_cpu, short_gpu, Gpu, Hardware, Reason};
+use chysto_engine::journal::Journal;
+use chysto_engine::model::{Edition, Hive, Protection, RegValue, RestorePoint, StartType, Target, TweakState, Unavailable, Value};
+use chysto_engine::profile::Profile;
+use chysto_engine::Error;
+
+fn real_catalog() -> Catalog {
+    Catalog::load_dir(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../catalog")).expect("catalog loads")
+}
+
+fn reg(name: &str) -> Target {
+    Target::Registry { hive: Hive::Hkcu, key: "Software\\Test".to_string(), name: name.to_string() }
+}
+
+fn dword(value: u32) -> Value {
+    Value::Reg(Some(RegValue::Dword(value)))
+}
+
+/// Two registry tweaks and one service tweak, small enough to reason about.
+fn small_catalog() -> Catalog {
+    let tweaks = r#"
+        [[tweak]]
+        id = "pair"
+        category = "ui"
+        group = "test"
+        risk = "safe"
+        reversibility = "reversible"
+        title = { uk = "Пара", en = "Pair" }
+        description = { uk = "Два значення.", en = "Two values." }
+        [[tweak.action]]
+        type = "registry"
+        hive = "HKCU"
+        key = 'Software\Test'
+        name = "First"
+        on = { dword = 0 }
+        off = { dword = 1 }
+        [[tweak.action]]
+        type = "registry"
+        hive = "HKCU"
+        key = 'Software\Test'
+        name = "Second"
+        on = { dword = 0 }
+
+        [[tweak]]
+        id = "service"
+        category = "perf"
+        group = "test"
+        risk = "advanced"
+        reversibility = "reversible"
+        reboot = true
+        title = { uk = "Служба", en = "Service" }
+        description = { uk = "Вимикає службу.", en = "Disables a service." }
+        [[tweak.action]]
+        type = "service"
+        name = "Svc"
+        on = "disabled"
+        off = "automatic"
+
+        [[tweak]]
+        id = "new-only"
+        category = "privacy"
+        group = "test"
+        risk = "safe"
+        reversibility = "reversible"
+        min_build = 99999
+        title = { uk = "Нове", en = "New" }
+        description = { uk = "Лише для нових збірок.", en = "New builds only." }
+        [[tweak.action]]
+        type = "registry"
+        hive = "HKCU"
+        key = 'Software\Test'
+        name = "Third"
+        on = { dword = 1 }
+    "#;
+    Catalog::from_toml(&[tweaks], &[]).expect("small catalog parses")
+}
+
+#[test]
+fn real_catalog_has_no_lint_problems() {
+    let catalog = real_catalog();
+    assert!(catalog.tweaks.len() >= 80, "expected the full catalog, got {}", catalog.tweaks.len());
+    assert_eq!(catalog.presets.len(), 4);
+    assert_eq!(catalog.lint(), Vec::<String>::new());
+}
+
+#[test]
+fn every_real_tweak_goes_on_and_rolls_back_exactly() {
+    let catalog = real_catalog();
+    for tweak in &catalog.tweaks {
+        let pristine = FakeBackend::with_defaults(&catalog);
+        let mut backend = pristine.clone();
+        let mut journal = Journal::default();
+        assert_eq!(detect(tweak, &backend).unwrap(), TweakState::Off, "{} starts off", tweak.id);
+
+        let plan = plan(&catalog, &backend, &journal, &[(tweak.id.as_str(), true)]).unwrap();
+        let outcome = apply(&plan, &mut backend, &mut journal).unwrap();
+        assert_eq!(outcome.failure, None, "{} applies", tweak.id);
+        assert_eq!(detect(tweak, &backend).unwrap(), TweakState::On, "{} is on after apply", tweak.id);
+
+        let reverted = revert_session(outcome.session.unwrap(), &mut backend, &mut journal).unwrap();
+        assert!(reverted.skipped.is_empty());
+        assert_eq!(backend.state, pristine.state, "{} rolls back to the starting state", tweak.id);
+    }
+}
+
+#[test]
+fn every_real_preset_applies_and_rolls_back_exactly() {
+    let catalog = real_catalog();
+    for preset in &catalog.presets {
+        let pristine = FakeBackend::with_defaults(&catalog);
+        let mut backend = pristine.clone();
+        let mut journal = Journal::default();
+        let wanted: Vec<(&str, bool)> = preset.tweaks.iter().map(|id| (id.as_str(), true)).collect();
+
+        let plan = plan(&catalog, &backend, &journal, &wanted).unwrap();
+        assert_eq!(plan.steps.len(), preset.tweaks.len(), "preset {}", preset.id);
+        let summary = plan.summary(&catalog);
+        assert_eq!(summary.irreversible, 0, "preset {}", preset.id);
+        if preset.reversible_only {
+            assert_eq!(summary.reinstallable, 0, "preset {}", preset.id);
+        }
+        assert_eq!(apply(&plan, &mut backend, &mut journal).unwrap().failure, None);
+        for id in &preset.tweaks {
+            assert_eq!(detect(catalog.get(id).unwrap(), &backend).unwrap(), TweakState::On, "{id}");
+        }
+
+        revert_all(&mut backend, &mut journal).unwrap();
+        assert_eq!(backend.state, pristine.state, "preset {} rolls back", preset.id);
+    }
+}
+
+#[test]
+fn planning_changes_nothing() {
+    let catalog = small_catalog();
+    let backend = FakeBackend::with_defaults(&catalog);
+    let before = backend.clone();
+    let plan = plan(&catalog, &backend, &Journal::default(), &[("pair", true), ("service", true)]).unwrap();
+    assert_eq!(plan.steps.len(), 2);
+    assert_eq!(plan.summary(&catalog).changes, 3);
+    assert!(plan.summary(&catalog).reboot);
+    assert_eq!(backend.state, before.state);
+}
+
+#[test]
+fn targets_already_on_are_left_out_of_the_plan() {
+    let catalog = small_catalog();
+    let mut backend = FakeBackend::with_defaults(&catalog);
+    backend.set(reg("First"), dword(0));
+    assert_eq!(detect(catalog.get("pair").unwrap(), &backend).unwrap(), TweakState::Partial);
+
+    let plan = plan(&catalog, &backend, &Journal::default(), &[("pair", true)]).unwrap();
+    assert_eq!(plan.steps[0].changes.len(), 1);
+    assert_eq!(plan.steps[0].changes[0].target, reg("Second"));
+
+    let mut journal = Journal::default();
+    apply(&plan, &mut backend, &mut journal).unwrap();
+    let again = chysto_engine::engine::plan(&catalog, &backend, &journal, &[("pair", true)]).unwrap();
+    assert!(again.steps.is_empty(), "a tweak that is on needs no writes");
+}
+
+#[test]
+fn turning_off_puts_back_what_was_there_before() {
+    let catalog = small_catalog();
+    let mut backend = FakeBackend::with_defaults(&catalog);
+    backend.set(reg("First"), dword(7));
+    let mut journal = Journal::default();
+
+    let on = plan(&catalog, &backend, &journal, &[("pair", true)]).unwrap();
+    apply(&on, &mut backend, &mut journal).unwrap();
+    let off = plan(&catalog, &backend, &journal, &[("pair", false)]).unwrap();
+    apply(&off, &mut backend, &mut journal).unwrap();
+
+    assert_eq!(backend.read(&reg("First")).unwrap(), dword(7), "the user's own value comes back, not the default");
+    assert_eq!(backend.read(&reg("Second")).unwrap(), Value::Reg(None));
+    assert_eq!(journal.sessions.len(), 2);
+}
+
+#[test]
+fn turning_off_without_a_journal_uses_the_windows_default() {
+    let catalog = small_catalog();
+    let mut backend = FakeBackend::with_defaults(&catalog);
+    backend.set(reg("First"), dword(0));
+    backend.set(reg("Second"), dword(0));
+    let mut journal = Journal::default();
+
+    let off = plan(&catalog, &backend, &journal, &[("pair", false)]).unwrap();
+    apply(&off, &mut backend, &mut journal).unwrap();
+    assert_eq!(backend.read(&reg("First")).unwrap(), dword(1));
+    assert_eq!(backend.read(&reg("Second")).unwrap(), Value::Reg(None));
+}
+
+#[test]
+fn rollback_leaves_alone_what_something_else_changed() {
+    let catalog = small_catalog();
+    let mut backend = FakeBackend::with_defaults(&catalog);
+    let mut journal = Journal::default();
+    let plan = plan(&catalog, &backend, &journal, &[("pair", true)]).unwrap();
+    let session = apply(&plan, &mut backend, &mut journal).unwrap().session.unwrap();
+
+    backend.set(reg("Second"), dword(5));
+    let reverted = revert_session(session, &mut backend, &mut journal).unwrap();
+    assert_eq!(reverted.restored, 1);
+    assert_eq!(reverted.skipped, vec![reg("Second")]);
+    assert_eq!(backend.read(&reg("Second")).unwrap(), dword(5));
+    assert_eq!(backend.read(&reg("First")).unwrap(), dword(1));
+
+    let again = revert_session(session, &mut backend, &mut journal).unwrap();
+    assert_eq!(again.restored, 0, "a session rolls back only once");
+}
+
+#[test]
+fn a_failed_write_undoes_that_tweak_and_stops() {
+    let catalog = small_catalog();
+    let mut backend = FakeBackend::with_defaults(&catalog);
+    backend.fail_on.insert(reg("Second"));
+    let mut journal = Journal::default();
+
+    let plan = plan(&catalog, &backend, &journal, &[("service", true), ("pair", true), ("new-only", true)]).unwrap();
+    let outcome = apply(&plan, &mut backend, &mut journal).unwrap();
+
+    let failure = outcome.failure.expect("the second tweak fails");
+    assert_eq!(failure.tweak, "pair");
+    assert_eq!(failure.target, reg("Second"));
+    assert_eq!(outcome.applied, vec!["service".to_string()]);
+    assert_eq!(backend.read(&reg("First")).unwrap(), dword(1), "the half-applied tweak is undone");
+    assert_eq!(detect(catalog.get("service").unwrap(), &backend).unwrap(), TweakState::On);
+
+    let session = &journal.sessions[0];
+    assert_eq!(session.entries.len(), 1, "only the tweak that was applied is in the journal");
+    assert_eq!(session.entries[0].tweak, "service");
+}
+
+#[test]
+fn a_run_where_nothing_was_applied_leaves_no_session() {
+    let catalog = small_catalog();
+    let mut backend = FakeBackend::with_defaults(&catalog);
+    backend.fail_on.insert(reg("First"));
+    let mut journal = Journal::default();
+    let plan = plan(&catalog, &backend, &journal, &[("pair", true)]).unwrap();
+    let outcome = apply(&plan, &mut backend, &mut journal).unwrap();
+    assert!(outcome.failure.is_some());
+    assert_eq!(outcome.session, None);
+    assert!(journal.sessions.is_empty());
+}
+
+#[test]
+fn a_stale_plan_is_refused() {
+    let catalog = small_catalog();
+    let mut backend = FakeBackend::with_defaults(&catalog);
+    let mut journal = Journal::default();
+    let plan = plan(&catalog, &backend, &journal, &[("pair", true)]).unwrap();
+    backend.set(reg("First"), dword(9));
+
+    let outcome = apply(&plan, &mut backend, &mut journal).unwrap();
+    assert!(outcome.failure.unwrap().message.contains("changed after the plan"));
+    assert_eq!(backend.read(&reg("First")).unwrap(), dword(9), "the newer value is not overwritten");
+}
+
+#[test]
+fn tweaks_for_another_windows_build_are_skipped() {
+    let catalog = small_catalog();
+    let backend = FakeBackend::with_defaults(&catalog);
+    let plan = plan(&catalog, &backend, &Journal::default(), &[("new-only", true)]).unwrap();
+    assert!(plan.steps.is_empty());
+    assert_eq!(plan.skipped, vec!["new-only".to_string()]);
+}
+
+#[test]
+fn a_missing_service_needs_no_writes() {
+    let catalog = small_catalog();
+    let mut backend = FakeBackend::with_defaults(&catalog);
+    backend.state.remove(&Target::Service { name: "Svc".to_string() });
+    let journal = Journal::default();
+
+    assert_eq!(detect(catalog.get("service").unwrap(), &backend).unwrap(), TweakState::On);
+    assert!(plan(&catalog, &backend, &journal, &[("service", true)]).unwrap().steps.is_empty());
+    assert!(plan(&catalog, &backend, &journal, &[("service", false)]).unwrap().steps.is_empty());
+}
+
+#[test]
+fn unknown_ids_are_errors() {
+    let catalog = small_catalog();
+    let mut backend = FakeBackend::with_defaults(&catalog);
+    let mut journal = Journal::default();
+    assert!(matches!(plan(&catalog, &backend, &journal, &[("nope", true)]), Err(Error::UnknownTweak(_))));
+    assert!(matches!(revert_session(42, &mut backend, &mut journal), Err(Error::UnknownSession(42))));
+}
+
+#[test]
+fn the_journal_survives_a_restart() {
+    let dir = std::env::temp_dir().join(format!("chysto-journal-test-{}", std::process::id()));
+    let path = dir.join("journal.json");
+    let _ = std::fs::remove_dir_all(&dir);
+
+    let catalog = small_catalog();
+    let pristine = FakeBackend::with_defaults(&catalog);
+    let mut backend = pristine.clone();
+    let mut journal = Journal::open(&path).unwrap();
+    let plan = plan(&catalog, &backend, &journal, &[("pair", true), ("service", true)]).unwrap();
+    let session = apply(&plan, &mut backend, &mut journal).unwrap().session.unwrap();
+    drop(journal);
+
+    let mut reopened = Journal::open(&path).unwrap();
+    assert_eq!(reopened.sessions.len(), 1);
+    assert_eq!(reopened.sessions[0].entries.len(), 2);
+    revert_session(session, &mut backend, &mut reopened).unwrap();
+    assert_eq!(backend.state, pristine.state);
+    assert!(Journal::open(&path).unwrap().sessions[0].reverted, "the rollback is saved too");
+
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn service_values_use_the_documented_spelling() {
+    let catalog = small_catalog();
+    let backend = FakeBackend::with_defaults(&catalog);
+    let target = Target::Service { name: "Svc".to_string() };
+    assert_eq!(backend.read(&target).unwrap(), Value::Service(Some(StartType::Automatic)));
+}
+
+#[test]
+fn lint_catches_catalog_mistakes() {
+    let tweaks = r#"
+        [[tweak]]
+        id = "Bad Id"
+        category = "junk"
+        group = "test"
+        risk = "safe"
+        reversibility = "irreversible"
+        title = { uk = "", en = "Bad" }
+        description = { uk = "Опис.", en = "Text." }
+        [[tweak.action]]
+        type = "registry"
+        hive = "HKCU"
+        key = 'Software\Test'
+        name = "Shared"
+        on = { dword = 1 }
+        off = { dword = 1 }
+
+        [[tweak]]
+        id = "package"
+        category = "junk"
+        group = "test"
+        risk = "safe"
+        reversibility = "reversible"
+        title = { uk = "Пакет", en = "Package" }
+        description = { uk = "Опис.", en = "Text." }
+        [[tweak.action]]
+        type = "appx"
+        package = "Some.App"
+        [[tweak.action]]
+        type = "registry"
+        hive = "HKCU"
+        key = 'Software\Test'
+        name = "Shared"
+        on = { dword = 0 }
+
+        [[tweak]]
+        id = "store-app"
+        category = "junk"
+        group = "test"
+        risk = "safe"
+        reversibility = "reinstallable"
+        title = { uk = "Застосунок", en = "App" }
+        description = { uk = "Опис.", en = "Text." }
+        [[tweak.action]]
+        type = "appx"
+        package = "Other.App"
+
+        [[tweak]]
+        id = "risky"
+        category = "expert"
+        group = "test"
+        risk = "danger"
+        reversibility = "reversible"
+        min_build = 30000
+        max_build = 20000
+        title = { uk = "Ризик", en = "Risky" }
+        description = { uk = "Опис.", en = "Text." }
+    "#;
+    let preset = r#"
+        id = "broken"
+        title = { uk = "Зламаний", en = "Broken" }
+        description = { uk = "Опис.", en = "Text." }
+        reversible_only = true
+        tweaks = ["risky", "store-app", "missing"]
+    "#;
+    let problems = Catalog::from_toml(&[tweaks], &[preset]).unwrap().lint().join("\n");
+    for expected in [
+        "Bad Id: id must be lowercase",
+        "Bad Id: title.uk is empty",
+        "Bad Id: irreversible tweaks must have risk",
+        "Bad Id: on and off are the same",
+        "package: removes a package",
+        "is already written by Bad Id",
+        "risky: has no actions",
+        "risky: min_build is above max_build",
+        "preset broken: risky is a danger tweak",
+        "preset broken: store-app is not exactly reversible",
+        "preset broken: unknown tweak missing",
+    ] {
+        assert!(problems.contains(expected), "lint should report \"{expected}\"; it reported:\n{problems}");
+    }
+}
+
+#[test]
+fn unknown_fields_in_the_catalog_are_rejected() {
+    let typo = r#"
+        [[tweak]]
+        id = "typo"
+        category = "ui"
+        group = "test"
+        risk = "safe"
+        reversibility = "reversible"
+        rebot = true
+        title = { uk = "Одруківка", en = "Typo" }
+        description = { uk = "Опис.", en = "Text." }
+    "#;
+    assert!(matches!(Catalog::from_toml(&[typo], &[]), Err(Error::Toml(_))));
+}
+
+#[test]
+fn the_embedded_catalog_matches_the_catalog_folder() {
+    let embedded = Catalog::embedded().expect("embedded catalog parses");
+    let folder = real_catalog();
+    assert_eq!(embedded.tweaks.len(), folder.tweaks.len(), "a tweak file is missing from embedded.rs");
+    assert_eq!(embedded.presets.len(), folder.presets.len(), "a preset file is missing from embedded.rs");
+    for tweak in &folder.tweaks {
+        assert_eq!(embedded.get(&tweak.id), Some(tweak));
+    }
+    for preset in &folder.presets {
+        assert!(embedded.presets.contains(preset), "preset {}", preset.id);
+    }
+}
+
+#[test]
+fn the_browser_preview_snapshot_is_current() {
+    let catalog = Catalog::embedded().unwrap();
+    let backend = FakeBackend::with_defaults(&catalog);
+    let app = App { catalog, backend, journal: Journal::default(), trial: true, hardware: Some(Hardware::example()) };
+    let fresh = serde_json::to_value(app.snapshot()).unwrap();
+
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../src/dev/snapshot.json");
+    let saved = std::fs::read_to_string(&path).expect("src/dev/snapshot.json exists");
+    let saved: serde_json::Value = serde_json::from_str(saved.trim_start_matches('\u{feff}')).expect("snapshot is JSON");
+    assert_eq!(saved, fresh, "run: cargo run --example dev_snapshot > ../src/dev/snapshot.json");
+}
+
+#[test]
+fn trial_mode_never_writes_to_the_system_underneath() {
+    let catalog = small_catalog();
+    let base = FakeBackend::with_defaults(&catalog);
+    let untouched = base.clone();
+    let mut app = App { catalog, backend: Overlay::new(base), journal: Journal::default(), trial: true, hardware: None };
+
+    let wanted = vec![("pair".to_string(), true), ("service".to_string(), true)];
+    let preview = app.preview(&wanted).unwrap();
+    assert_eq!(preview.summary.changes, 3);
+    assert_eq!(preview.summary.reversible, 2);
+
+    let applied = app.apply(&wanted).unwrap();
+    assert_eq!(applied.outcome.applied, vec!["pair".to_string(), "service".to_string()]);
+    let state = |snapshot: &chysto_engine::app::Snapshot, id: &str| {
+        snapshot.tweaks.iter().find(|view| view.tweak.id == id).unwrap().state
+    };
+    assert_eq!(state(&applied.snapshot, "pair"), TweakState::On);
+    assert_eq!(applied.snapshot.journal.len(), 1);
+    assert_eq!(app.backend.base, untouched, "the real system is untouched in trial mode");
+
+    let rolled_back = app.revert(applied.outcome.session.unwrap()).unwrap();
+    assert_eq!(rolled_back.reverted.restored, 3);
+    assert_eq!(state(&rolled_back.snapshot, "pair"), TweakState::Off);
+    assert!(rolled_back.snapshot.journal[0].reverted);
+    assert_eq!(app.backend.base, untouched);
+}
+
+#[test]
+fn the_snapshot_marks_tweaks_this_build_does_not_support() {
+    let catalog = small_catalog();
+    let backend = FakeBackend::with_defaults(&catalog);
+    let app = App { catalog, backend, journal: Journal::default(), trial: true, hardware: None };
+    let snapshot = app.snapshot();
+    let view = |id: &str| snapshot.tweaks.iter().find(|view| view.tweak.id == id).unwrap();
+    assert!(view("pair").supported);
+    assert!(!view("new-only").supported);
+
+    let json = serde_json::to_value(&snapshot).unwrap();
+    assert_eq!(json["tweaks"][0]["id"], "pair", "tweak fields sit next to the state");
+    assert_eq!(json["tweaks"][0]["state"], "off");
+    assert_eq!(json["tweaks"][0]["action"][0]["type"], "registry");
+}
+
+fn ids(list: &[&str]) -> Vec<String> {
+    list.iter().map(|id| id.to_string()).collect()
+}
+
+#[test]
+fn the_real_app_catalog_is_sound() {
+    let catalog = real_catalog();
+    assert!(catalog.apps.len() >= 80, "only {} programs", catalog.apps.len());
+    assert!(catalog.app("mozilla.firefox").is_some(), "winget ids ignore letter case");
+}
+
+#[test]
+fn lint_catches_app_mistakes() {
+    let catalog = Catalog::default()
+        .with_apps(
+            r#"
+            [[app]]
+            id = "Mozilla.Firefox"
+            name = "Firefox"
+            category = "browsers"
+            note = { uk = "Браузер", en = "Browser" }
+            [[app]]
+            id = "mozilla.firefox"
+            name = ""
+            category = "browsers"
+            note = { uk = "Браузер", en = "Browser" }
+            [[app]]
+            id = "no dots; rm -rf"
+            name = "Bad"
+            category = "tools"
+            note = { uk = "Щось", en = "" }
+            "#,
+        )
+        .unwrap();
+    let problems = catalog.lint();
+    for expected in ["mozilla.firefox: duplicate id", "mozilla.firefox: name is empty", "not a winget package id", "note.en is empty"] {
+        assert!(problems.iter().any(|p| p.contains(expected)), "missing {expected:?} in {problems:?}");
+    }
+    assert_eq!(problems.len(), 4, "{problems:?}");
+    assert!(Catalog::default().with_apps("[[app]]\nid = \"A.B\"\nname = \"A\"\ncategory = \"toys\"\nnote = { uk = \"а\", en = \"a\" }").is_err());
+}
+
+#[test]
+fn installing_skips_what_is_there_and_carries_on_after_a_failure() {
+    let catalog = real_catalog();
+    let mut packages = FakePackages::default();
+    packages.present.insert("7zip.7zip".to_string());
+    packages.broken.insert("Valve.Steam".to_string());
+    let mut seen = Vec::new();
+
+    let wanted = ids(&["7zip.7zip", "valve.steam", "Mozilla.Firefox", "Mozilla.Firefox"]);
+    let report = install_all(&catalog, &mut packages, &wanted, |p| seen.push(p.clone())).unwrap();
+
+    assert_eq!(report.already_installed, ids(&["7zip.7zip"]));
+    assert_eq!(report.installed, ids(&["Mozilla.Firefox"]));
+    assert_eq!(report.failed.len(), 1);
+    assert_eq!(report.failed[0].id, "Valve.Steam");
+    // The catalog's spelling is what reaches the package manager, once per program.
+    assert_eq!(packages.calls, ids(&["Valve.Steam", "Mozilla.Firefox"]));
+    assert_eq!(seen.len(), 5);
+    assert_eq!(seen[0], Progress::AlreadyInstalled { id: "7zip.7zip".to_string() });
+    assert_eq!(seen[1], Progress::Started { id: "Valve.Steam".to_string() });
+    assert!(matches!(&seen[2], Progress::Failed { id, .. } if id == "Valve.Steam"));
+    assert_eq!(seen[4], Progress::Installed { id: "Mozilla.Firefox".to_string() });
+    let json = serde_json::to_value(&seen[1]).unwrap();
+    assert_eq!(json, serde_json::json!({ "status": "started", "id": "Valve.Steam" }));
+}
+
+#[test]
+fn a_program_outside_the_catalog_is_never_installed() {
+    let catalog = real_catalog();
+    let mut packages = FakePackages::default();
+    let wanted = ids(&["Mozilla.Firefox", "Evil.Package"]);
+    let result = install_all(&catalog, &mut packages, &wanted, |_| {});
+    assert!(matches!(result, Err(Error::UnknownApp(id)) if id == "Evil.Package"));
+    assert!(packages.calls.is_empty(), "nothing may start when one id is unknown");
+}
+
+#[test]
+fn installing_still_works_when_the_installed_list_cannot_be_read() {
+    let catalog = real_catalog();
+    let mut packages = FakePackages { blind: true, ..FakePackages::default() };
+    let report = install_all(&catalog, &mut packages, &ids(&["Git.Git"]), |_| {}).unwrap();
+    assert_eq!(report.installed, ids(&["Git.Git"]));
+}
+
+#[test]
+fn the_winget_export_file_is_understood() {
+    let export = "\u{feff}{\n \"$schema\": \"https://aka.ms/winget-packages.schema.2.0.json\",\n \"CreationDate\": \"2026-12-19T22:29:19.802-00:00\",\n \"Sources\": [ { \"Packages\": [ { \"PackageIdentifier\": \"7zip.7zip\" }, { \"PackageIdentifier\": \"Git.Git\", \"Version\": \"2.52.0\" } ],\n \"SourceDetails\": { \"Name\": \"winget\" } } ],\n \"WinGetVersion\": \"1.30.320\" }";
+    let installed = parse_export(export).unwrap();
+    assert_eq!(installed.len(), 2);
+    assert!(installed.contains("git.git"), "ids are kept in lowercase");
+    assert!(parse_export("{}").unwrap().is_empty());
+    assert!(matches!(parse_export("not json"), Err(Error::Winget(_))));
+}
+
+#[test]
+fn a_profile_survives_the_trip_through_a_file() {
+    let catalog = real_catalog();
+    let tweaks = ids(&["show-file-extensions", "start-suggestions"]);
+    let profile = Profile::new(&catalog, "  Мій ПК ", &tweaks, &ids(&["valve.steam", "7zip.7zip"])).unwrap();
+    assert_eq!(profile.name, "Мій ПК");
+    // Catalog order and catalog spelling, whatever order the ids came in.
+    assert_eq!(profile.tweaks, ids(&["start-suggestions", "show-file-extensions"]));
+    assert_eq!(profile.apps, ids(&["Valve.Steam", "7zip.7zip"]));
+
+    let text = profile.to_json().unwrap();
+    assert_eq!(Profile::from_json(&text).unwrap(), profile);
+    let loaded = Profile::from_json(&text).unwrap().resolve(&catalog, 26100, Edition::Pro);
+    assert_eq!(loaded.tweaks, profile.tweaks);
+    assert_eq!(loaded.apps, profile.apps);
+    assert!(loaded.danger.is_empty() && loaded.unknown_tweaks.is_empty() && loaded.unknown_apps.is_empty());
+
+    assert!(matches!(Profile::new(&catalog, "x", &ids(&["no-such-tweak"]), &[]), Err(Error::UnknownTweak(_))));
+    assert!(matches!(Profile::new(&catalog, "x", &[], &ids(&["Evil.Package"])), Err(Error::UnknownApp(_))));
+}
+
+#[test]
+fn a_profile_from_someone_else_cannot_do_harm() {
+    let catalog = real_catalog();
+    let text = r#"{ "format": "chysto-profile", "version": 1, "name": "Подарунок", "created": 1,
+        "tweaks": ["smartscreen-off", "start-suggestions", "start-suggestions", "from-the-future", "recall"],
+        "apps": ["Evil.Package", "git.git"], "extra": true }"#;
+    // Build 22631 is older than the one Recall arrived with.
+    let loaded = Profile::from_json(text).unwrap().resolve(&catalog, 22631, Edition::Pro);
+    assert_eq!(loaded.tweaks, ids(&["start-suggestions"]));
+    assert_eq!(loaded.danger, ids(&["smartscreen-off"]), "danger tweaks are listed, never selected");
+    assert_eq!(loaded.unsupported, ids(&["recall"]));
+    assert_eq!(loaded.unknown_tweaks, ids(&["from-the-future"]));
+    assert_eq!(loaded.apps, ids(&["Git.Git"]));
+    assert_eq!(loaded.unknown_apps, ids(&["Evil.Package"]));
+}
+
+#[test]
+fn files_that_are_not_profiles_are_refused() {
+    for text in ["", "hello", "[]", r#"{ "format": "something-else", "version": 1, "name": "", "created": 0, "tweaks": [], "apps": [] }"#] {
+        assert!(matches!(Profile::from_json(text), Err(Error::Profile(_))), "{text:?} was accepted");
+    }
+    let newer = r#"{ "format": "chysto-profile", "version": 2, "name": "", "created": 0, "tweaks": [], "apps": [] }"#;
+    let error = Profile::from_json(newer).unwrap_err().to_string();
+    assert!(error.contains("newer"), "{error}");
+    let huge = format!("{{ \"format\": \"{}\" }}", "x".repeat(2 * 1024 * 1024));
+    assert!(Profile::from_json(&huge).unwrap_err().to_string().contains("too large"));
+}
+
+#[test]
+fn hardware_names_are_shortened_for_display() {
+    assert_eq!(short_cpu("AMD Ryzen 7 7800X3D 8-Core Processor           "), "AMD Ryzen 7 7800X3D");
+    assert_eq!(short_cpu("Intel(R) Core(TM) i7-9700K CPU @ 3.60GHz"), "Intel Core i7-9700K");
+    assert_eq!(short_cpu("AMD Ryzen 7 7840HS w/ Radeon 780M Graphics"), "AMD Ryzen 7 7840HS");
+    assert_eq!(short_cpu("AMD Ryzen 5 5600H with Radeon Graphics"), "AMD Ryzen 5 5600H");
+    assert_eq!(short_gpu("NVIDIA GeForce RTX 5070 Laptop GPU"), "GeForce RTX 5070 Laptop");
+    assert_eq!(short_gpu("Intel(R) UHD Graphics 770"), "Intel UHD Graphics 770");
+    assert_eq!(short_gpu("AMD Radeon(TM) 610M"), "AMD Radeon 610M");
+}
+
+#[test]
+fn a_graphics_card_is_told_from_integrated_graphics() {
+    for card in ["NVIDIA GeForce RTX 5070 Laptop GPU", "AMD Radeon RX 7800 XT", "Intel(R) Arc(TM) A770 Graphics", "Intel(R) Arc(TM) B580 Graphics", "NVIDIA Quadro P2000"] {
+        assert!(is_discrete(card), "{card} is a graphics card");
+    }
+    for integrated in ["AMD Radeon(TM) 610M", "AMD Radeon(TM) Graphics", "Intel(R) UHD Graphics 770", "Intel(R) Iris(R) Xe Graphics", "Intel(R) Arc(TM) Graphics"] {
+        assert!(!is_discrete(integrated), "{integrated} is integrated");
+    }
+    for software in ["Microsoft Basic Display Adapter", "Parsec Virtual Display Adapter", "Microsoft Remote Display Adapter"] {
+        assert!(is_virtual(software), "{software} is not hardware");
+    }
+    assert!(!is_virtual("NVIDIA GeForce RTX 5070 Laptop GPU") && !is_virtual("AMD Radeon(TM) 610M"));
+}
+
+#[test]
+fn the_recommended_preset_follows_memory_first_then_the_graphics_card() {
+    let card = Gpu { name: "GeForce RTX 4070".to_string(), memory_gb: Some(12), discrete: true };
+    let integrated = Gpu { name: "Intel UHD Graphics".to_string(), memory_gb: None, discrete: false };
+    let pc = |ram_gb, gpus: &[&Gpu]| Hardware { cpu: String::new(), ram_gb, gpus: gpus.iter().map(|g| (*g).clone()).collect(), laptop: false };
+
+    let low = recommend(&pc(8, &[&card]));
+    assert_eq!((low.preset.as_str(), low.reason), ("lowend", Reason::LowMemory), "8 GB wins over a graphics card");
+    let gamer = recommend(&pc(16, &[&integrated, &card]));
+    assert_eq!((gamer.preset.as_str(), gamer.reason), ("gamer", Reason::DiscreteGpu));
+    let work = recommend(&pc(16, &[&integrated]));
+    assert_eq!((work.preset.as_str(), work.reason), ("work", Reason::General));
+
+    // Every preset the rule can name exists in the real catalog.
+    let catalog = real_catalog();
+    for pick in [low, gamer, work] {
+        assert!(catalog.presets.iter().any(|preset| preset.id == pick.preset), "no preset {}", pick.preset);
+    }
+}
+
+#[test]
+fn the_snapshot_carries_hardware_and_a_recommendation_the_catalog_has() {
+    let catalog = real_catalog();
+    let backend = FakeBackend::with_defaults(&catalog);
+    let app = App { catalog, backend, journal: Journal::default(), trial: true, hardware: Some(Hardware::example()) };
+    let snapshot = app.snapshot();
+    assert_eq!(snapshot.recommended.as_ref().map(|pick| pick.preset.as_str()), Some("gamer"));
+    let json = serde_json::to_value(&snapshot).unwrap();
+    assert_eq!(json["recommended"]["reason"], "discrete_gpu");
+    assert_eq!(json["hardware"]["gpus"][0]["memory_gb"], 12);
+
+    // A catalog without that preset gets no recommendation, and unknown hardware gets none either.
+    let small = small_catalog();
+    let backend = FakeBackend::with_defaults(&small);
+    let app = App { catalog: small, backend, journal: Journal::default(), trial: true, hardware: Some(Hardware::example()) };
+    assert!(app.snapshot().recommended.is_none());
+    let catalog = real_catalog();
+    let backend = FakeBackend::with_defaults(&catalog);
+    let app = App { catalog, backend, journal: Journal::default(), trial: true, hardware: None };
+    assert!(app.snapshot().recommended.is_none() && app.snapshot().hardware.is_none());
+}
+
+#[test]
+fn guides_open_only_the_pages_of_windows_they_list() {
+    let catalog = real_catalog();
+    assert_eq!(catalog.guides.len(), 2);
+    assert!(catalog.has_link("windowsdefender://threatsettings"));
+    assert!(catalog.has_link("ms-settings:appsfeatures"));
+    for other in ["ms-settings:windowsupdate", "https://example.com", "calc.exe", ""] {
+        assert!(!catalog.has_link(other), "{other:?} is not in any guide");
+    }
+}
+
+#[test]
+fn lint_catches_guide_mistakes_and_expert_tweaks_in_presets() {
+    let guides = r#"
+        [[guide]]
+        id = "Bad Id"
+        group = "security"
+        title = { uk = "Назва", en = "" }
+        summary = { uk = "Чому", en = "Why" }
+        [[guide.step]]
+        text = { uk = "Крок", en = "Step" }
+        link = { label = { uk = "Відкрити", en = "Open" }, uri = "https://example.com/tool.exe" }
+        [[guide.step]]
+        text = { uk = "Крок", en = "Step" }
+        link = { label = { uk = "Відкрити", en = "Open" }, uri = "ms-settings:x & calc" }
+
+        [[guide]]
+        id = "empty"
+        group = "security"
+        title = { uk = "Назва", en = "Title" }
+        summary = { uk = "Чому", en = "Why" }
+        step = []
+    "#;
+    let problems = Catalog::default().with_guides(guides).unwrap().lint();
+    for expected in ["Bad Id: id must be", "Bad Id: a text is empty", "https://example.com/tool.exe is not a page of Windows", "ms-settings:x & calc is not a page of Windows", "empty: has no steps"] {
+        assert!(problems.iter().any(|p| p.contains(expected)), "missing {expected:?} in {problems:?}");
+    }
+    assert_eq!(problems.len(), 5, "{problems:?}");
+
+    // An expert tweak that is not marked as danger still stays out of presets.
+    let mut catalog = real_catalog();
+    assert_eq!(catalog.get("defer-feature-updates").map(|t| t.risk), Some(chysto_engine::model::Risk::Advanced));
+    catalog.presets[0].tweaks.push("defer-feature-updates".to_string());
+    let problems = catalog.lint();
+    assert_eq!(problems.len(), 1, "{problems:?}");
+    assert!(problems[0].contains("is an expert tweak and cannot be in a preset"), "{problems:?}");
+}
+
+#[test]
+fn every_error_has_a_code_an_interface_can_translate() {
+    use chysto_engine::{Error, ProfileProblem};
+    let newer = r#"{"format":"chysto-profile","version":99,"name":"x","created":0,"tweaks":[],"apps":[]}"#;
+    let cases = [
+        (Profile::from_json("hello").unwrap_err(), "profile_invalid", ""),
+        (Profile::from_json(newer).unwrap_err(), "profile_newer", ""),
+        (Error::Profile(ProfileProblem::TooLarge), "profile_too_large", ""),
+        (Error::UnknownTweak("nope".to_string()), "unknown_tweak", "nope"),
+        (Error::UnknownApp("Evil.Package".to_string()), "unknown_app", "Evil.Package"),
+        (Error::UnknownSession(7), "unknown_session", "7"),
+        (Error::Winget("no network (0x8A150044)".to_string()), "winget", "no network (0x8A150044)"),
+        (Error::Backend("cannot write x".to_string()), "backend", "cannot write x"),
+    ];
+    for (error, code, detail) in cases {
+        assert_eq!((error.code(), error.detail().as_str()), (code, detail), "{error}");
+    }
+    // The English text stays readable for logs and the command line.
+    assert_eq!(Profile::from_json("hello").unwrap_err().to_string(), "profile: this is not a CHYSTO profile");
+}
+
+/// One tweak of each newer kind: a task, a key with a value inside it, a power plan.
+fn newer_catalog() -> Catalog {
+    let tweaks = r#"
+        [[tweak]]
+        id = "task"
+        category = "privacy"
+        group = "test"
+        risk = "safe"
+        reversibility = "reversible"
+        title = { uk = "Завдання", en = "Task" }
+        description = { uk = "Одне завдання.", en = "One task." }
+        action = [{ type = "task", path = '\Vendor\Collector' }]
+
+        [[tweak]]
+        id = "menu"
+        category = "ui"
+        group = "test"
+        risk = "safe"
+        reversibility = "reversible"
+        title = { uk = "Меню", en = "Menu" }
+        description = { uk = "Ключ і значення в ньому.", en = "A key and a value inside it." }
+        action = [
+            { type = "registry_key", hive = "HKCU", key = 'Software\Test\Menu' },
+            { type = "registry", hive = "HKCU", key = 'Software\Test\Menu', name = "", on = { string = "" } },
+        ]
+
+        [[tweak]]
+        id = "plan"
+        category = "perf"
+        group = "test"
+        risk = "advanced"
+        reversibility = "reversible"
+        title = { uk = "План", en = "Plan" }
+        description = { uk = "План живлення.", en = "A power plan." }
+        action = [{ type = "power_plan", on = "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c" }]
+    "#;
+    Catalog::from_toml(&[tweaks], &[]).expect("catalog parses")
+}
+
+const HIGH_PLAN: &str = "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c";
+
+#[test]
+fn the_newer_catalog_has_no_lint_problems() {
+    assert_eq!(newer_catalog().lint(), Vec::<String>::new());
+}
+
+#[test]
+fn a_task_is_disabled_and_enabled_again_and_a_missing_one_needs_no_writes() {
+    let catalog = newer_catalog();
+    let task = Target::Task { path: "\\Vendor\\Collector".to_string() };
+    let mut backend = FakeBackend::with_defaults(&catalog);
+    let mut journal = Journal::default();
+    assert_eq!(backend.read(&task).unwrap(), Value::Task(Some(true)));
+
+    let steps = plan(&catalog, &backend, &journal, &[("task", true)]).unwrap();
+    apply(&steps, &mut backend, &mut journal).unwrap();
+    assert_eq!(backend.read(&task).unwrap(), Value::Task(Some(false)));
+    let steps = plan(&catalog, &backend, &journal, &[("task", false)]).unwrap();
+    apply(&steps, &mut backend, &mut journal).unwrap();
+    assert_eq!(backend.read(&task).unwrap(), Value::Task(Some(true)));
+
+    backend.state.remove(&task);
+    assert_eq!(backend.read(&task).unwrap(), Value::Task(None));
+    assert_eq!(detect(catalog.get("task").unwrap(), &backend).unwrap(), TweakState::On);
+    assert!(plan(&catalog, &backend, &journal, &[("task", true)]).unwrap().steps.is_empty());
+    assert!(plan(&catalog, &backend, &journal, &[("task", false)]).unwrap().steps.is_empty());
+}
+
+#[test]
+fn a_key_is_made_before_its_value_and_removed_after_it() {
+    let catalog = newer_catalog();
+    let key = Target::RegistryKey { hive: Hive::Hkcu, key: "Software\\Test\\Menu".to_string() };
+    let mut backend = FakeBackend::with_defaults(&catalog);
+    let start = backend.state.clone();
+    let mut journal = Journal::default();
+
+    let on = plan(&catalog, &backend, &journal, &[("menu", true)]).unwrap();
+    assert_eq!(on.steps[0].changes.len(), 2);
+    assert_eq!(on.steps[0].changes[0].target, key);
+    assert_eq!(on.steps[0].changes[0].after, Value::Key(true));
+    apply(&on, &mut backend, &mut journal).unwrap();
+    assert_eq!(detect(catalog.get("menu").unwrap(), &backend).unwrap(), TweakState::On);
+
+    // With no journal to go by, the value still goes before the key.
+    let off = plan(&catalog, &backend, &Journal::default(), &[("menu", false)]).unwrap();
+    assert_eq!(off.steps[0].changes.len(), 2);
+    assert_eq!(off.steps[0].changes[1].target, key);
+    assert_eq!(off.steps[0].changes[1].after, Value::Key(false));
+
+    revert_all(&mut backend, &mut journal).unwrap();
+    assert_eq!(backend.state, start);
+}
+
+#[test]
+fn a_power_plan_the_computer_lacks_is_skipped_and_marked() {
+    let catalog = newer_catalog();
+    let mut backend = FakeBackend::with_defaults(&catalog);
+    let mut journal = Journal::default();
+
+    let steps = plan(&catalog, &backend, &journal, &[("plan", true)]).unwrap();
+    apply(&steps, &mut backend, &mut journal).unwrap();
+    assert_eq!(backend.read(&Target::PowerPlan).unwrap(), Value::PowerPlan(HIGH_PLAN.to_string()));
+    revert_all(&mut backend, &mut journal).unwrap();
+    assert_eq!(backend.read(&Target::PowerPlan).unwrap(), Value::PowerPlan("381b4222-f694-41f0-9685-ff5bb260df2e".to_string()));
+
+    backend.not_offered.insert(Value::PowerPlan(HIGH_PLAN.to_string()));
+    let steps = plan(&catalog, &backend, &journal, &[("plan", true), ("task", true)]).unwrap();
+    assert_eq!(steps.skipped, vec!["plan".to_string()]);
+    assert_eq!(steps.steps.len(), 1);
+
+    let app = App { catalog, backend, journal, trial: true, hardware: None };
+    let snapshot = app.snapshot();
+    let supported = |id: &str| snapshot.tweaks.iter().find(|view| view.tweak.id == id).unwrap().supported;
+    assert!(!supported("plan"));
+    assert!(supported("task"));
+}
+
+#[test]
+fn newer_targets_and_values_use_the_documented_spelling() {
+    use serde_json::{json, to_value};
+    let key = Target::RegistryKey { hive: Hive::Hkcu, key: "Software\\Test".to_string() };
+    assert_eq!(to_value(&key).unwrap(), json!({ "registry_key": { "hive": "HKCU", "key": "Software\\Test" } }));
+    assert_eq!(to_value(Target::Task { path: "\\A\\B".to_string() }).unwrap(), json!({ "task": { "path": "\\A\\B" } }));
+    assert_eq!(to_value(Target::PowerPlan).unwrap(), json!("power_plan"));
+    assert_eq!(
+        to_value(Target::Appx { package: "X".to_string(), image: true }).unwrap(),
+        json!({ "appx": { "package": "X", "image": true } })
+    );
+    assert_eq!(to_value(Value::Key(true)).unwrap(), json!({ "key": true }));
+    assert_eq!(to_value(Value::Task(Some(false))).unwrap(), json!({ "task": false }));
+    assert_eq!(to_value(Value::Task(None)).unwrap(), json!({ "task": null }));
+    assert_eq!(to_value(Value::PowerPlan(HIGH_PLAN.to_string())).unwrap(), json!({ "power_plan": HIGH_PLAN }));
+
+    // A journal written before `image` existed still loads.
+    let old: Target = serde_json::from_value(json!({ "appx": { "package": "X" } })).unwrap();
+    assert_eq!(old, Target::Appx { package: "X".to_string(), image: false });
+}
+
+#[test]
+fn lint_catches_mistakes_in_the_newer_actions() {
+    let tweaks = r#"
+        [[tweak]]
+        id = "wrong"
+        category = "ui"
+        group = "test"
+        risk = "safe"
+        reversibility = "reversible"
+        title = { uk = "Хибний", en = "Wrong" }
+        description = { uk = "Усе не так.", en = "All wrong." }
+        action = [
+            { type = "registry", hive = "HKCU", key = 'Software\Test\Menu\Inner', name = "", on = { string = "" } },
+            { type = "registry_key", hive = "HKCU", key = 'Software\Test\Menu' },
+            { type = "task", path = 'Vendor\Collector' },
+            { type = "power_plan", on = "High performance" },
+        ]
+    "#;
+    let problems = Catalog::from_toml(&[tweaks], &[]).unwrap().lint();
+    assert!(problems.iter().any(|p| p.contains("must be listed before")), "{problems:?}");
+    assert!(problems.iter().any(|p| p.contains("not a full task path")), "{problems:?}");
+    assert!(problems.iter().any(|p| p.contains("not a power plan id")), "{problems:?}");
+}
+
+#[cfg(windows)]
+#[test]
+fn a_task_counts_as_disabled_only_when_its_settings_say_so() {
+    use chysto_engine::windows::task_enabled_in_xml;
+    let disabled = "<Task><Triggers><TimeTrigger><Enabled>true</Enabled></TimeTrigger></Triggers>\
+        <Settings><Enabled>false</Enabled></Settings></Task>";
+    let by_default = "<Task><Triggers><TimeTrigger><Enabled>false</Enabled></TimeTrigger></Triggers>\
+        <Settings><Hidden>true</Hidden></Settings></Task>";
+    assert!(!task_enabled_in_xml(disabled));
+    assert!(task_enabled_in_xml(by_default));
+    assert!(task_enabled_in_xml("<Task><Settings><Enabled>true</Enabled></Settings></Task>"));
+}
+
+/// A policy only some editions honour, and a program with its own uninstaller.
+fn edition_catalog() -> Catalog {
+    let tweaks = r#"
+        [[tweak]]
+        id = "defer"
+        category = "expert"
+        group = "test"
+        risk = "advanced"
+        reversibility = "reversible"
+        editions = ["pro", "enterprise", "education"]
+        title = { uk = "Відкласти", en = "Defer" }
+        description = { uk = "Лише для старших видань.", en = "Higher editions only." }
+        action = [{ type = "registry", hive = "HKLM", key = 'SOFTWARE\Policies\Test', name = "Defer", on = { dword = 1 } }]
+
+        [[tweak]]
+        id = "sync"
+        category = "junk"
+        group = "test"
+        risk = "advanced"
+        reversibility = "reinstallable"
+        title = { uk = "Синхронізація", en = "Sync" }
+        description = { uk = "Програма.", en = "A program." }
+        action = [{ type = "program", id = "Vendor.Sync", key = "SyncSetup.exe" }]
+    "#;
+    Catalog::from_toml(&[tweaks], &[]).expect("catalog parses")
+}
+
+#[test]
+fn editions_are_told_apart_by_their_registry_id() {
+    for (id, edition) in [
+        ("Core", Edition::Home),
+        ("CoreSingleLanguage", Edition::Home),
+        ("Professional", Edition::Pro),
+        ("ProfessionalWorkstation", Edition::Pro),
+        ("Enterprise", Edition::Enterprise),
+        ("EnterpriseS", Edition::Enterprise),
+        ("IoTEnterprise", Edition::Enterprise),
+        ("Education", Edition::Education),
+        ("ServerStandard", Edition::Other),
+    ] {
+        assert_eq!(Edition::from_id(id), edition, "{id}");
+    }
+}
+
+#[test]
+fn a_tweak_this_edition_ignores_is_skipped_and_says_why() {
+    let catalog = edition_catalog();
+    assert_eq!(catalog.lint(), Vec::<String>::new());
+    let mut backend = FakeBackend::with_defaults(&catalog);
+    backend.edition = Edition::Home;
+    let journal = Journal::default();
+
+    let steps = plan(&catalog, &backend, &journal, &[("defer", true), ("sync", true)]).unwrap();
+    assert_eq!(steps.skipped, vec!["defer".to_string()]);
+    assert_eq!(steps.steps.len(), 1);
+
+    let mut app = App { catalog, backend, journal, trial: false, hardware: None };
+    let snapshot = app.snapshot();
+    assert_eq!(snapshot.edition, Edition::Home);
+    let view = |id: &str| snapshot.tweaks.iter().find(|view| view.tweak.id == id).unwrap();
+    assert_eq!(view("defer").unavailable, Some(Unavailable::Edition));
+    assert!(!view("defer").supported);
+    assert_eq!(view("sync").unavailable, None);
+
+    app.backend.edition = Edition::Pro;
+    assert!(app.snapshot().tweaks.iter().all(|view| view.supported));
+}
+
+#[test]
+fn a_program_is_removed_and_installed_again() {
+    let catalog = edition_catalog();
+    let program = Target::Program { id: "Vendor.Sync".to_string(), key: "SyncSetup.exe".to_string() };
+    let mut backend = FakeBackend::with_defaults(&catalog);
+    let mut journal = Journal::default();
+    assert_eq!(backend.read(&program).unwrap(), Value::Program(true));
+
+    let steps = plan(&catalog, &backend, &journal, &[("sync", true)]).unwrap();
+    apply(&steps, &mut backend, &mut journal).unwrap();
+    assert_eq!(backend.read(&program).unwrap(), Value::Program(false));
+    revert_all(&mut backend, &mut journal).unwrap();
+    assert_eq!(backend.read(&program).unwrap(), Value::Program(true));
+}
+
+#[test]
+fn a_restore_point_is_asked_for_once_before_the_first_write() {
+    let catalog = small_catalog();
+    let mut backend = FakeBackend::with_defaults(&catalog);
+    let mut journal = Journal::default();
+
+    // Nothing to write: nothing to protect.
+    let empty = plan(&catalog, &backend, &journal, &[]).unwrap();
+    assert_eq!(apply(&empty, &mut backend, &mut journal).unwrap().restore_point, None);
+    assert_eq!(backend.restore_points, 0);
+
+    let steps = plan(&catalog, &backend, &journal, &[("pair", true), ("service", true)]).unwrap();
+    let outcome = apply(&steps, &mut backend, &mut journal).unwrap();
+    assert_eq!(backend.restore_points, 1);
+    assert_eq!(outcome.restore_point, Some(RestorePoint::Created));
+    assert_eq!(journal.sessions[0].restore_point, Some(RestorePoint::Created));
+
+    // With System Protection off the run still goes ahead, and the journal says so.
+    backend.protection = Protection::Off;
+    let steps = plan(&catalog, &backend, &journal, &[("pair", false)]).unwrap();
+    let outcome = apply(&steps, &mut backend, &mut journal).unwrap();
+    assert!(matches!(outcome.restore_point, Some(RestorePoint::Failed(_))));
+    assert_eq!(outcome.applied, vec!["pair".to_string()]);
+}
+
+#[test]
+fn trial_mode_makes_no_restore_point() {
+    let catalog = small_catalog();
+    let base = FakeBackend::with_defaults(&catalog);
+    let mut app = App { catalog, backend: Overlay::new(base), journal: Journal::default(), trial: true, hardware: None };
+    let applied = app.apply(&[("pair".to_string(), true)]).unwrap();
+    assert_eq!(applied.outcome.restore_point, Some(RestorePoint::Trial));
+    assert_eq!(app.backend.base.restore_points, 0);
+}
+
+#[test]
+fn editions_programs_and_restore_points_use_the_documented_spelling() {
+    use serde_json::{json, to_value};
+    let program = Target::Program { id: "Vendor.Sync".to_string(), key: "SyncSetup.exe".to_string() };
+    assert_eq!(to_value(&program).unwrap(), json!({ "program": { "id": "Vendor.Sync", "key": "SyncSetup.exe" } }));
+    assert_eq!(to_value(Value::Program(false)).unwrap(), json!({ "program": false }));
+    assert_eq!(to_value(Edition::Home).unwrap(), json!("home"));
+    assert_eq!(to_value(Unavailable::Edition).unwrap(), json!("edition"));
+    assert_eq!(to_value(Protection::Off).unwrap(), json!("off"));
+    assert_eq!(to_value(RestorePoint::Trial).unwrap(), json!("trial"));
+    assert_eq!(to_value(RestorePoint::Failed("no".to_string())).unwrap(), json!({ "failed": "no" }));
+
+    // A journal written before restore points existed still loads.
+    let old = json!({ "next_id": 1, "sessions": [{ "id": 1, "time": 0, "reverted": false, "entries": [] }] });
+    let journal: Journal = serde_json::from_value(old).unwrap();
+    assert_eq!(journal.sessions[0].restore_point, None);
+}
+
+#[test]
+fn a_profile_leaves_out_what_this_edition_of_windows_ignores() {
+    let catalog = real_catalog();
+    let profile = Profile::new(&catalog, "x", &ids(&["defer-feature-updates", "start-suggestions"]), &[]).unwrap();
+    let on_pro = profile.resolve(&catalog, 26100, Edition::Pro);
+    assert_eq!(on_pro.tweaks.len(), 2);
+    assert!(on_pro.unsupported.is_empty());
+    let on_home = profile.resolve(&catalog, 26100, Edition::Home);
+    assert_eq!(on_home.tweaks, ids(&["start-suggestions"]));
+    assert_eq!(on_home.unsupported, ids(&["defer-feature-updates"]));
+}
+
+#[test]
+fn the_table_of_updates_is_read_from_the_right_end_of_each_row() {
+    use chysto_engine::apps::{parse_upgrades, Upgrade};
+    // A spinner before the table, a name with spaces and brackets, a summary after it.
+    let output = "\r - \r \\ \r   \rName                                   Id                                Version           Available\r\n\
+        ------------------------------------------------------------------------------------------------------\r\n\
+        7-Zip 26.02 (x64)                      7zip.7zip                         26.02             26.06\r\n\
+        WinLibs (POSIX threads, UCRT runtime)  BrechtSanders.WinLibs.POSIX.UCRT  16.1.0-14.0.0-r3  16.2.0-14.0.0-r3\r\n\
+        Some broken row\r\n\
+        \r\n\
+        2 upgrades available.\r\n\
+        Name   Id        Version  Available\r\n\
+        ---------------------------------------\r\n\
+        Pinned Pinned.App 1.0     2.0\r\n";
+    let found = parse_upgrades(output, "winget");
+    let row = |name: &str, id: &str, from: &str, to: &str| Upgrade { name: name.into(), id: id.into(), from: from.into(), to: to.into() };
+    assert_eq!(
+        found,
+        vec![
+            row("7-Zip 26.02 (x64)", "7zip.7zip", "26.02", "26.06"),
+            row("WinLibs (POSIX threads, UCRT runtime)", "BrechtSanders.WinLibs.POSIX.UCRT", "16.1.0-14.0.0-r3", "16.2.0-14.0.0-r3"),
+        ],
+        "only the first table counts: what follows it needs to be asked for by name"
+    );
+
+    // With several sources there is one more column, which is not a version.
+    let with_source = "Name  Id         Version  Available  Source\n--------------------------------------------\nGit   Git.Git    2.55.0   2.56.1     winget\n";
+    assert_eq!(parse_upgrades(with_source, "winget"), vec![row("Git", "Git.Git", "2.55.0", "2.56.1")]);
+    // Nothing to update: a sentence and no table.
+    assert!(parse_upgrades("No installed package found matching input criteria.\n", "winget").is_empty());
+}

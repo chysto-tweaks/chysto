@@ -1,0 +1,5718 @@
+{
+  "build": 26200,
+  "edition": "pro",
+  "protection": "unknown",
+  "trial": true,
+  "hardware": {
+    "cpu": "AMD Ryzen 7 7800X3D",
+    "ram_gb": 32,
+    "gpus": [
+      {
+        "name": "GeForce RTX 4070 SUPER",
+        "memory_gb": 12,
+        "discrete": true
+      }
+    ],
+    "laptop": false
+  },
+  "recommended": {
+    "preset": "gamer",
+    "reason": "discrete_gpu"
+  },
+  "tweaks": [
+    {
+      "id": "remove-copilot",
+      "category": "junk",
+      "group": "apps",
+      "risk": "safe",
+      "reversibility": "reinstallable",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Видалити Copilot",
+        "en": "Remove Copilot"
+      },
+      "description": {
+        "uk": "Прибирає застосунок Copilot. Повернути можна з Microsoft Store.",
+        "en": "Removes the Copilot app. It can be installed again from the Microsoft Store."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "appx",
+          "package": "Microsoft.Copilot",
+          "image": true
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "remove-office-hub",
+      "category": "junk",
+      "group": "apps",
+      "risk": "safe",
+      "reversibility": "reinstallable",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Видалити Microsoft 365 Copilot",
+        "en": "Remove Microsoft 365 Copilot"
+      },
+      "description": {
+        "uk": "Прибирає застосунок-вітрину Microsoft 365. Сам Office, якщо він встановлений, лишається.",
+        "en": "Removes the Microsoft 365 hub app. Office itself, if installed, stays."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "appx",
+          "package": "Microsoft.MicrosoftOfficeHub",
+          "image": true
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "remove-clipchamp",
+      "category": "junk",
+      "group": "apps",
+      "risk": "safe",
+      "reversibility": "reinstallable",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Видалити Clipchamp",
+        "en": "Remove Clipchamp"
+      },
+      "description": {
+        "uk": "Прибирає відеоредактор Clipchamp. Повернути можна з Microsoft Store.",
+        "en": "Removes the Clipchamp video editor. It can be installed again from the Microsoft Store."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "appx",
+          "package": "Clipchamp.Clipchamp",
+          "image": true
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "remove-news",
+      "category": "junk",
+      "group": "apps",
+      "risk": "safe",
+      "reversibility": "reinstallable",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Видалити «Новини»",
+        "en": "Remove News"
+      },
+      "description": {
+        "uk": "Прибирає застосунок Microsoft News. Повернути можна з Microsoft Store.",
+        "en": "Removes the Microsoft News app. It can be installed again from the Microsoft Store."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "appx",
+          "package": "Microsoft.BingNews",
+          "image": true
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "remove-weather",
+      "category": "junk",
+      "group": "apps",
+      "risk": "safe",
+      "reversibility": "reinstallable",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Видалити «Погоду»",
+        "en": "Remove Weather"
+      },
+      "description": {
+        "uk": "Прибирає застосунок MSN Погода з рекламою. Повернути можна з Microsoft Store.",
+        "en": "Removes the MSN Weather app and its ads. It can be installed again from the Microsoft Store."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "appx",
+          "package": "Microsoft.BingWeather",
+          "image": true
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "remove-bing-search",
+      "category": "junk",
+      "group": "apps",
+      "risk": "safe",
+      "reversibility": "reinstallable",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Видалити застосунок Bing",
+        "en": "Remove the Bing app"
+      },
+      "description": {
+        "uk": "Прибирає окремий застосунок пошуку Bing. Повернути можна з Microsoft Store.",
+        "en": "Removes the separate Bing search app. It can be installed again from the Microsoft Store."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "appx",
+          "package": "Microsoft.BingSearch",
+          "image": true
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "remove-solitaire",
+      "category": "junk",
+      "group": "apps",
+      "risk": "safe",
+      "reversibility": "reinstallable",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Видалити Solitaire",
+        "en": "Remove Solitaire"
+      },
+      "description": {
+        "uk": "Прибирає Solitaire Collection з рекламою. Повернути можна з Microsoft Store.",
+        "en": "Removes Solitaire Collection and its ads. It can be installed again from the Microsoft Store."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "appx",
+          "package": "Microsoft.MicrosoftSolitaireCollection",
+          "image": true
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "remove-todo",
+      "category": "junk",
+      "group": "apps",
+      "risk": "safe",
+      "reversibility": "reinstallable",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Видалити Microsoft To Do",
+        "en": "Remove Microsoft To Do"
+      },
+      "description": {
+        "uk": "Прибирає застосунок зі списками справ. Самі списки зберігаються в обліковому записі Microsoft.",
+        "en": "Removes the to-do list app. The lists themselves stay in your Microsoft account."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "appx",
+          "package": "Microsoft.Todos",
+          "image": true
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "remove-power-automate",
+      "category": "junk",
+      "group": "apps",
+      "risk": "safe",
+      "reversibility": "reinstallable",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Видалити Power Automate",
+        "en": "Remove Power Automate"
+      },
+      "description": {
+        "uk": "Прибирає засіб автоматизації, яким більшість не користується. Повернути можна з Microsoft Store.",
+        "en": "Removes the automation tool most people never use. It can be installed again from the Microsoft Store."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "appx",
+          "package": "Microsoft.PowerAutomateDesktop",
+          "image": true
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "remove-dev-home",
+      "category": "junk",
+      "group": "apps",
+      "risk": "safe",
+      "reversibility": "reinstallable",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Видалити Dev Home",
+        "en": "Remove Dev Home"
+      },
+      "description": {
+        "uk": "Прибирає панель для розробників. Повернути можна з Microsoft Store.",
+        "en": "Removes the developer dashboard. It can be installed again from the Microsoft Store."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "appx",
+          "package": "Microsoft.Windows.DevHome",
+          "image": true
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "remove-feedback-hub",
+      "category": "junk",
+      "group": "apps",
+      "risk": "safe",
+      "reversibility": "reinstallable",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Видалити «Центр відгуків»",
+        "en": "Remove Feedback Hub"
+      },
+      "description": {
+        "uk": "Прибирає застосунок для надсилання відгуків у Microsoft. Повернути можна з Microsoft Store.",
+        "en": "Removes the app for sending feedback to Microsoft. It can be installed again from the Microsoft Store."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "appx",
+          "package": "Microsoft.WindowsFeedbackHub",
+          "image": true
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "remove-get-help",
+      "category": "junk",
+      "group": "apps",
+      "risk": "safe",
+      "reversibility": "reinstallable",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Видалити «Довідку» та «Поради»",
+        "en": "Remove Get Help and Tips"
+      },
+      "description": {
+        "uk": "Прибирає застосунки «Отримати довідку» і «Поради». Повернути можна з Microsoft Store.",
+        "en": "Removes the Get Help and Tips apps. They can be installed again from the Microsoft Store."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "appx",
+          "package": "Microsoft.GetHelp",
+          "image": true
+        },
+        {
+          "type": "appx",
+          "package": "Microsoft.Getstarted",
+          "image": true
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "remove-maps",
+      "category": "junk",
+      "group": "apps",
+      "risk": "safe",
+      "reversibility": "reinstallable",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Видалити «Карти»",
+        "en": "Remove Maps"
+      },
+      "description": {
+        "uk": "Прибирає застосунок «Карти Windows», який Microsoft більше не підтримує.",
+        "en": "Removes the Windows Maps app, which Microsoft no longer supports."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "appx",
+          "package": "Microsoft.WindowsMaps",
+          "image": true
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "remove-movies-tv",
+      "category": "junk",
+      "group": "apps",
+      "risk": "safe",
+      "reversibility": "reinstallable",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Видалити «Кіно й ТБ»",
+        "en": "Remove Movies & TV"
+      },
+      "description": {
+        "uk": "Прибирає старий відеоплеєр із магазином фільмів. Новий «Медіапрогравач» лишається.",
+        "en": "Removes the old video player with its film store. The new Media Player stays."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "appx",
+          "package": "Microsoft.ZuneVideo",
+          "image": true
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "remove-sticky-notes",
+      "category": "junk",
+      "group": "apps",
+      "risk": "advanced",
+      "reversibility": "reinstallable",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Видалити «Нотатки»",
+        "en": "Remove Sticky Notes"
+      },
+      "description": {
+        "uk": "Прибирає наліпки-нотатки. Нотатки, не синхронізовані з обліковим записом Microsoft, зникнуть.",
+        "en": "Removes Sticky Notes. Notes that are not synced to a Microsoft account are lost."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "appx",
+          "package": "Microsoft.MicrosoftStickyNotes",
+          "image": true
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "remove-family",
+      "category": "junk",
+      "group": "apps",
+      "risk": "safe",
+      "reversibility": "reinstallable",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Видалити Family Safety",
+        "en": "Remove Family Safety"
+      },
+      "description": {
+        "uk": "Прибирає застосунок батьківського контролю. Не вмикай, якщо обмежуєш дитячий обліковий запис.",
+        "en": "Removes the parental controls app. Leave it if you manage a child's account."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "appx",
+          "package": "MicrosoftCorporationII.MicrosoftFamily",
+          "image": true
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "remove-quick-assist",
+      "category": "junk",
+      "group": "apps",
+      "risk": "safe",
+      "reversibility": "reinstallable",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Видалити «Швидку допомогу»",
+        "en": "Remove Quick Assist"
+      },
+      "description": {
+        "uk": "Прибирає засіб віддаленої допомоги, яким часто користуються шахраї. Повернути можна з Microsoft Store.",
+        "en": "Removes the remote help tool that scammers often abuse. It can be installed again from the Microsoft Store."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "appx",
+          "package": "MicrosoftCorporationII.QuickAssist",
+          "image": true
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "remove-phone-link",
+      "category": "junk",
+      "group": "apps",
+      "risk": "advanced",
+      "reversibility": "reinstallable",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Видалити «Зв'язок із телефоном»",
+        "en": "Remove Phone Link"
+      },
+      "description": {
+        "uk": "Прибирає застосунок, що показує сповіщення і фото з телефона. З'єднання з телефоном доведеться налаштувати заново.",
+        "en": "Removes the app that shows phone notifications and photos. The phone has to be paired again after reinstalling."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "appx",
+          "package": "Microsoft.YourPhone",
+          "image": true
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "remove-outlook",
+      "category": "junk",
+      "group": "apps",
+      "risk": "advanced",
+      "reversibility": "reinstallable",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Видалити новий Outlook",
+        "en": "Remove the new Outlook"
+      },
+      "description": {
+        "uk": "Прибирає поштовий застосунок Outlook for Windows. Класичний Outlook з Office це не зачіпає.",
+        "en": "Removes the Outlook for Windows mail app. Classic Outlook from Office is not affected."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "appx",
+          "package": "Microsoft.OutlookForWindows",
+          "image": true
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "remove-teams",
+      "category": "junk",
+      "group": "apps",
+      "risk": "advanced",
+      "reversibility": "reinstallable",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Видалити Teams",
+        "en": "Remove Teams"
+      },
+      "description": {
+        "uk": "Прибирає Microsoft Teams, який стартує разом із системою. Не вмикай, якщо Teams потрібен для роботи чи навчання.",
+        "en": "Removes Microsoft Teams, which starts with the system. Leave it if you need Teams for work or school."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "appx",
+          "package": "MSTeams",
+          "image": true
+        },
+        {
+          "type": "appx",
+          "package": "MicrosoftTeams",
+          "image": true
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "remove-game-bar",
+      "category": "junk",
+      "group": "apps",
+      "risk": "advanced",
+      "reversibility": "reinstallable",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Видалити Xbox Game Bar",
+        "en": "Remove Xbox Game Bar"
+      },
+      "description": {
+        "uk": "Прибирає панель Win+G. Запис ігор і віджети Xbox перестануть працювати.",
+        "en": "Removes the Win+G overlay. Game capture and Xbox widgets stop working."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "appx",
+          "package": "Microsoft.XboxGamingOverlay",
+          "image": true
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "remove-xbox-app",
+      "category": "junk",
+      "group": "apps",
+      "risk": "advanced",
+      "reversibility": "reinstallable",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Видалити застосунок Xbox",
+        "en": "Remove the Xbox app"
+      },
+      "description": {
+        "uk": "Прибирає магазин ігор Xbox. Не вмикай, якщо граєш через Game Pass.",
+        "en": "Removes the Xbox games store. Leave it if you play through Game Pass."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "appx",
+          "package": "Microsoft.GamingApp",
+          "image": true
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "start-suggestions",
+      "category": "junk",
+      "group": "ads",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Вимкнути рекламу в «Пуску»",
+        "en": "Turn off Start menu ads"
+      },
+      "description": {
+        "uk": "Прибирає рекомендовані застосунки з меню «Пуск» і забороняє Windows тихо встановлювати рекламні програми.",
+        "en": "Removes suggested apps from the Start menu and stops Windows from silently installing promoted apps."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContent-338388Enabled",
+          "on": {
+            "dword": 0
+          },
+          "off": {
+            "dword": 1
+          }
+        },
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SystemPaneSuggestionsEnabled",
+          "on": {
+            "dword": 0
+          },
+          "off": {
+            "dword": 1
+          }
+        },
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SilentInstalledAppsEnabled",
+          "on": {
+            "dword": 0
+          },
+          "off": {
+            "dword": 1
+          }
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "start-recommendations",
+      "category": "junk",
+      "group": "ads",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Вимкнути поради в «Рекомендованому»",
+        "en": "Turn off tips in Recommended"
+      },
+      "description": {
+        "uk": "У розділі «Рекомендовано» меню «Пуск» більше не буде порад і реклами застосунків.",
+        "en": "The Recommended section of the Start menu no longer shows tips and app promotions."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "Start_IrisRecommendations",
+          "on": {
+            "dword": 0
+          },
+          "off": {
+            "dword": 1
+          }
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "start-account-nags",
+      "category": "junk",
+      "group": "ads",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Вимкнути нагадування про обліковий запис",
+        "en": "Turn off account reminders"
+      },
+      "description": {
+        "uk": "Меню «Пуск» перестане нагадувати про резервне копіювання в OneDrive та підписку Microsoft 365.",
+        "en": "The Start menu stops nagging about OneDrive backup and a Microsoft 365 subscription."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "Start_AccountNotifications",
+          "on": {
+            "dword": 0
+          },
+          "off": {
+            "dword": 1
+          }
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "settings-suggestions",
+      "category": "junk",
+      "group": "ads",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Вимкнути поради в «Параметрах»",
+        "en": "Turn off suggestions in Settings"
+      },
+      "description": {
+        "uk": "Прибирає рекламні підказки та пропозиції Microsoft у застосунку «Параметри».",
+        "en": "Removes promotional tips and Microsoft offers from the Settings app."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContent-338393Enabled",
+          "on": {
+            "dword": 0
+          },
+          "off": {
+            "dword": 1
+          }
+        },
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContent-353694Enabled",
+          "on": {
+            "dword": 0
+          },
+          "off": {
+            "dword": 1
+          }
+        },
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContent-353696Enabled",
+          "on": {
+            "dword": 0
+          },
+          "off": {
+            "dword": 1
+          }
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "settings-online-tips",
+      "category": "junk",
+      "group": "ads",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Вимкнути онлайн-підказки в «Параметрах»",
+        "en": "Turn off online tips in Settings"
+      },
+      "description": {
+        "uk": "«Параметри» перестануть завантажувати підказки та відео з серверів Microsoft.",
+        "en": "Settings stops downloading tips and videos from Microsoft servers."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer",
+          "name": "AllowOnlineTips",
+          "on": {
+            "dword": 0
+          },
+          "off": null
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "lock-screen-tips",
+      "category": "junk",
+      "group": "ads",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Вимкнути поради на екрані блокування",
+        "en": "Turn off lock screen tips"
+      },
+      "description": {
+        "uk": "Прибирає «цікаві факти», поради та рекламу з екрана блокування.",
+        "en": "Removes fun facts, tips and promotions from the lock screen."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "RotatingLockScreenOverlayEnabled",
+          "on": {
+            "dword": 0
+          },
+          "off": {
+            "dword": 1
+          }
+        },
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContent-338387Enabled",
+          "on": {
+            "dword": 0
+          },
+          "off": {
+            "dword": 1
+          }
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "tips-notifications",
+      "category": "junk",
+      "group": "ads",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Вимкнути сповіщення з порадами",
+        "en": "Turn off tip notifications"
+      },
+      "description": {
+        "uk": "Windows перестане надсилати сповіщення «Отримайте більше від Windows» і подібні підказки.",
+        "en": "Windows stops sending \"Get even more out of Windows\" notifications and similar tips."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContent-338389Enabled",
+          "on": {
+            "dword": 0
+          },
+          "off": {
+            "dword": 1
+          }
+        },
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SoftLandingEnabled",
+          "on": {
+            "dword": 0
+          },
+          "off": {
+            "dword": 1
+          }
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "welcome-experience",
+      "category": "junk",
+      "group": "ads",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Вимкнути екран «Що нового»",
+        "en": "Turn off the welcome experience"
+      },
+      "description": {
+        "uk": "Після оновлень Windows не показуватиме повноекранний огляд нових функцій.",
+        "en": "Windows no longer shows a full-screen tour of new features after updates."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContent-310093Enabled",
+          "on": {
+            "dword": 0
+          },
+          "off": {
+            "dword": 1
+          }
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "finish-setup-nag",
+      "category": "junk",
+      "group": "ads",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Вимкнути «Завершіть налаштування»",
+        "en": "Turn off \"Finish setting up\""
+      },
+      "description": {
+        "uk": "Windows перестане показувати після входу екран із пропозицією підключити сервіси Microsoft.",
+        "en": "Windows stops showing the post-login screen that pushes Microsoft services."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\UserProfileEngagement",
+          "name": "ScoobeSystemSettingEnabled",
+          "on": {
+            "dword": 0
+          },
+          "off": {
+            "dword": 1
+          }
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "promoted-apps",
+      "category": "junk",
+      "group": "ads",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Заборонити передвстановлення програм",
+        "en": "Block preinstalled promoted apps"
+      },
+      "description": {
+        "uk": "Windows і виробник ПК не зможуть додавати рекламні застосунки новим користувачам.",
+        "en": "Windows and the PC maker can no longer add promoted apps for new users."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "PreInstalledAppsEnabled",
+          "on": {
+            "dword": 0
+          },
+          "off": {
+            "dword": 1
+          }
+        },
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "OemPreInstalledAppsEnabled",
+          "on": {
+            "dword": 0
+          },
+          "off": {
+            "dword": 1
+          }
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "explorer-ads",
+      "category": "junk",
+      "group": "ads",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Вимкнути рекламу в Провіднику",
+        "en": "Turn off ads in Explorer"
+      },
+      "description": {
+        "uk": "Провідник перестане показувати банери OneDrive та Microsoft 365.",
+        "en": "Explorer stops showing OneDrive and Microsoft 365 banners."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "ShowSyncProviderNotifications",
+          "on": {
+            "dword": 0
+          },
+          "off": {
+            "dword": 1
+          }
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "edge-background",
+      "category": "junk",
+      "group": "edge",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Edge не працює у фоні",
+        "en": "Edge stays out of the background"
+      },
+      "description": {
+        "uk": "Edge не запускатиметься разом із Windows і не лишатиметься в пам'яті після закриття. Edge покаже напис «Керується організацією».",
+        "en": "Edge no longer starts with Windows or stays in memory after you close it. Edge will show \"Managed by your organization\"."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "StartupBoostEnabled",
+          "on": {
+            "dword": 0
+          },
+          "off": null
+        },
+        {
+          "type": "registry",
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "BackgroundModeEnabled",
+          "on": {
+            "dword": 0
+          },
+          "off": null
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "edge-sidebar",
+      "category": "junk",
+      "group": "edge",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Прибрати бічну панель Edge",
+        "en": "Remove the Edge sidebar"
+      },
+      "description": {
+        "uk": "Прибирає бічну панель із Copilot та іншими сервісами. Edge покаже напис «Керується організацією».",
+        "en": "Removes the sidebar with Copilot and other services. Edge will show \"Managed by your organization\"."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "HubsSidebarEnabled",
+          "on": {
+            "dword": 0
+          },
+          "off": null
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "edge-shopping",
+      "category": "junk",
+      "group": "edge",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Вимкнути покупки в Edge",
+        "en": "Turn off shopping in Edge"
+      },
+      "description": {
+        "uk": "Edge перестане пропонувати купони й порівняння цін. Edge покаже напис «Керується організацією».",
+        "en": "Edge stops offering coupons and price comparisons. Edge will show \"Managed by your organization\"."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "EdgeShoppingAssistantEnabled",
+          "on": {
+            "dword": 0
+          },
+          "off": null
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "edge-recommendations",
+      "category": "junk",
+      "group": "edge",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Вимкнути рекомендації Edge",
+        "en": "Turn off Edge recommendations"
+      },
+      "description": {
+        "uk": "Edge перестане показувати підказки нових функцій і пропозиції Microsoft. Edge покаже напис «Керується організацією».",
+        "en": "Edge stops showing feature tips and Microsoft offers. Edge will show \"Managed by your organization\"."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "ShowRecommendationsEnabled",
+          "on": {
+            "dword": 0
+          },
+          "off": null
+        },
+        {
+          "type": "registry",
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "SpotlightExperiencesAndRecommendationsEnabled",
+          "on": {
+            "dword": 0
+          },
+          "off": null
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "edge-telemetry",
+      "category": "junk",
+      "group": "edge",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Вимкнути телеметрію Edge",
+        "en": "Turn off Edge telemetry"
+      },
+      "description": {
+        "uk": "Edge не надсилатиме необов'язкові діагностичні дані й не використовуватиме історію для реклами. Edge покаже напис «Керується організацією».",
+        "en": "Edge stops sending optional diagnostic data and using your history for ads. Edge will show \"Managed by your organization\"."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "DiagnosticData",
+          "on": {
+            "dword": 0
+          },
+          "off": null
+        },
+        {
+          "type": "registry",
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "PersonalizationReportingEnabled",
+          "on": {
+            "dword": 0
+          },
+          "off": null
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "edge-first-run",
+      "category": "junk",
+      "group": "edge",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Edge без екранів першого запуску",
+        "en": "Edge without the first-run screens"
+      },
+      "description": {
+        "uk": "Edge не показує вітальні екрани й не переносить без запиту дані з іншого браузера. Edge покаже напис «Керується організацією».",
+        "en": "Edge skips its welcome screens and does not import data from another browser unasked. Edge will show \"Managed by your organization\"."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "HideFirstRunExperience",
+          "on": {
+            "dword": 1
+          },
+          "off": null
+        },
+        {
+          "type": "registry",
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "AutoImportAtFirstRun",
+          "on": {
+            "dword": 4
+          },
+          "off": null
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "edge-default-nag",
+      "category": "junk",
+      "group": "edge",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Edge не проситься бути типовим браузером",
+        "en": "Edge stops asking to be the default browser"
+      },
+      "description": {
+        "uk": "Edge більше не перевіряє, чи він типовий браузер, і не пропонує ним стати. Edge покаже напис «Керується організацією».",
+        "en": "Edge no longer checks whether it is the default browser or offers to become it. Edge will show \"Managed by your organization\"."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "DefaultBrowserSettingEnabled",
+          "on": {
+            "dword": 0
+          },
+          "off": null
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "edge-new-tab",
+      "category": "junk",
+      "group": "edge",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Чиста нова вкладка Edge",
+        "en": "A clean Edge new tab"
+      },
+      "description": {
+        "uk": "На новій вкладці не буде стрічки новин Microsoft і нав'язаних плиток сайтів. Edge покаже напис «Керується організацією».",
+        "en": "The new tab loses the Microsoft news feed and the preset site tiles. Edge will show \"Managed by your organization\"."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "NewTabPageContentEnabled",
+          "on": {
+            "dword": 0
+          },
+          "off": null
+        },
+        {
+          "type": "registry",
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "NewTabPageHideDefaultTopSites",
+          "on": {
+            "dword": 1
+          },
+          "off": null
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "edge-rewards",
+      "category": "junk",
+      "group": "edge",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Прибрати Rewards і рекламу Edge Insider",
+        "en": "Remove Rewards and Edge Insider promos"
+      },
+      "description": {
+        "uk": "Edge не показує бали Microsoft Rewards і не рекламує тестові версії браузера. Edge покаже напис «Керується організацією».",
+        "en": "Edge stops showing Microsoft Rewards points and advertising its preview versions. Edge will show \"Managed by your organization\"."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "ShowMicrosoftRewards",
+          "on": {
+            "dword": 0
+          },
+          "off": null
+        },
+        {
+          "type": "registry",
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "MicrosoftEdgeInsiderPromotionEnabled",
+          "on": {
+            "dword": 0
+          },
+          "off": null
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "edge-desktop-shortcut",
+      "category": "junk",
+      "group": "edge",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Прибрати ярлик Edge з робочого столу",
+        "en": "Take the Edge shortcut off the desktop"
+      },
+      "description": {
+        "uk": "Спільний для всіх користувачів ярлик Edge зникне після наступного оновлення Edge або перезапуску ПК і більше не повернеться. Ярлик, який ти створив сам, лишається.",
+        "en": "The Edge shortcut shared by all users goes away at the next Edge update or restart and does not come back. A shortcut you made yourself stays."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\EdgeUpdate",
+          "name": "CreateDesktopShortcutDefault",
+          "on": {
+            "dword": 0
+          },
+          "off": null
+        },
+        {
+          "type": "registry",
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\EdgeUpdate",
+          "name": "RemoveDesktopShortcutDefault",
+          "on": {
+            "dword": 1
+          },
+          "off": null
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "onedrive-off",
+      "category": "junk",
+      "group": "onedrive",
+      "risk": "advanced",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Вимкнути OneDrive",
+        "en": "Turn off OneDrive"
+      },
+      "description": {
+        "uk": "OneDrive не запускається й нічого не синхронізує, його тека зникає з Провідника. Сама програма і файли на диску лишаються. Файли, які є лише в хмарі, відкриватимуться тільки на сайті OneDrive.",
+        "en": "OneDrive stops starting and syncing, and its folder leaves Explorer. The program and the files on disk stay. Files that exist only in the cloud open only on the OneDrive website."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\OneDrive",
+          "name": "DisableFileSyncNGSC",
+          "on": {
+            "dword": 1
+          },
+          "off": null
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "onedrive-remove",
+      "category": "junk",
+      "group": "onedrive",
+      "risk": "advanced",
+      "reversibility": "reinstallable",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Видалити OneDrive",
+        "en": "Remove OneDrive"
+      },
+      "description": {
+        "uk": "Видаляє OneDrive його власним деінсталятором. Файли, вже завантажені на диск, лишаються в теці OneDrive. Файли, які є лише в хмарі, спершу завантаж: після видалення вони відкриватимуться тільки на сайті. Якщо «Робочий стіл» чи «Документи» зберігаються в OneDrive, спершу вимкни їх резервне копіювання в налаштуваннях OneDrive.",
+        "en": "Removes OneDrive with its own uninstaller. Files already downloaded stay in the OneDrive folder. Download cloud-only files first: after removal they open only on the website. If Desktop or Documents are kept in OneDrive, turn off their backup in OneDrive settings first."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "program",
+          "id": "Microsoft.OneDrive",
+          "key": "OneDriveSetup.exe"
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "advertising-id",
+      "category": "privacy",
+      "group": "tracking",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Вимкнути рекламний ідентифікатор",
+        "en": "Turn off the advertising ID"
+      },
+      "description": {
+        "uk": "Застосунки більше не зможуть показувати персональну рекламу за твоїм ідентифікатором.",
+        "en": "Apps can no longer use your advertising ID to show personalised ads."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\AdvertisingInfo",
+          "name": "Enabled",
+          "on": {
+            "dword": 0
+          },
+          "off": {
+            "dword": 1
+          }
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "tailored-experiences",
+      "category": "privacy",
+      "group": "tracking",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Вимкнути персоналізовані пропозиції",
+        "en": "Turn off tailored experiences"
+      },
+      "description": {
+        "uk": "Microsoft не використовуватиме діагностичні дані, щоб підбирати тобі поради та рекламу.",
+        "en": "Microsoft stops using diagnostic data to pick tips and ads for you."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Privacy",
+          "name": "TailoredExperiencesWithDiagnosticDataEnabled",
+          "on": {
+            "dword": 0
+          },
+          "off": {
+            "dword": 1
+          }
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "activity-history",
+      "category": "privacy",
+      "group": "tracking",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Вимкнути історію активності",
+        "en": "Turn off activity history"
+      },
+      "description": {
+        "uk": "Windows не зберігатиме перелік відкритих застосунків і файлів та не надсилатиме його в Microsoft.",
+        "en": "Windows stops recording which apps and files you open and stops sending that list to Microsoft."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\System",
+          "name": "PublishUserActivities",
+          "on": {
+            "dword": 0
+          },
+          "off": null
+        },
+        {
+          "type": "registry",
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\System",
+          "name": "UploadUserActivities",
+          "on": {
+            "dword": 0
+          },
+          "off": null
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "app-launch-tracking",
+      "category": "privacy",
+      "group": "tracking",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Не відстежувати запуски програм",
+        "en": "Stop tracking app launches"
+      },
+      "description": {
+        "uk": "Windows не рахуватиме, що ти запускаєш. Список «Найчастіше використовувані» в «Пуску» спорожніє.",
+        "en": "Windows stops counting what you launch. The \"Most used\" list in Start becomes empty."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "Start_TrackProgs",
+          "on": {
+            "dword": 0
+          },
+          "off": {
+            "dword": 1
+          }
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "language-list",
+      "category": "privacy",
+      "group": "tracking",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Не показувати сайтам список мов",
+        "en": "Hide the language list from websites"
+      },
+      "description": {
+        "uk": "Сайти не отримуватимуть перелік мов, установлених у системі. За ним тебе легше впізнати.",
+        "en": "Websites no longer receive the list of languages installed on the system, which makes you easier to recognise."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Control Panel\\International\\User Profile",
+          "name": "HttpAcceptLanguageOptOut",
+          "on": {
+            "dword": 1
+          },
+          "off": null
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "feedback-prompts",
+      "category": "privacy",
+      "group": "tracking",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Вимкнути запити на відгук",
+        "en": "Turn off feedback prompts"
+      },
+      "description": {
+        "uk": "Windows перестане питати, чи подобається тобі система, і просити оцінити її.",
+        "en": "Windows stops asking whether you like the system and asking you to rate it."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Siuf\\Rules",
+          "name": "NumberOfSIUFInPeriod",
+          "on": {
+            "dword": 0
+          },
+          "off": null
+        },
+        {
+          "type": "registry",
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection",
+          "name": "DoNotShowFeedbackNotifications",
+          "on": {
+            "dword": 1
+          },
+          "off": null
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "telemetry-minimum",
+      "category": "privacy",
+      "group": "telemetry",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Телеметрія на мінімум",
+        "en": "Telemetry to the minimum"
+      },
+      "description": {
+        "uk": "Ставить найнижчий рівень діагностичних даних, який дозволяє твоя редакція Windows. На Home і Pro обов'язкові дані надсилатимуться й далі.",
+        "en": "Sets the lowest diagnostic data level your Windows edition allows. Home and Pro still send required data."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection",
+          "name": "AllowTelemetry",
+          "on": {
+            "dword": 0
+          },
+          "off": null
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "ceip",
+      "category": "privacy",
+      "group": "telemetry",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Вийти з програми покращення якості",
+        "en": "Leave the improvement programme"
+      },
+      "description": {
+        "uk": "Вимикає участь у програмі Microsoft зі збору даних про використання Windows.",
+        "en": "Opts out of Microsoft's programme that collects data about how Windows is used."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\SQMClient\\Windows",
+          "name": "CEIPEnable",
+          "on": {
+            "dword": 0
+          },
+          "off": null
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "telemetry-service",
+      "category": "privacy",
+      "group": "telemetry",
+      "risk": "advanced",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": true,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Вимкнути службу телеметрії",
+        "en": "Disable the telemetry service"
+      },
+      "description": {
+        "uk": "Вимикає службу DiagTrack, яка збирає й надсилає діагностичні дані. Деякі звіти у «Параметрах» можуть перестати працювати.",
+        "en": "Disables the DiagTrack service that collects and sends diagnostic data. Some reports in Settings may stop working."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "service",
+          "name": "DiagTrack",
+          "on": "disabled",
+          "off": "automatic"
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "wap-push-service",
+      "category": "privacy",
+      "group": "telemetry",
+      "risk": "advanced",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": true,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Вимкнути службу передавання телеметрії",
+        "en": "Disable the telemetry routing service"
+      },
+      "description": {
+        "uk": "Вимикає службу dmwappushservice, через яку Windows передає зібрані дані. На керування ПК через організацію це може вплинути.",
+        "en": "Disables dmwappushservice, which Windows uses to route collected data. It may affect PCs managed by an organisation."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "service",
+          "name": "dmwappushservice",
+          "on": "disabled",
+          "off": "manual"
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "error-reporting",
+      "category": "privacy",
+      "group": "telemetry",
+      "risk": "advanced",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Вимкнути звіти про помилки",
+        "en": "Turn off error reporting"
+      },
+      "description": {
+        "uk": "Windows не надсилатиме в Microsoft звіти про збої програм. Автоматичних рішень після збою теж не буде.",
+        "en": "Windows stops sending crash reports to Microsoft. It also stops offering solutions after a crash."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\Windows Error Reporting",
+          "name": "Disabled",
+          "on": {
+            "dword": 1
+          },
+          "off": null
+        },
+        {
+          "type": "task",
+          "path": "\\Microsoft\\Windows\\Windows Error Reporting\\QueueReporting"
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "app-compat-telemetry",
+      "category": "privacy",
+      "group": "telemetry",
+      "risk": "advanced",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Вимкнути збір даних про програми",
+        "en": "Turn off app inventory collection"
+      },
+      "description": {
+        "uk": "Windows перестане збирати перелік установлених програм і дані про їх сумісність.",
+        "en": "Windows stops collecting the list of installed programs and their compatibility data."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\AppCompat",
+          "name": "AITEnable",
+          "on": {
+            "dword": 0
+          },
+          "off": null
+        },
+        {
+          "type": "registry",
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\AppCompat",
+          "name": "DisableInventory",
+          "on": {
+            "dword": 1
+          },
+          "off": null
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "telemetry-tasks",
+      "category": "privacy",
+      "group": "telemetry",
+      "risk": "advanced",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Вимкнути завдання збору телеметрії",
+        "en": "Turn off telemetry collection tasks"
+      },
+      "description": {
+        "uk": "Вимикає заплановані завдання, які збирають дані про сумісність програм, використання ПК і диски та надсилають їх у Microsoft. Самі завдання лишаються. Оновлення до нової версії Windows може пропонуватися пізніше.",
+        "en": "Disables the scheduled tasks that gather data about app compatibility, PC usage and disks and send it to Microsoft. The tasks stay in place. An upgrade to a new Windows version may be offered later."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "task",
+          "path": "\\Microsoft\\Windows\\Application Experience\\Microsoft Compatibility Appraiser"
+        },
+        {
+          "type": "task",
+          "path": "\\Microsoft\\Windows\\Application Experience\\ProgramDataUpdater"
+        },
+        {
+          "type": "task",
+          "path": "\\Microsoft\\Windows\\Customer Experience Improvement Program\\Consolidator"
+        },
+        {
+          "type": "task",
+          "path": "\\Microsoft\\Windows\\Customer Experience Improvement Program\\UsbCeip"
+        },
+        {
+          "type": "task",
+          "path": "\\Microsoft\\Windows\\DiskDiagnostic\\Microsoft-Windows-DiskDiagnosticDataCollector"
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "feedback-tasks",
+      "category": "privacy",
+      "group": "telemetry",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Вимкнути завдання опитувань",
+        "en": "Turn off feedback survey tasks"
+      },
+      "description": {
+        "uk": "Вимикає заплановані завдання, які завантажують сценарії опитувань Microsoft про роботу Windows. Самі завдання лишаються.",
+        "en": "Disables the scheduled tasks that download Microsoft's survey scenarios about Windows. The tasks stay in place."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "task",
+          "path": "\\Microsoft\\Windows\\Feedback\\Siuf\\DmClient"
+        },
+        {
+          "type": "task",
+          "path": "\\Microsoft\\Windows\\Feedback\\Siuf\\DmClientOnScenarioDownload"
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "bing-search",
+      "category": "privacy",
+      "group": "search",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Пошук у «Пуску» без Bing",
+        "en": "Start search without Bing"
+      },
+      "description": {
+        "uk": "Пошук шукатиме лише на комп'ютері й не надсилатиме введене в інтернет.",
+        "en": "Search looks only on this computer and no longer sends what you type to the web."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Software\\Policies\\Microsoft\\Windows\\Explorer",
+          "name": "DisableSearchBoxSuggestions",
+          "on": {
+            "dword": 1
+          },
+          "off": null
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "search-highlights",
+      "category": "privacy",
+      "group": "search",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Прибрати «цікаве» з пошуку",
+        "en": "Remove search highlights"
+      },
+      "description": {
+        "uk": "У полі пошуку не буде картинок, новин і подій дня від Microsoft.",
+        "en": "The search box no longer shows pictures, news and daily events from Microsoft."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\SearchSettings",
+          "name": "IsDynamicSearchBoxEnabled",
+          "on": {
+            "dword": 0
+          },
+          "off": {
+            "dword": 1
+          }
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "search-history",
+      "category": "privacy",
+      "group": "search",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Не зберігати історію пошуку",
+        "en": "Stop saving search history"
+      },
+      "description": {
+        "uk": "Windows не запам'ятовуватиме, що ти шукав на цьому комп'ютері.",
+        "en": "Windows stops remembering what you searched for on this computer."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\SearchSettings",
+          "name": "IsDeviceSearchHistoryEnabled",
+          "on": {
+            "dword": 0
+          },
+          "off": {
+            "dword": 1
+          }
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "cloud-search",
+      "category": "privacy",
+      "group": "search",
+      "risk": "advanced",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Вимкнути пошук у хмарі",
+        "en": "Turn off cloud search"
+      },
+      "description": {
+        "uk": "Пошук Windows не шукатиме в OneDrive, Outlook та робочому обліковому записі.",
+        "en": "Windows search stops looking in OneDrive, Outlook and your work account."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\SearchSettings",
+          "name": "IsMSACloudSearchEnabled",
+          "on": {
+            "dword": 0
+          },
+          "off": {
+            "dword": 1
+          }
+        },
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\SearchSettings",
+          "name": "IsAADCloudSearchEnabled",
+          "on": {
+            "dword": 0
+          },
+          "off": {
+            "dword": 1
+          }
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "recall",
+      "category": "privacy",
+      "group": "ai",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": 26100,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Вимкнути Recall",
+        "en": "Turn off Recall"
+      },
+      "description": {
+        "uk": "Забороняє Windows робити знімки екрана для функції Recall.",
+        "en": "Stops Windows from saving screen snapshots for the Recall feature."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI",
+          "name": "DisableAIDataAnalysis",
+          "on": {
+            "dword": 1
+          },
+          "off": null
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "inking-typing",
+      "category": "privacy",
+      "group": "input",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Не збирати введений текст",
+        "en": "Stop collecting what you type"
+      },
+      "description": {
+        "uk": "Windows не збиратиме набраний і написаний від руки текст та контакти для «персонального словника».",
+        "en": "Windows stops collecting typed and handwritten text and contacts for its personal dictionary."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\InputPersonalization",
+          "name": "RestrictImplicitTextCollection",
+          "on": {
+            "dword": 1
+          },
+          "off": {
+            "dword": 0
+          }
+        },
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\InputPersonalization",
+          "name": "RestrictImplicitInkCollection",
+          "on": {
+            "dword": 1
+          },
+          "off": {
+            "dword": 0
+          }
+        },
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\InputPersonalization\\TrainedDataStore",
+          "name": "HarvestContacts",
+          "on": {
+            "dword": 0
+          },
+          "off": {
+            "dword": 1
+          }
+        },
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Input\\TIPC",
+          "name": "Enabled",
+          "on": {
+            "dword": 0
+          },
+          "off": {
+            "dword": 1
+          }
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "online-speech",
+      "category": "privacy",
+      "group": "input",
+      "risk": "advanced",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Вимкнути онлайн-розпізнавання мовлення",
+        "en": "Turn off online speech recognition"
+      },
+      "description": {
+        "uk": "Голос не надсилатиметься в Microsoft. Диктування через Win+H перестане працювати.",
+        "en": "Your voice is no longer sent to Microsoft. Dictation with Win+H stops working."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Speech_OneCore\\Settings\\OnlineSpeechPrivacy",
+          "name": "HasAccepted",
+          "on": {
+            "dword": 0
+          },
+          "off": {
+            "dword": 1
+          }
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "delivery-optimization",
+      "category": "privacy",
+      "group": "sharing",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Не роздавати оновлення іншим ПК",
+        "en": "Stop sharing updates with other PCs"
+      },
+      "description": {
+        "uk": "Windows завантажуватиме оновлення лише з серверів Microsoft і не роздаватиме їх з твого каналу іншим комп'ютерам.",
+        "en": "Windows downloads updates only from Microsoft and stops uploading them to other computers over your connection."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\DeliveryOptimization",
+          "name": "DODownloadMode",
+          "on": {
+            "dword": 0
+          },
+          "off": null
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "clipboard-cloud",
+      "category": "privacy",
+      "group": "sharing",
+      "risk": "advanced",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Вимкнути синхронізацію буфера обміну",
+        "en": "Turn off clipboard sync"
+      },
+      "description": {
+        "uk": "Скопійоване не надсилатиметься в хмару й на інші твої пристрої. Локальна історія буфера Win+V працює далі.",
+        "en": "What you copy is no longer sent to the cloud and your other devices. Local clipboard history with Win+V keeps working."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\System",
+          "name": "AllowCrossDeviceClipboard",
+          "on": {
+            "dword": 0
+          },
+          "off": null
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "location-off",
+      "category": "privacy",
+      "group": "sharing",
+      "risk": "advanced",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Вимкнути визначення розташування",
+        "en": "Turn off location"
+      },
+      "description": {
+        "uk": "Застосунки не дізнаватимуться, де ти. Погода, карти, автоматичний часовий пояс і «Знайти мій пристрій» перестануть працювати.",
+        "en": "Apps can no longer tell where you are. Weather, maps, automatic time zone and Find my device stop working."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\location",
+          "name": "Value",
+          "on": {
+            "string": "Deny"
+          },
+          "off": {
+            "string": "Allow"
+          }
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "classic-context-menu",
+      "category": "ui",
+      "group": "explorer",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": true,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Класичне контекстне меню",
+        "en": "Classic context menu"
+      },
+      "description": {
+        "uk": "Правий клік одразу показує повне меню, без пункту «Показати додаткові параметри».",
+        "en": "Right-click shows the full menu at once, without \"Show more options\"."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry_key",
+          "hive": "HKCU",
+          "key": "Software\\Classes\\CLSID\\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}"
+        },
+        {
+          "type": "registry_key",
+          "hive": "HKCU",
+          "key": "Software\\Classes\\CLSID\\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\\InprocServer32"
+        },
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Software\\Classes\\CLSID\\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\\InprocServer32",
+          "name": "",
+          "on": {
+            "string": ""
+          },
+          "off": null
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "show-file-extensions",
+      "category": "ui",
+      "group": "explorer",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Показувати розширення файлів",
+        "en": "Show file extensions"
+      },
+      "description": {
+        "uk": "У Провіднику буде видно .exe, .pdf, .jpg. Так легше помітити підозрілий файл.",
+        "en": "Explorer shows .exe, .pdf, .jpg. That makes a suspicious file easier to spot."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "HideFileExt",
+          "on": {
+            "dword": 0
+          },
+          "off": {
+            "dword": 1
+          }
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "show-hidden-files",
+      "category": "ui",
+      "group": "explorer",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Показувати приховані файли",
+        "en": "Show hidden files"
+      },
+      "description": {
+        "uk": "Провідник показуватиме приховані файли й теки, наприклад AppData.",
+        "en": "Explorer shows hidden files and folders, such as AppData."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "Hidden",
+          "on": {
+            "dword": 1
+          },
+          "off": {
+            "dword": 2
+          }
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "explorer-this-pc",
+      "category": "ui",
+      "group": "explorer",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Провідник відкриває «Цей ПК»",
+        "en": "Explorer opens This PC"
+      },
+      "description": {
+        "uk": "Провідник відкриватиметься на дисках і теках, а не на «Головній» з останніми файлами.",
+        "en": "Explorer opens on drives and folders instead of Home with recent files."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "LaunchTo",
+          "on": {
+            "dword": 1
+          },
+          "off": null
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "explorer-no-recent",
+      "category": "ui",
+      "group": "explorer",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Не показувати останні файли",
+        "en": "Hide recent files"
+      },
+      "description": {
+        "uk": "Провідник не показуватиме нещодавно відкриті файли й часто вживані теки.",
+        "en": "Explorer stops listing recently opened files and frequently used folders."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer",
+          "name": "ShowRecent",
+          "on": {
+            "dword": 0
+          },
+          "off": {
+            "dword": 1
+          }
+        },
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer",
+          "name": "ShowFrequent",
+          "on": {
+            "dword": 0
+          },
+          "off": {
+            "dword": 1
+          }
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "explorer-no-gallery",
+      "category": "ui",
+      "group": "explorer",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Прибрати «Галерею» з Провідника",
+        "en": "Remove Gallery from Explorer"
+      },
+      "description": {
+        "uk": "Прибирає пункт «Галерея» з бічної панелі Провідника.",
+        "en": "Removes the Gallery entry from the Explorer sidebar."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Software\\Classes\\CLSID\\{e88865ea-0e1c-4e20-9aa6-edcd0212c87c}",
+          "name": "System.IsPinnedToNameSpaceTree",
+          "on": {
+            "dword": 0
+          },
+          "off": null
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "explorer-compact",
+      "category": "ui",
+      "group": "explorer",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Компактний вигляд Провідника",
+        "en": "Compact Explorer view"
+      },
+      "description": {
+        "uk": "Зменшує відступи між файлами, щоб на екрані вміщалося більше рядків.",
+        "en": "Reduces the spacing between files so more rows fit on screen."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "UseCompactMode",
+          "on": {
+            "dword": 1
+          },
+          "off": {
+            "dword": 0
+          }
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "explorer-full-path",
+      "category": "ui",
+      "group": "explorer",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Повний шлях у заголовку",
+        "en": "Full path in the title"
+      },
+      "description": {
+        "uk": "Вкладка Провідника показуватиме повний шлях до теки, а не лише її назву.",
+        "en": "The Explorer tab shows the full folder path instead of only its name."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\CabinetState",
+          "name": "FullPath",
+          "on": {
+            "dword": 1
+          },
+          "off": {
+            "dword": 0
+          }
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "this-pc-on-desktop",
+      "category": "ui",
+      "group": "explorer",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Значок «Цей ПК» на робочому столі",
+        "en": "This PC icon on the desktop"
+      },
+      "description": {
+        "uk": "Додає на робочий стіл значок «Цей ПК».",
+        "en": "Adds the This PC icon to the desktop."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\HideDesktopIcons\\NewStartPanel",
+          "name": "{20D04FE0-3AEA-1069-A2D8-08002B30309D}",
+          "on": {
+            "dword": 0
+          },
+          "off": null
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "taskbar-left",
+      "category": "ui",
+      "group": "taskbar",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Кнопка «Пуск» ліворуч",
+        "en": "Start button on the left"
+      },
+      "description": {
+        "uk": "Вирівнює значки панелі завдань ліворуч, як у Windows 10.",
+        "en": "Aligns taskbar icons to the left, as in Windows 10."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "TaskbarAl",
+          "on": {
+            "dword": 0
+          },
+          "off": {
+            "dword": 1
+          }
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "taskbar-search-hidden",
+      "category": "ui",
+      "group": "taskbar",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Сховати поле пошуку",
+        "en": "Hide the search box"
+      },
+      "description": {
+        "uk": "Прибирає поле пошуку з панелі завдань. Пошук працює далі: натисни Win і починай друкувати.",
+        "en": "Removes the search box from the taskbar. Search keeps working: press Win and start typing."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Search",
+          "name": "SearchboxTaskbarMode",
+          "on": {
+            "dword": 0
+          },
+          "off": {
+            "dword": 2
+          }
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "taskbar-task-view",
+      "category": "ui",
+      "group": "taskbar",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Сховати кнопку «Подання завдань»",
+        "en": "Hide the Task View button"
+      },
+      "description": {
+        "uk": "Прибирає кнопку з панелі завдань. Комбінація Win+Tab працює й далі.",
+        "en": "Removes the button from the taskbar. Win+Tab keeps working."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "ShowTaskViewButton",
+          "on": {
+            "dword": 0
+          },
+          "off": {
+            "dword": 1
+          }
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "widgets-off",
+      "category": "ui",
+      "group": "taskbar",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": true,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Вимкнути віджети",
+        "en": "Turn off widgets"
+      },
+      "description": {
+        "uk": "Прибирає панель віджетів із новинами та погодою з панелі завдань.",
+        "en": "Removes the widgets board with news and weather from the taskbar."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Dsh",
+          "name": "AllowNewsAndInterests",
+          "on": {
+            "dword": 0
+          },
+          "off": null
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "taskbar-end-task",
+      "category": "ui",
+      "group": "taskbar",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "«Завершити завдання» на панелі завдань",
+        "en": "End task on the taskbar"
+      },
+      "description": {
+        "uk": "Правий клік на значку програми дає закрити її примусово, без диспетчера завдань.",
+        "en": "Right-clicking an app's icon lets you force it to close without Task Manager."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\\TaskbarDeveloperSettings",
+          "name": "TaskbarEndTask",
+          "on": {
+            "dword": 1
+          },
+          "off": {
+            "dword": 0
+          }
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "taskbar-seconds",
+      "category": "ui",
+      "group": "taskbar",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Секунди в годиннику",
+        "en": "Seconds in the clock"
+      },
+      "description": {
+        "uk": "Годинник на панелі завдань показуватиме секунди. На ноутбуці це трохи збільшує витрату батареї.",
+        "en": "The taskbar clock shows seconds. On a laptop this uses slightly more battery."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "ShowSecondsInSystemClock",
+          "on": {
+            "dword": 1
+          },
+          "off": {
+            "dword": 0
+          }
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "start-more-pins",
+      "category": "ui",
+      "group": "start",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Більше закріплених у «Пуску»",
+        "en": "More pins in Start"
+      },
+      "description": {
+        "uk": "Меню «Пуск» віддає більше місця закріпленим програмам і менше розділу «Рекомендовано».",
+        "en": "The Start menu gives more room to pinned apps and less to Recommended."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "Start_Layout",
+          "on": {
+            "dword": 1
+          },
+          "off": {
+            "dword": 0
+          }
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "dark-theme",
+      "category": "ui",
+      "group": "appearance",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Темна тема",
+        "en": "Dark theme"
+      },
+      "description": {
+        "uk": "Вмикає темний режим для застосунків, панелі завдань і меню «Пуск».",
+        "en": "Turns on dark mode for apps, the taskbar and the Start menu."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
+          "name": "AppsUseLightTheme",
+          "on": {
+            "dword": 0
+          },
+          "off": {
+            "dword": 1
+          }
+        },
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
+          "name": "SystemUsesLightTheme",
+          "on": {
+            "dword": 0
+          },
+          "off": {
+            "dword": 1
+          }
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "snap-flyout-off",
+      "category": "ui",
+      "group": "appearance",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Прибрати макети над кнопкою «Розгорнути»",
+        "en": "Remove snap layouts on hover"
+      },
+      "description": {
+        "uk": "Панель макетів вікон не вискакуватиме, коли наводиш на кнопку «Розгорнути». Win+Z працює далі.",
+        "en": "The snap layouts panel no longer pops up when you hover over Maximize. Win+Z keeps working."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "EnableSnapAssistFlyout",
+          "on": {
+            "dword": 0
+          },
+          "off": {
+            "dword": 1
+          }
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "game-dvr-off",
+      "category": "perf",
+      "group": "gaming",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Вимкнути фоновий запис ігор",
+        "en": "Turn off background game recording"
+      },
+      "description": {
+        "uk": "Windows не записуватиме гру у фоні. Це звільняє ресурси відеокарти; запис вручну через Win+Alt+R теж вимкнеться.",
+        "en": "Windows stops recording games in the background. This frees GPU resources; manual capture with Win+Alt+R is turned off too."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "System\\GameConfigStore",
+          "name": "GameDVR_Enabled",
+          "on": {
+            "dword": 0
+          },
+          "off": {
+            "dword": 1
+          }
+        },
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\GameDVR",
+          "name": "AppCaptureEnabled",
+          "on": {
+            "dword": 0
+          },
+          "off": {
+            "dword": 1
+          }
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "sticky-keys-off",
+      "category": "perf",
+      "group": "gaming",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Вимкнути запит залипання клавіш",
+        "en": "Turn off the Sticky Keys prompt"
+      },
+      "description": {
+        "uk": "П'ять натискань Shift більше не викидатимуть із гри вікном «Залипання клавіш».",
+        "en": "Pressing Shift five times no longer throws you out of a game with the Sticky Keys window."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Control Panel\\Accessibility\\StickyKeys",
+          "name": "Flags",
+          "on": {
+            "string": "506"
+          },
+          "off": {
+            "string": "510"
+          }
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "mouse-acceleration-off",
+      "category": "perf",
+      "group": "gaming",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Вимкнути прискорення миші",
+        "en": "Turn off mouse acceleration"
+      },
+      "description": {
+        "uk": "Курсор проходитиме однакову відстань незалежно від швидкості руху. Корисно для шутерів; спершу відчуття миші зміниться.",
+        "en": "The cursor travels the same distance however fast you move. Useful in shooters; the mouse will feel different at first."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Control Panel\\Mouse",
+          "name": "MouseSpeed",
+          "on": {
+            "string": "0"
+          },
+          "off": {
+            "string": "1"
+          }
+        },
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Control Panel\\Mouse",
+          "name": "MouseThreshold1",
+          "on": {
+            "string": "0"
+          },
+          "off": {
+            "string": "6"
+          }
+        },
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Control Panel\\Mouse",
+          "name": "MouseThreshold2",
+          "on": {
+            "string": "0"
+          },
+          "off": {
+            "string": "10"
+          }
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "gpu-scheduling",
+      "category": "perf",
+      "group": "gaming",
+      "risk": "advanced",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": true,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Апаратне планування GPU",
+        "en": "Hardware-accelerated GPU scheduling"
+      },
+      "description": {
+        "uk": "Відеокарта сама керує чергою кадрів, що може зменшити затримку. Працює лише з сучасними відеокартами та драйверами.",
+        "en": "The graphics card manages its own frame queue, which can lower latency. Works only with modern cards and drivers."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKLM",
+          "key": "SYSTEM\\CurrentControlSet\\Control\\GraphicsDrivers",
+          "name": "HwSchMode",
+          "on": {
+            "dword": 2
+          },
+          "off": {
+            "dword": 1
+          }
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "transparency-off",
+      "category": "perf",
+      "group": "effects",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Вимкнути прозорість",
+        "en": "Turn off transparency"
+      },
+      "description": {
+        "uk": "Панель завдань і меню стануть непрозорими. На слабкій відеокарті інтерфейс працює плавніше.",
+        "en": "The taskbar and menus become opaque. The interface runs smoother on a weak graphics card."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
+          "name": "EnableTransparency",
+          "on": {
+            "dword": 0
+          },
+          "off": {
+            "dword": 1
+          }
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "animations-off",
+      "category": "perf",
+      "group": "effects",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": true,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Вимкнути анімації вікон",
+        "en": "Turn off window animations"
+      },
+      "description": {
+        "uk": "Вікна згортаються й розгортаються миттєво, без анімації.",
+        "en": "Windows minimise and maximise instantly, without animation."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Control Panel\\Desktop\\WindowMetrics",
+          "name": "MinAnimate",
+          "on": {
+            "string": "0"
+          },
+          "off": {
+            "string": "1"
+          }
+        },
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "TaskbarAnimations",
+          "on": {
+            "dword": 0
+          },
+          "off": {
+            "dword": 1
+          }
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "menu-delay",
+      "category": "perf",
+      "group": "effects",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": true,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Меню без затримки",
+        "en": "Menus without delay"
+      },
+      "description": {
+        "uk": "Вкладені меню відкриваються одразу, а не через 0,4 секунди.",
+        "en": "Submenus open at once instead of after 0.4 seconds."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Control Panel\\Desktop",
+          "name": "MenuShowDelay",
+          "on": {
+            "string": "0"
+          },
+          "off": {
+            "string": "400"
+          }
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "sysmain-off",
+      "category": "perf",
+      "group": "services",
+      "risk": "advanced",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": true,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Вимкнути SysMain",
+        "en": "Disable SysMain"
+      },
+      "description": {
+        "uk": "Вимикає попереднє завантаження програм у пам'ять. Має сенс на слабких ПК із жорстким диском; на SSD різниці майже немає.",
+        "en": "Stops Windows from preloading apps into memory. Worth it on slow PCs with a hard drive; on an SSD it changes little."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "service",
+          "name": "SysMain",
+          "on": "disabled",
+          "off": "automatic"
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "background-apps-off",
+      "category": "perf",
+      "group": "system",
+      "risk": "advanced",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Заборонити фонову роботу застосунків",
+        "en": "Stop apps running in the background"
+      },
+      "description": {
+        "uk": "Застосунки з Microsoft Store не працюватимуть у фоні. Сповіщення пошти, месенджерів і будильники з таких застосунків можуть не приходити.",
+        "en": "Microsoft Store apps no longer run in the background. Notifications from mail, messengers and alarms in such apps may stop arriving."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\AppPrivacy",
+          "name": "LetAppsRunInBackground",
+          "on": {
+            "dword": 2
+          },
+          "off": null
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "fast-startup-off",
+      "category": "perf",
+      "group": "system",
+      "risk": "advanced",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Вимкнути швидкий запуск",
+        "en": "Turn off Fast Startup"
+      },
+      "description": {
+        "uk": "«Завершення роботи» справді вимикатиме Windows, а не присипатиме її. Вмикання стане трохи довшим, зате зникають дивні збої після тижнів без перезапуску.",
+        "en": "Shut down really shuts Windows down instead of hibernating it. Booting takes a little longer, but odd glitches after weeks without a restart go away."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKLM",
+          "key": "SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Power",
+          "name": "HiberbootEnabled",
+          "on": {
+            "dword": 0
+          },
+          "off": {
+            "dword": 1
+          }
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "long-paths",
+      "category": "perf",
+      "group": "system",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Дозволити довгі шляхи",
+        "en": "Allow long paths"
+      },
+      "description": {
+        "uk": "Знімає обмеження у 260 символів на шлях до файлу для програм, які це підтримують.",
+        "en": "Lifts the 260-character limit on file paths for programs that support it."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKLM",
+          "key": "SYSTEM\\CurrentControlSet\\Control\\FileSystem",
+          "name": "LongPathsEnabled",
+          "on": {
+            "dword": 1
+          },
+          "off": {
+            "dword": 0
+          }
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "game-bar-controller-off",
+      "category": "perf",
+      "group": "gaming",
+      "risk": "safe",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Не відкривати Game Bar кнопкою геймпада",
+        "en": "Do not open Game Bar with the controller button"
+      },
+      "description": {
+        "uk": "Кнопка Xbox на геймпаді більше не викликатиме Game Bar посеред гри. Win+G працює як раніше.",
+        "en": "The Xbox button on a controller no longer brings up Game Bar in the middle of a game. Win+G works as before."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\GameBar",
+          "name": "UseNexusForGameBarEnabled",
+          "on": {
+            "dword": 0
+          },
+          "off": {
+            "dword": 1
+          }
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "search-indexing-off",
+      "category": "perf",
+      "group": "services",
+      "risk": "advanced",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": true,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Вимкнути індексування пошуку",
+        "en": "Disable search indexing"
+      },
+      "description": {
+        "uk": "Windows перестане постійно переглядати файли у фоні. Корисно на слабкому ПК зі звичайним жорстким диском; пошук файлів у «Пуску» та Провіднику стане повільнішим.",
+        "en": "Windows stops scanning files in the background. Useful on a weak PC with a hard disk drive; file search in Start and File Explorer becomes slower."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "service",
+          "name": "WSearch",
+          "on": "disabled",
+          "off": "automatic"
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "power-plan-high",
+      "category": "perf",
+      "group": "system",
+      "risk": "advanced",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "План живлення «Висока продуктивність»",
+        "en": "High performance power plan"
+      },
+      "description": {
+        "uk": "Процесор не скидає частоту в простої: менше затримок, але більше споживання, тепла й шуму. На ноутбуках із сучасним режимом сну Windows цього плану не пропонує, тож пункт там недоступний.",
+        "en": "The processor stops slowing down when idle: fewer hitches, but more power, heat and noise. Laptops with Modern Standby do not offer this plan, so the item is unavailable there."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "power_plan",
+          "on": "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c",
+          "off": "381b4222-f694-41f0-9685-ff5bb260df2e"
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "windows-update-off",
+      "category": "expert",
+      "group": "updates",
+      "risk": "danger",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": true,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Вимкнути служби оновлення Windows",
+        "en": "Disable Windows Update services"
+      },
+      "description": {
+        "uk": "Windows перестане отримувати оновлення, зокрема виправлення безпеки. Microsoft Store теж може перестати оновлювати застосунки. Windows іноді сама вмикає ці служби назад.",
+        "en": "Windows stops receiving updates, including security fixes. Microsoft Store may stop updating apps too. Windows sometimes turns these services back on by itself."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "service",
+          "name": "wuauserv",
+          "on": "disabled",
+          "off": "manual"
+        },
+        {
+          "type": "service",
+          "name": "UsoSvc",
+          "on": "disabled",
+          "off": "automatic"
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "smartscreen-off",
+      "category": "expert",
+      "group": "security",
+      "risk": "danger",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Вимкнути SmartScreen",
+        "en": "Turn off SmartScreen"
+      },
+      "description": {
+        "uk": "Windows перестане попереджати про невідомі та небезпечні завантажені файли. Вимикай, лише якщо точно знаєш, що запускаєш.",
+        "en": "Windows stops warning about unknown and dangerous downloaded files. Turn it off only if you know exactly what you run."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\System",
+          "name": "EnableSmartScreen",
+          "on": {
+            "dword": 0
+          },
+          "off": null
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "defer-feature-updates",
+      "category": "expert",
+      "group": "updates",
+      "risk": "advanced",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [
+        "pro",
+        "enterprise",
+        "education"
+      ],
+      "title": {
+        "uk": "Відкласти великі оновлення на рік",
+        "en": "Defer feature updates for a year"
+      },
+      "description": {
+        "uk": "Нова версія Windows прийде через 365 днів після виходу, коли її головні помилки вже виправлять. Оновлення безпеки надходять як звичайно. Працює у Windows Pro; Home цю політику може ігнорувати.",
+        "en": "A new Windows version arrives 365 days after release, once its main bugs are fixed. Security updates keep coming as usual. Works on Windows Pro; Home may ignore this policy."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate",
+          "name": "DeferFeatureUpdates",
+          "on": {
+            "dword": 1
+          },
+          "off": null
+        },
+        {
+          "type": "registry",
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate",
+          "name": "DeferFeatureUpdatesPeriodInDays",
+          "on": {
+            "dword": 365
+          },
+          "off": null
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "defer-quality-updates",
+      "category": "expert",
+      "group": "updates",
+      "risk": "advanced",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [
+        "pro",
+        "enterprise",
+        "education"
+      ],
+      "title": {
+        "uk": "Відкласти щомісячні оновлення на тиждень",
+        "en": "Defer monthly updates for a week"
+      },
+      "description": {
+        "uk": "Щомісячні оновлення встановлюватимуться через 7 днів після виходу: якщо оновлення виявиться невдалим, Microsoft встигне його відкликати. Виправлення безпеки теж прийдуть на тиждень пізніше. Працює у Windows Pro.",
+        "en": "Monthly updates install 7 days after release: if an update turns out bad, Microsoft has time to pull it. Security fixes arrive a week later too. Works on Windows Pro."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate",
+          "name": "DeferQualityUpdates",
+          "on": {
+            "dword": 1
+          },
+          "off": null
+        },
+        {
+          "type": "registry",
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate",
+          "name": "DeferQualityUpdatesPeriodInDays",
+          "on": {
+            "dword": 7
+          },
+          "off": null
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "driver-updates-off",
+      "category": "expert",
+      "group": "updates",
+      "risk": "advanced",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Не оновлювати драйвери через Windows Update",
+        "en": "Do not update drivers through Windows Update"
+      },
+      "description": {
+        "uk": "Windows перестане сама замінювати драйвери, зокрема відеокарти. Оновлювати їх доведеться вручну з сайту виробника.",
+        "en": "Windows stops replacing drivers by itself, graphics drivers included. You will have to update them by hand from the maker's site."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate",
+          "name": "ExcludeWUDriversInQualityUpdate",
+          "on": {
+            "dword": 1
+          },
+          "off": null
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "update-restart-off",
+      "category": "expert",
+      "group": "updates",
+      "risk": "advanced",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Не перезапускати ПК, поки я працюю",
+        "en": "Do not restart the PC while I am signed in"
+      },
+      "description": {
+        "uk": "Після встановлення оновлень Windows не перезапуститься сама, поки ти в системі. Оновлення завершиться, коли перезапустиш ПК сам.",
+        "en": "After installing updates, Windows will not restart by itself while you are signed in. The update finishes when you restart the PC yourself."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU",
+          "name": "NoAutoRebootWithLoggedOnUsers",
+          "on": {
+            "dword": 1
+          },
+          "off": null
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "auto-updates-off",
+      "category": "expert",
+      "group": "updates",
+      "risk": "danger",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Вимкнути автоматичні оновлення",
+        "en": "Turn off automatic updates"
+      },
+      "description": {
+        "uk": "Windows перестане сама завантажувати і встановлювати оновлення, зокрема виправлення безпеки. Перевіряти оновлення доведеться вручну в «Параметрах».",
+        "en": "Windows stops downloading and installing updates by itself, security fixes included. You will have to check for updates by hand in Settings."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU",
+          "name": "NoAutoUpdate",
+          "on": {
+            "dword": 1
+          },
+          "off": null
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "memory-integrity-off",
+      "category": "expert",
+      "group": "security",
+      "risk": "danger",
+      "reversibility": "reversible",
+      "verified": false,
+      "reboot": true,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Вимкнути цілісність пам'яті",
+        "en": "Turn off Memory Integrity"
+      },
+      "description": {
+        "uk": "Вимикає захист ядра на основі віртуалізації. У частині ігор це додає кадри, але шкідливому драйверу стає легше закріпитися в системі. Вмикай тільки на суто ігровому ПК.",
+        "en": "Turns off virtualization-based protection of the kernel. Some games gain frames, but a malicious driver gets an easier way into the system. Use only on a PC that is purely for games."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKLM",
+          "key": "SYSTEM\\CurrentControlSet\\Control\\DeviceGuard\\Scenarios\\HypervisorEnforcedCodeIntegrity",
+          "name": "Enabled",
+          "on": {
+            "dword": 0
+          },
+          "off": null
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    }
+  ],
+  "presets": [
+    {
+      "id": "minimal",
+      "title": {
+        "uk": "Мінімал",
+        "en": "Minimal"
+      },
+      "description": {
+        "uk": "Лише реклама й стеження. Нічого не видаляє, усе відкочується точно.",
+        "en": "Ads and tracking only. Removes nothing, and everything rolls back exactly."
+      },
+      "reversible_only": true,
+      "tweaks": [
+        "start-suggestions",
+        "start-recommendations",
+        "start-account-nags",
+        "settings-suggestions",
+        "settings-online-tips",
+        "lock-screen-tips",
+        "tips-notifications",
+        "welcome-experience",
+        "finish-setup-nag",
+        "promoted-apps",
+        "explorer-ads",
+        "advertising-id",
+        "tailored-experiences",
+        "activity-history",
+        "language-list",
+        "feedback-prompts",
+        "telemetry-minimum",
+        "ceip",
+        "bing-search",
+        "search-highlights",
+        "recall",
+        "delivery-optimization",
+        "show-file-extensions",
+        "edge-default-nag",
+        "edge-rewards",
+        "edge-desktop-shortcut"
+      ]
+    },
+    {
+      "id": "work",
+      "title": {
+        "uk": "Для роботи",
+        "en": "For work"
+      },
+      "description": {
+        "uk": "Чиста система без відволікань. Нічого не видаляє, усе відкочується точно.",
+        "en": "A clean system without distractions. Removes nothing, and everything rolls back exactly."
+      },
+      "reversible_only": true,
+      "tweaks": [
+        "start-suggestions",
+        "start-recommendations",
+        "start-account-nags",
+        "settings-suggestions",
+        "settings-online-tips",
+        "lock-screen-tips",
+        "tips-notifications",
+        "welcome-experience",
+        "finish-setup-nag",
+        "promoted-apps",
+        "explorer-ads",
+        "advertising-id",
+        "tailored-experiences",
+        "activity-history",
+        "language-list",
+        "feedback-prompts",
+        "telemetry-minimum",
+        "ceip",
+        "bing-search",
+        "search-highlights",
+        "recall",
+        "delivery-optimization",
+        "show-file-extensions",
+        "inking-typing",
+        "search-history",
+        "edge-shopping",
+        "edge-recommendations",
+        "explorer-this-pc",
+        "taskbar-task-view",
+        "taskbar-end-task",
+        "widgets-off",
+        "edge-first-run",
+        "edge-default-nag",
+        "edge-rewards",
+        "edge-desktop-shortcut",
+        "feedback-tasks"
+      ]
+    },
+    {
+      "id": "gamer",
+      "title": {
+        "uk": "Геймер",
+        "en": "Gamer"
+      },
+      "description": {
+        "uk": "Мінімум фонового, максимум ресурсів для гри. Видаляє вбудовані програми, Xbox лишає.",
+        "en": "Less in the background, more resources for the game. Removes built-in apps and keeps Xbox."
+      },
+      "reversible_only": false,
+      "tweaks": [
+        "remove-copilot",
+        "remove-office-hub",
+        "remove-clipchamp",
+        "remove-news",
+        "remove-weather",
+        "remove-bing-search",
+        "remove-solitaire",
+        "remove-todo",
+        "remove-power-automate",
+        "remove-dev-home",
+        "remove-feedback-hub",
+        "remove-get-help",
+        "remove-maps",
+        "start-suggestions",
+        "start-recommendations",
+        "start-account-nags",
+        "settings-suggestions",
+        "settings-online-tips",
+        "lock-screen-tips",
+        "tips-notifications",
+        "welcome-experience",
+        "finish-setup-nag",
+        "promoted-apps",
+        "explorer-ads",
+        "advertising-id",
+        "tailored-experiences",
+        "activity-history",
+        "language-list",
+        "feedback-prompts",
+        "telemetry-minimum",
+        "ceip",
+        "bing-search",
+        "search-highlights",
+        "recall",
+        "delivery-optimization",
+        "show-file-extensions",
+        "edge-background",
+        "edge-sidebar",
+        "edge-shopping",
+        "edge-recommendations",
+        "edge-telemetry",
+        "telemetry-service",
+        "inking-typing",
+        "widgets-off",
+        "taskbar-end-task",
+        "dark-theme",
+        "game-dvr-off",
+        "sticky-keys-off",
+        "edge-first-run",
+        "edge-default-nag",
+        "edge-new-tab",
+        "edge-rewards",
+        "edge-desktop-shortcut",
+        "telemetry-tasks",
+        "feedback-tasks",
+        "power-plan-high"
+      ]
+    },
+    {
+      "id": "lowend",
+      "title": {
+        "uk": "Слабкий ноутбук",
+        "en": "Low-end laptop"
+      },
+      "description": {
+        "uk": "Звільняє пам'ять і диск на слабкому залізі. Видаляє вбудовані програми та вимикає ефекти.",
+        "en": "Frees memory and disk on weak hardware. Removes built-in apps and turns off effects."
+      },
+      "reversible_only": false,
+      "tweaks": [
+        "remove-copilot",
+        "remove-office-hub",
+        "remove-clipchamp",
+        "remove-news",
+        "remove-weather",
+        "remove-bing-search",
+        "remove-solitaire",
+        "remove-todo",
+        "remove-power-automate",
+        "remove-dev-home",
+        "remove-feedback-hub",
+        "remove-get-help",
+        "remove-maps",
+        "remove-movies-tv",
+        "remove-game-bar",
+        "start-suggestions",
+        "start-recommendations",
+        "start-account-nags",
+        "settings-suggestions",
+        "settings-online-tips",
+        "lock-screen-tips",
+        "tips-notifications",
+        "welcome-experience",
+        "finish-setup-nag",
+        "promoted-apps",
+        "explorer-ads",
+        "advertising-id",
+        "tailored-experiences",
+        "activity-history",
+        "language-list",
+        "feedback-prompts",
+        "telemetry-minimum",
+        "ceip",
+        "bing-search",
+        "search-highlights",
+        "recall",
+        "delivery-optimization",
+        "show-file-extensions",
+        "edge-background",
+        "edge-sidebar",
+        "edge-shopping",
+        "edge-recommendations",
+        "edge-telemetry",
+        "telemetry-service",
+        "widgets-off",
+        "game-dvr-off",
+        "transparency-off",
+        "animations-off",
+        "background-apps-off",
+        "sysmain-off",
+        "edge-first-run",
+        "edge-default-nag",
+        "edge-new-tab",
+        "edge-rewards",
+        "edge-desktop-shortcut",
+        "telemetry-tasks",
+        "feedback-tasks"
+      ]
+    }
+  ],
+  "apps": [
+    {
+      "id": "ArtCraft.CraftLauncher",
+      "name": "ArtCraft Launcher",
+      "category": "craft",
+      "note": {
+        "uk": "Встановлює й оновлює всі програми Craft",
+        "en": "Installs and updates every Craft app"
+      }
+    },
+    {
+      "id": "ArtCraft.WordCraft",
+      "name": "WordCraft",
+      "category": "craft",
+      "note": {
+        "uk": "Текстовий редактор, відкриває .docx",
+        "en": "Word processor, opens .docx"
+      }
+    },
+    {
+      "id": "ArtCraft.GridCraft",
+      "name": "GridCraft",
+      "category": "craft",
+      "note": {
+        "uk": "Електронні таблиці у стилі Excel",
+        "en": "Spreadsheets in the Excel style"
+      }
+    },
+    {
+      "id": "ArtCraft.DeckCraft",
+      "name": "DeckCraft",
+      "category": "craft",
+      "note": {
+        "uk": "Презентації, відкриває файли PowerPoint",
+        "en": "Presentations, opens PowerPoint files"
+      }
+    },
+    {
+      "id": "ArtCraft.PdfCraft",
+      "name": "PdfCraft",
+      "category": "craft",
+      "note": {
+        "uk": "Перегляд і редагування PDF",
+        "en": "PDF viewer and editor"
+      }
+    },
+    {
+      "id": "ArtCraft.PhotoCraft",
+      "name": "PhotoCraft",
+      "category": "craft",
+      "note": {
+        "uk": "Редактор фото, заміна Photoshop",
+        "en": "Photo editor, a Photoshop replacement"
+      }
+    },
+    {
+      "id": "ArtCraft.LightCraft",
+      "name": "LightCraft",
+      "category": "craft",
+      "note": {
+        "uk": "Фототека і проявлення RAW, заміна Lightroom",
+        "en": "Photo library and raw development, a Lightroom replacement"
+      }
+    },
+    {
+      "id": "ArtCraft.VectorCraft",
+      "name": "VectorCraft",
+      "category": "craft",
+      "note": {
+        "uk": "Векторна графіка, заміна Illustrator",
+        "en": "Vector illustration, an Illustrator replacement"
+      }
+    },
+    {
+      "id": "ArtCraft.DesignCraft",
+      "name": "DesignCraft",
+      "category": "craft",
+      "note": {
+        "uk": "Верстка сторінок, заміна InDesign",
+        "en": "Page layout, an InDesign replacement"
+      }
+    },
+    {
+      "id": "ArtCraft.FigCraft",
+      "name": "FigCraft",
+      "category": "craft",
+      "note": {
+        "uk": "Дизайн інтерфейсів і прототипи, працює офлайн",
+        "en": "Interface design and prototyping, works offline"
+      }
+    },
+    {
+      "id": "ArtCraft.FilmCraft",
+      "name": "FilmCraft",
+      "category": "craft",
+      "note": {
+        "uk": "Відеомонтаж, заміна Premiere Pro",
+        "en": "Video editing, a Premiere Pro replacement"
+      }
+    },
+    {
+      "id": "ArtCraft.EffectCraft",
+      "name": "EffectCraft",
+      "category": "craft",
+      "note": {
+        "uk": "Анімація та ефекти, заміна After Effects",
+        "en": "Motion graphics and effects, an After Effects replacement"
+      }
+    },
+    {
+      "id": "ArtCraft.SoundCraft",
+      "name": "SoundCraft",
+      "category": "craft",
+      "note": {
+        "uk": "Запис і зведення звуку у стилі Pro Tools",
+        "en": "Audio recording and mixing in the Pro Tools style"
+      }
+    },
+    {
+      "id": "ArtCraft.CadCraft",
+      "name": "CADCraft",
+      "category": "craft",
+      "note": {
+        "uk": "Креслення і DXF у стилі AutoCAD",
+        "en": "Drafting and DXF in the AutoCAD style"
+      }
+    },
+    {
+      "id": "ArtCraft.MaterialCraft",
+      "name": "MaterialCraft",
+      "category": "craft",
+      "note": {
+        "uk": "Процедурні матеріали на вузлах",
+        "en": "Node-based procedural materials"
+      }
+    },
+    {
+      "id": "ArtCraft.TextureCraft",
+      "name": "TextureCraft",
+      "category": "craft",
+      "note": {
+        "uk": "Малювання текстур на 3D-моделях",
+        "en": "Texture painting on 3D models"
+      }
+    },
+    {
+      "id": "ArtCraft.ArtCraft",
+      "name": "ArtCraft",
+      "category": "craft",
+      "note": {
+        "uk": "Створення зображень і відео з ШІ",
+        "en": "AI image and video creation"
+      }
+    },
+    {
+      "id": "ArtCraft.CraftAnything",
+      "name": "Craft Anything",
+      "category": "craft",
+      "note": {
+        "uk": "Розбирає, як влаштований сайт чи програма, і будує свою версію з ШІ",
+        "en": "Studies how a site or app works and builds your own version with AI"
+      }
+    },
+    {
+      "id": "Mozilla.Firefox",
+      "name": "Firefox",
+      "category": "browsers",
+      "note": {
+        "uk": "Браузер із відкритим кодом",
+        "en": "Open-source browser"
+      }
+    },
+    {
+      "id": "Google.Chrome",
+      "name": "Chrome",
+      "category": "browsers",
+      "note": {
+        "uk": "Браузер Google",
+        "en": "Google's browser"
+      }
+    },
+    {
+      "id": "Brave.Brave",
+      "name": "Brave",
+      "category": "browsers",
+      "note": {
+        "uk": "Браузер із вбудованим блокуванням реклами",
+        "en": "Browser with a built-in ad blocker"
+      }
+    },
+    {
+      "id": "Vivaldi.Vivaldi",
+      "name": "Vivaldi",
+      "category": "browsers",
+      "note": {
+        "uk": "Браузер із гнучкими налаштуваннями",
+        "en": "Highly customisable browser"
+      }
+    },
+    {
+      "id": "Opera.Opera",
+      "name": "Opera",
+      "category": "browsers",
+      "note": {
+        "uk": "Браузер із бічною панеллю",
+        "en": "Browser with a sidebar"
+      }
+    },
+    {
+      "id": "Zen-Team.Zen-Browser",
+      "name": "Zen Browser",
+      "category": "browsers",
+      "note": {
+        "uk": "Мінімалістичний браузер на основі Firefox",
+        "en": "Minimal browser based on Firefox"
+      }
+    },
+    {
+      "id": "LibreWolf.LibreWolf",
+      "name": "LibreWolf",
+      "category": "browsers",
+      "note": {
+        "uk": "Firefox, налаштований на приватність",
+        "en": "Firefox tuned for privacy"
+      }
+    },
+    {
+      "id": "Discord.Discord",
+      "name": "Discord",
+      "category": "chat",
+      "note": {
+        "uk": "Голосові канали та чат",
+        "en": "Voice channels and chat"
+      }
+    },
+    {
+      "id": "Telegram.TelegramDesktop",
+      "name": "Telegram",
+      "category": "chat",
+      "note": {
+        "uk": "Месенджер",
+        "en": "Messenger"
+      }
+    },
+    {
+      "id": "OpenWhisperSystems.Signal",
+      "name": "Signal",
+      "category": "chat",
+      "note": {
+        "uk": "Месенджер із наскрізним шифруванням",
+        "en": "End-to-end encrypted messenger"
+      }
+    },
+    {
+      "id": "Zoom.Zoom",
+      "name": "Zoom",
+      "category": "chat",
+      "note": {
+        "uk": "Відеодзвінки",
+        "en": "Video calls"
+      }
+    },
+    {
+      "id": "SlackTechnologies.Slack",
+      "name": "Slack",
+      "category": "chat",
+      "note": {
+        "uk": "Робочий чат",
+        "en": "Team chat"
+      }
+    },
+    {
+      "id": "Mozilla.Thunderbird",
+      "name": "Thunderbird",
+      "category": "chat",
+      "note": {
+        "uk": "Поштовий клієнт",
+        "en": "Email client"
+      }
+    },
+    {
+      "id": "Valve.Steam",
+      "name": "Steam",
+      "category": "games",
+      "note": {
+        "uk": "Ігровий магазин і бібліотека",
+        "en": "Game store and library"
+      }
+    },
+    {
+      "id": "EpicGames.EpicGamesLauncher",
+      "name": "Epic Games",
+      "category": "games",
+      "note": {
+        "uk": "Ігровий магазин",
+        "en": "Game store"
+      }
+    },
+    {
+      "id": "GOG.Galaxy",
+      "name": "GOG Galaxy",
+      "category": "games",
+      "note": {
+        "uk": "Ігри без DRM",
+        "en": "DRM-free games"
+      }
+    },
+    {
+      "id": "ElectronicArts.EADesktop",
+      "name": "EA app",
+      "category": "games",
+      "note": {
+        "uk": "Ігри Electronic Arts",
+        "en": "Electronic Arts games"
+      }
+    },
+    {
+      "id": "Ubisoft.Connect",
+      "name": "Ubisoft Connect",
+      "category": "games",
+      "note": {
+        "uk": "Ігри Ubisoft",
+        "en": "Ubisoft games"
+      }
+    },
+    {
+      "id": "Playnite.Playnite",
+      "name": "Playnite",
+      "category": "games",
+      "note": {
+        "uk": "Одна бібліотека для всіх магазинів",
+        "en": "One library for every store"
+      }
+    },
+    {
+      "id": "HeroicGamesLauncher.HeroicGamesLauncher",
+      "name": "Heroic",
+      "category": "games",
+      "note": {
+        "uk": "Відкритий лаунчер для Epic, GOG та Amazon",
+        "en": "Open-source launcher for Epic, GOG and Amazon"
+      }
+    },
+    {
+      "id": "Guru3D.Afterburner",
+      "name": "MSI Afterburner",
+      "category": "games",
+      "note": {
+        "uk": "Моніторинг і розгін відеокарти",
+        "en": "GPU monitoring and overclocking"
+      }
+    },
+    {
+      "id": "VideoLAN.VLC",
+      "name": "VLC",
+      "category": "media",
+      "note": {
+        "uk": "Відеоплеєр, який відкриває все",
+        "en": "Video player that opens anything"
+      }
+    },
+    {
+      "id": "shinchiro.mpv",
+      "name": "mpv",
+      "category": "media",
+      "note": {
+        "uk": "Легкий відеоплеєр",
+        "en": "Lightweight video player"
+      }
+    },
+    {
+      "id": "clsid2.mpc-hc",
+      "name": "MPC-HC",
+      "category": "media",
+      "note": {
+        "uk": "Класичний відеоплеєр",
+        "en": "Classic video player"
+      }
+    },
+    {
+      "id": "CodecGuide.K-LiteCodecPack.Standard",
+      "name": "K-Lite Codec Pack",
+      "category": "media",
+      "note": {
+        "uk": "Набір кодеків",
+        "en": "Codec pack"
+      }
+    },
+    {
+      "id": "Spotify.Spotify",
+      "name": "Spotify",
+      "category": "media",
+      "note": {
+        "uk": "Музика",
+        "en": "Music streaming"
+      }
+    },
+    {
+      "id": "Apple.iTunes",
+      "name": "iTunes",
+      "category": "media",
+      "note": {
+        "uk": "Музика і синхронізація з iPhone",
+        "en": "Music and iPhone sync"
+      }
+    },
+    {
+      "id": "OBSProject.OBSStudio",
+      "name": "OBS Studio",
+      "category": "media",
+      "note": {
+        "uk": "Запис екрана і стрими",
+        "en": "Screen recording and streaming"
+      }
+    },
+    {
+      "id": "HandBrake.HandBrake",
+      "name": "HandBrake",
+      "category": "media",
+      "note": {
+        "uk": "Перекодування відео",
+        "en": "Video transcoder"
+      }
+    },
+    {
+      "id": "Audacity.Audacity",
+      "name": "Audacity",
+      "category": "media",
+      "note": {
+        "uk": "Редактор звуку",
+        "en": "Audio editor"
+      }
+    },
+    {
+      "id": "IrfanSkiljan.IrfanView",
+      "name": "IrfanView",
+      "category": "media",
+      "note": {
+        "uk": "Швидкий переглядач зображень",
+        "en": "Fast image viewer"
+      }
+    },
+    {
+      "id": "GIMP.GIMP.3",
+      "name": "GIMP",
+      "category": "creative",
+      "note": {
+        "uk": "Редактор зображень",
+        "en": "Image editor"
+      }
+    },
+    {
+      "id": "KDE.Krita",
+      "name": "Krita",
+      "category": "creative",
+      "note": {
+        "uk": "Цифровий живопис",
+        "en": "Digital painting"
+      }
+    },
+    {
+      "id": "Inkscape.Inkscape",
+      "name": "Inkscape",
+      "category": "creative",
+      "note": {
+        "uk": "Векторна графіка",
+        "en": "Vector graphics"
+      }
+    },
+    {
+      "id": "dotPDN.PaintDotNet",
+      "name": "paint.net",
+      "category": "creative",
+      "note": {
+        "uk": "Простий редактор зображень",
+        "en": "Simple image editor"
+      }
+    },
+    {
+      "id": "BlenderFoundation.Blender",
+      "name": "Blender",
+      "category": "creative",
+      "note": {
+        "uk": "3D-графіка",
+        "en": "3D graphics"
+      }
+    },
+    {
+      "id": "Figma.Figma",
+      "name": "Figma",
+      "category": "creative",
+      "note": {
+        "uk": "Дизайн інтерфейсів",
+        "en": "Interface design"
+      }
+    },
+    {
+      "id": "ShareX.ShareX",
+      "name": "ShareX",
+      "category": "creative",
+      "note": {
+        "uk": "Знімки та запис екрана",
+        "en": "Screenshots and screen capture"
+      }
+    },
+    {
+      "id": "Greenshot.Greenshot",
+      "name": "Greenshot",
+      "category": "creative",
+      "note": {
+        "uk": "Знімки екрана з підписами",
+        "en": "Screenshots with annotations"
+      }
+    },
+    {
+      "id": "7zip.7zip",
+      "name": "7-Zip",
+      "category": "tools",
+      "note": {
+        "uk": "Архіватор",
+        "en": "File archiver"
+      }
+    },
+    {
+      "id": "M2Team.NanaZip",
+      "name": "NanaZip",
+      "category": "tools",
+      "note": {
+        "uk": "7-Zip у стилі Windows 11",
+        "en": "7-Zip with a Windows 11 look"
+      }
+    },
+    {
+      "id": "RARLab.WinRAR",
+      "name": "WinRAR",
+      "category": "tools",
+      "note": {
+        "uk": "Архіватор RAR",
+        "en": "RAR archiver"
+      }
+    },
+    {
+      "id": "voidtools.Everything",
+      "name": "Everything",
+      "category": "tools",
+      "note": {
+        "uk": "Миттєвий пошук файлів",
+        "en": "Instant file search"
+      }
+    },
+    {
+      "id": "Microsoft.PowerToys",
+      "name": "PowerToys",
+      "category": "tools",
+      "note": {
+        "uk": "Набір утиліт від Microsoft",
+        "en": "Utilities from Microsoft"
+      }
+    },
+    {
+      "id": "Notepad++.Notepad++",
+      "name": "Notepad++",
+      "category": "tools",
+      "note": {
+        "uk": "Текстовий редактор",
+        "en": "Text editor"
+      }
+    },
+    {
+      "id": "qBittorrent.qBittorrent",
+      "name": "qBittorrent",
+      "category": "tools",
+      "note": {
+        "uk": "Торент-клієнт без реклами",
+        "en": "Ad-free torrent client"
+      }
+    },
+    {
+      "id": "AntibodySoftware.WizTree",
+      "name": "WizTree",
+      "category": "tools",
+      "note": {
+        "uk": "Показує, що займає диск",
+        "en": "Shows what fills the disk"
+      }
+    },
+    {
+      "id": "WinDirStat.WinDirStat",
+      "name": "WinDirStat",
+      "category": "tools",
+      "note": {
+        "uk": "Карта зайнятого місця на диску",
+        "en": "Disk usage map"
+      }
+    },
+    {
+      "id": "RevoUninstaller.RevoUninstaller",
+      "name": "Revo Uninstaller",
+      "category": "tools",
+      "note": {
+        "uk": "Видалення програм разом із залишками",
+        "en": "Removes programs with their leftovers"
+      }
+    },
+    {
+      "id": "Rufus.Rufus",
+      "name": "Rufus",
+      "category": "tools",
+      "note": {
+        "uk": "Завантажувальні флешки",
+        "en": "Bootable USB drives"
+      }
+    },
+    {
+      "id": "Ventoy.Ventoy",
+      "name": "Ventoy",
+      "category": "tools",
+      "note": {
+        "uk": "Одна флешка для багатьох образів",
+        "en": "One USB drive for many images"
+      }
+    },
+    {
+      "id": "AnyDesk.AnyDesk",
+      "name": "AnyDesk",
+      "category": "tools",
+      "note": {
+        "uk": "Віддалений робочий стіл",
+        "en": "Remote desktop"
+      }
+    },
+    {
+      "id": "TeamViewer.TeamViewer",
+      "name": "TeamViewer",
+      "category": "tools",
+      "note": {
+        "uk": "Віддалена допомога",
+        "en": "Remote support"
+      }
+    },
+    {
+      "id": "Flow-Launcher.Flow-Launcher",
+      "name": "Flow Launcher",
+      "category": "tools",
+      "note": {
+        "uk": "Швидкий запуск програм і пошук",
+        "en": "Quick launcher and search"
+      }
+    },
+    {
+      "id": "File-New-Project.EarTrumpet",
+      "name": "EarTrumpet",
+      "category": "tools",
+      "note": {
+        "uk": "Гучність окремо для кожної програми",
+        "en": "Per-app volume control"
+      }
+    },
+    {
+      "id": "CPUID.CPU-Z",
+      "name": "CPU-Z",
+      "category": "hardware",
+      "note": {
+        "uk": "Відомості про процесор і пам'ять",
+        "en": "Processor and memory details"
+      }
+    },
+    {
+      "id": "CPUID.HWMonitor",
+      "name": "HWMonitor",
+      "category": "hardware",
+      "note": {
+        "uk": "Температури та напруги",
+        "en": "Temperatures and voltages"
+      }
+    },
+    {
+      "id": "REALiX.HWiNFO",
+      "name": "HWiNFO",
+      "category": "hardware",
+      "note": {
+        "uk": "Докладні відомості про залізо",
+        "en": "Detailed hardware information"
+      }
+    },
+    {
+      "id": "TechPowerUp.GPU-Z",
+      "name": "GPU-Z",
+      "category": "hardware",
+      "note": {
+        "uk": "Відомості про відеокарту",
+        "en": "Graphics card details"
+      }
+    },
+    {
+      "id": "CrystalDewWorld.CrystalDiskInfo",
+      "name": "CrystalDiskInfo",
+      "category": "hardware",
+      "note": {
+        "uk": "Стан дисків",
+        "en": "Drive health"
+      }
+    },
+    {
+      "id": "CrystalDewWorld.CrystalDiskMark",
+      "name": "CrystalDiskMark",
+      "category": "hardware",
+      "note": {
+        "uk": "Швидкість дисків",
+        "en": "Drive speed test"
+      }
+    },
+    {
+      "id": "TheDocumentFoundation.LibreOffice",
+      "name": "LibreOffice",
+      "category": "docs",
+      "note": {
+        "uk": "Офісний пакет",
+        "en": "Office suite"
+      }
+    },
+    {
+      "id": "ONLYOFFICE.DesktopEditors",
+      "name": "ONLYOFFICE",
+      "category": "docs",
+      "note": {
+        "uk": "Офісний пакет, сумісний із форматами Microsoft",
+        "en": "Office suite compatible with Microsoft formats"
+      }
+    },
+    {
+      "id": "SumatraPDF.SumatraPDF",
+      "name": "SumatraPDF",
+      "category": "docs",
+      "note": {
+        "uk": "Легкий переглядач PDF",
+        "en": "Lightweight PDF reader"
+      }
+    },
+    {
+      "id": "Adobe.Acrobat.Reader.64-bit",
+      "name": "Acrobat Reader",
+      "category": "docs",
+      "note": {
+        "uk": "Переглядач PDF від Adobe",
+        "en": "Adobe's PDF reader"
+      }
+    },
+    {
+      "id": "Obsidian.Obsidian",
+      "name": "Obsidian",
+      "category": "docs",
+      "note": {
+        "uk": "Нотатки у власних файлах",
+        "en": "Notes in your own files"
+      }
+    },
+    {
+      "id": "Notion.Notion",
+      "name": "Notion",
+      "category": "docs",
+      "note": {
+        "uk": "Нотатки та бази знань",
+        "en": "Notes and knowledge bases"
+      }
+    },
+    {
+      "id": "Microsoft.VisualStudioCode",
+      "name": "VS Code",
+      "category": "dev",
+      "note": {
+        "uk": "Редактор коду",
+        "en": "Code editor"
+      }
+    },
+    {
+      "id": "Git.Git",
+      "name": "Git",
+      "category": "dev",
+      "note": {
+        "uk": "Контроль версій",
+        "en": "Version control"
+      }
+    },
+    {
+      "id": "GitHub.GitHubDesktop",
+      "name": "GitHub Desktop",
+      "category": "dev",
+      "note": {
+        "uk": "Git із графічним інтерфейсом",
+        "en": "Git with a graphical interface"
+      }
+    },
+    {
+      "id": "Microsoft.WindowsTerminal",
+      "name": "Windows Terminal",
+      "category": "dev",
+      "note": {
+        "uk": "Сучасний термінал",
+        "en": "Modern terminal"
+      }
+    },
+    {
+      "id": "Microsoft.PowerShell",
+      "name": "PowerShell 7",
+      "category": "dev",
+      "note": {
+        "uk": "Актуальна версія PowerShell",
+        "en": "Current PowerShell"
+      }
+    },
+    {
+      "id": "OpenJS.NodeJS.LTS",
+      "name": "Node.js LTS",
+      "category": "dev",
+      "note": {
+        "uk": "Середовище JavaScript",
+        "en": "JavaScript runtime"
+      }
+    },
+    {
+      "id": "Python.Python.3.14",
+      "name": "Python 3.14",
+      "category": "dev",
+      "note": {
+        "uk": "Мова програмування",
+        "en": "Programming language"
+      }
+    },
+    {
+      "id": "Rustlang.Rustup",
+      "name": "Rustup",
+      "category": "dev",
+      "note": {
+        "uk": "Інструменти мови Rust",
+        "en": "Rust toolchain"
+      }
+    },
+    {
+      "id": "GoLang.Go",
+      "name": "Go",
+      "category": "dev",
+      "note": {
+        "uk": "Мова програмування",
+        "en": "Programming language"
+      }
+    },
+    {
+      "id": "Docker.DockerDesktop",
+      "name": "Docker Desktop",
+      "category": "dev",
+      "note": {
+        "uk": "Контейнери",
+        "en": "Containers"
+      }
+    },
+    {
+      "id": "JetBrains.Toolbox",
+      "name": "JetBrains Toolbox",
+      "category": "dev",
+      "note": {
+        "uk": "Керування IDE від JetBrains",
+        "en": "Manages JetBrains IDEs"
+      }
+    },
+    {
+      "id": "Postman.Postman",
+      "name": "Postman",
+      "category": "dev",
+      "note": {
+        "uk": "Тестування API",
+        "en": "API testing"
+      }
+    },
+    {
+      "id": "WinSCP.WinSCP",
+      "name": "WinSCP",
+      "category": "dev",
+      "note": {
+        "uk": "Файли через SFTP і FTP",
+        "en": "Files over SFTP and FTP"
+      }
+    },
+    {
+      "id": "PuTTY.PuTTY",
+      "name": "PuTTY",
+      "category": "dev",
+      "note": {
+        "uk": "Клієнт SSH",
+        "en": "SSH client"
+      }
+    },
+    {
+      "id": "Microsoft.VCRedist.2015+.x64",
+      "name": "Visual C++ Redistributable",
+      "category": "runtimes",
+      "note": {
+        "uk": "Потрібен більшості ігор і програм",
+        "en": "Needed by most games and programs"
+      }
+    },
+    {
+      "id": "Microsoft.DotNet.DesktopRuntime.8",
+      "name": ".NET Desktop Runtime 8",
+      "category": "runtimes",
+      "note": {
+        "uk": "Для програм на .NET 8",
+        "en": "For .NET 8 programs"
+      }
+    },
+    {
+      "id": "Microsoft.DotNet.DesktopRuntime.10",
+      "name": ".NET Desktop Runtime 10",
+      "category": "runtimes",
+      "note": {
+        "uk": "Для програм на .NET 10",
+        "en": "For .NET 10 programs"
+      }
+    },
+    {
+      "id": "Microsoft.DirectX",
+      "name": "DirectX Runtime",
+      "category": "runtimes",
+      "note": {
+        "uk": "Старі бібліотеки DirectX для ігор",
+        "en": "Legacy DirectX libraries for games"
+      }
+    },
+    {
+      "id": "Google.GoogleDrive",
+      "name": "Google Drive",
+      "category": "cloud",
+      "note": {
+        "uk": "Хмарний диск Google",
+        "en": "Google's cloud drive"
+      }
+    },
+    {
+      "id": "Dropbox.Dropbox",
+      "name": "Dropbox",
+      "category": "cloud",
+      "note": {
+        "uk": "Хмарний диск",
+        "en": "Cloud drive"
+      }
+    },
+    {
+      "id": "Nextcloud.NextcloudDesktop",
+      "name": "Nextcloud",
+      "category": "cloud",
+      "note": {
+        "uk": "Клієнт власної хмари",
+        "en": "Client for your own cloud"
+      }
+    },
+    {
+      "id": "Bitwarden.Bitwarden",
+      "name": "Bitwarden",
+      "category": "security",
+      "note": {
+        "uk": "Менеджер паролів",
+        "en": "Password manager"
+      }
+    },
+    {
+      "id": "KeePassXCTeam.KeePassXC",
+      "name": "KeePassXC",
+      "category": "security",
+      "note": {
+        "uk": "Менеджер паролів без хмари",
+        "en": "Offline password manager"
+      }
+    },
+    {
+      "id": "Proton.ProtonVPN",
+      "name": "Proton VPN",
+      "category": "security",
+      "note": {
+        "uk": "VPN",
+        "en": "VPN"
+      }
+    },
+    {
+      "id": "Cloudflare.Warp",
+      "name": "Cloudflare WARP",
+      "category": "security",
+      "note": {
+        "uk": "Захищений DNS і VPN від Cloudflare",
+        "en": "Secure DNS and VPN from Cloudflare"
+      }
+    },
+    {
+      "id": "WireGuard.WireGuard",
+      "name": "WireGuard",
+      "category": "security",
+      "note": {
+        "uk": "Клієнт VPN",
+        "en": "VPN client"
+      }
+    },
+    {
+      "id": "Malwarebytes.Malwarebytes",
+      "name": "Malwarebytes",
+      "category": "security",
+      "note": {
+        "uk": "Пошук шкідливих програм",
+        "en": "Malware scanner"
+      }
+    }
+  ],
+  "guides": [
+    {
+      "id": "defender-guide",
+      "group": "security",
+      "title": {
+        "uk": "Вимкнути Microsoft Defender",
+        "en": "Turn off Microsoft Defender"
+      },
+      "summary": {
+        "uk": "Постійного вимикача для домашнього ПК Windows 11 не має: стару політику DisableAntiSpyware система ігнорує, а зміни в реєстрі блокує «Захист від підробок». Обхідних трюків CHYSTO не використовує. Ось що працює штатно.",
+        "en": "Windows 11 has no permanent switch for a home PC: it ignores the old DisableAntiSpyware policy, and Tamper Protection blocks registry changes. CHYSTO uses no workarounds. Here is what works the supported way."
+      },
+      "step": [
+        {
+          "text": {
+            "uk": "Якщо Defender заважає одній грі чи програмі, додай її теку у винятки. Це найбезпечніший варіант: решта системи лишається під захистом.",
+            "en": "If Defender gets in the way of one game or program, add its folder to the exclusions. This is the safest option: the rest of the system stays protected."
+          },
+          "link": {
+            "label": {
+              "uk": "Відкрити винятки",
+              "en": "Open exclusions"
+            },
+            "uri": "windowsdefender://exclusions"
+          }
+        },
+        {
+          "text": {
+            "uk": "Щоб вимкнути захист тимчасово, вимкни «Захист у реальному часі». Windows сама ввімкне його знову після перезапуску або через деякий час.",
+            "en": "To turn protection off for a while, switch off Real-time protection. Windows turns it back on by itself after a restart or after some time."
+          },
+          "link": {
+            "label": {
+              "uk": "Відкрити параметри захисту",
+              "en": "Open protection settings"
+            },
+            "uri": "windowsdefender://threatsettings"
+          }
+        },
+        {
+          "text": {
+            "uk": "Якщо хочеш інший антивірус, просто встанови його: Defender сам перейде в пасивний режим.",
+            "en": "If you want another antivirus, just install it: Defender goes into passive mode by itself."
+          },
+          "link": null
+        },
+        {
+          "text": {
+            "uk": "«Захист від підробок» лишай увімкненим: він не дає шкідливим програмам вимкнути антивірус без твого відома.",
+            "en": "Leave Tamper Protection on: it keeps malware from turning the antivirus off behind your back."
+          },
+          "link": null
+        }
+      ]
+    },
+    {
+      "id": "edge-guide",
+      "group": "edge",
+      "title": {
+        "uk": "Видалити Microsoft Edge",
+        "en": "Remove Microsoft Edge"
+      },
+      "summary": {
+        "uk": "Штатно Edge видаляється лише там, де під час встановлення Windows обрано країну Європейської економічної зони. Обхідні способи можуть зламати оновлення Windows і вбудовані програми, тому CHYSTO їх не використовує.",
+        "en": "Edge can be removed the supported way only where a country of the European Economic Area was chosen during Windows setup. Workarounds may break Windows updates and built-in apps, so CHYSTO does not use them."
+      },
+      "step": [
+        {
+          "text": {
+            "uk": "Знайди Microsoft Edge у списку встановлених застосунків і відкрий меню з трьома крапками. Якщо пункт «Видалити» активний, натисни його. Якщо він сірий, твій регіон видалення не дозволяє.",
+            "en": "Find Microsoft Edge in the list of installed apps and open the three-dot menu. If Uninstall is available, click it. If it is greyed out, your region does not allow removal."
+          },
+          "link": {
+            "label": {
+              "uk": "Відкрити встановлені застосунки",
+              "en": "Open installed apps"
+            },
+            "uri": "ms-settings:appsfeatures"
+          }
+        },
+        {
+          "text": {
+            "uk": "Якщо видалити не можна, зроби Edge непомітним: обери типовим інший браузер і ввімкни пункти групи «Microsoft Edge» у вкладці «Сміття».",
+            "en": "If it cannot be removed, make Edge invisible: choose another default browser and turn on the Microsoft Edge group in the Junk tab."
+          },
+          "link": {
+            "label": {
+              "uk": "Відкрити типові застосунки",
+              "en": "Open default apps"
+            },
+            "uri": "ms-settings:defaultapps"
+          }
+        },
+        {
+          "text": {
+            "uk": "WebView2 не чіпай: на ньому працюють CHYSTO та багато інших програм.",
+            "en": "Leave WebView2 alone: CHYSTO and many other programs run on it."
+          },
+          "link": null
+        }
+      ]
+    }
+  ],
+  "journal": []
+}

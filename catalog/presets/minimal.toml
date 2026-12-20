@@ -1,0 +1,32 @@
+id = "minimal"
+title = { uk = "Мінімал", en = "Minimal" }
+description = { uk = "Лише реклама й стеження. Нічого не видаляє, усе відкочується точно.", en = "Ads and tracking only. Removes nothing, and everything rolls back exactly." }
+reversible_only = true
+tweaks = [
+    "start-suggestions",
+    "start-recommendations",
+    "start-account-nags",
+    "settings-suggestions",
+    "settings-online-tips",
+    "lock-screen-tips",
+    "tips-notifications",
+    "welcome-experience",
+    "finish-setup-nag",
+    "promoted-apps",
+    "explorer-ads",
+    "advertising-id",
+    "tailored-experiences",
+    "activity-history",
+    "language-list",
+    "feedback-prompts",
+    "telemetry-minimum",
+    "ceip",
+    "bing-search",
+    "search-highlights",
+    "recall",
+    "delivery-optimization",
+    "show-file-extensions",
+    "edge-default-nag",
+    "edge-rewards",
+    "edge-desktop-shortcut",
+]

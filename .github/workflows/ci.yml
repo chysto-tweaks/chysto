@@ -1,0 +1,42 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            engine -> target
+            src-tauri -> target
+
+      - name: Engine tests and catalog lint
+        run: cargo test --manifest-path engine/Cargo.toml
+
+      - name: Engine clippy
+        run: cargo clippy --manifest-path engine/Cargo.toml --all-targets -- -D warnings
+
+      - name: Interface
+        run: |
+          npm ci
+          npm run build
+
+      # The window embeds the built interface, so it is checked after it.
+      - name: Window clippy
+        run: cargo clippy --manifest-path src-tauri/Cargo.toml -- -D warnings

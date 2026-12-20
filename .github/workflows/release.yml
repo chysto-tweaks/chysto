@@ -1,0 +1,51 @@
+name: release
+
+# Builds the portable exe for a version tag and opens a draft release.
+# Publishing the draft stays a manual step.
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  portable:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            engine -> target
+            src-tauri -> target
+
+      - name: Engine tests and catalog lint
+        run: cargo test --manifest-path engine/Cargo.toml
+
+      - name: Build
+        run: |
+          npm ci
+          npm run tauri build -- --no-bundle
+
+      - name: Name the file and hash it
+        shell: pwsh
+        run: |
+          $name = "CHYSTO-$env:GITHUB_REF_NAME-portable.exe"
+          Copy-Item src-tauri/target/release/chysto.exe $name
+          "$((Get-FileHash $name -Algorithm SHA256).Hash.ToLower())  $name" | Set-Content "$name.sha256"
+
+      - name: Draft release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $name = "CHYSTO-$env:GITHUB_REF_NAME-portable.exe"
+          gh release create $env:GITHUB_REF_NAME $name "$name.sha256" --draft --generate-notes --title "CHYSTO $env:GITHUB_REF_NAME"

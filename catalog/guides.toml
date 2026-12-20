@@ -1,0 +1,40 @@
+# Walkthroughs: things CHYSTO explains instead of doing, because Windows has
+# no supported switch for them. A step may open a page of Windows; the lint
+# allows only ms-settings: and windowsdefender: addresses.
+
+[[guide]]
+id = "defender-guide"
+group = "security"
+title = { uk = "Вимкнути Microsoft Defender", en = "Turn off Microsoft Defender" }
+summary = { uk = "Постійного вимикача для домашнього ПК Windows 11 не має: стару політику DisableAntiSpyware система ігнорує, а зміни в реєстрі блокує «Захист від підробок». Обхідних трюків CHYSTO не використовує. Ось що працює штатно.", en = "Windows 11 has no permanent switch for a home PC: it ignores the old DisableAntiSpyware policy, and Tamper Protection blocks registry changes. CHYSTO uses no workarounds. Here is what works the supported way." }
+
+[[guide.step]]
+text = { uk = "Якщо Defender заважає одній грі чи програмі, додай її теку у винятки. Це найбезпечніший варіант: решта системи лишається під захистом.", en = "If Defender gets in the way of one game or program, add its folder to the exclusions. This is the safest option: the rest of the system stays protected." }
+link = { label = { uk = "Відкрити винятки", en = "Open exclusions" }, uri = "windowsdefender://exclusions" }
+
+[[guide.step]]
+text = { uk = "Щоб вимкнути захист тимчасово, вимкни «Захист у реальному часі». Windows сама ввімкне його знову після перезапуску або через деякий час.", en = "To turn protection off for a while, switch off Real-time protection. Windows turns it back on by itself after a restart or after some time." }
+link = { label = { uk = "Відкрити параметри захисту", en = "Open protection settings" }, uri = "windowsdefender://threatsettings" }
+
+[[guide.step]]
+text = { uk = "Якщо хочеш інший антивірус, просто встанови його: Defender сам перейде в пасивний режим.", en = "If you want another antivirus, just install it: Defender goes into passive mode by itself." }
+
+[[guide.step]]
+text = { uk = "«Захист від підробок» лишай увімкненим: він не дає шкідливим програмам вимкнути антивірус без твого відома.", en = "Leave Tamper Protection on: it keeps malware from turning the antivirus off behind your back." }
+
+[[guide]]
+id = "edge-guide"
+group = "edge"
+title = { uk = "Видалити Microsoft Edge", en = "Remove Microsoft Edge" }
+summary = { uk = "Штатно Edge видаляється лише там, де під час встановлення Windows обрано країну Європейської економічної зони. Обхідні способи можуть зламати оновлення Windows і вбудовані програми, тому CHYSTO їх не використовує.", en = "Edge can be removed the supported way only where a country of the European Economic Area was chosen during Windows setup. Workarounds may break Windows updates and built-in apps, so CHYSTO does not use them." }
+
+[[guide.step]]
+text = { uk = "Знайди Microsoft Edge у списку встановлених застосунків і відкрий меню з трьома крапками. Якщо пункт «Видалити» активний, натисни його. Якщо він сірий, твій регіон видалення не дозволяє.", en = "Find Microsoft Edge in the list of installed apps and open the three-dot menu. If Uninstall is available, click it. If it is greyed out, your region does not allow removal." }
+link = { label = { uk = "Відкрити встановлені застосунки", en = "Open installed apps" }, uri = "ms-settings:appsfeatures" }
+
+[[guide.step]]
+text = { uk = "Якщо видалити не можна, зроби Edge непомітним: обери типовим інший браузер і ввімкни пункти групи «Microsoft Edge» у вкладці «Сміття».", en = "If it cannot be removed, make Edge invisible: choose another default browser and turn on the Microsoft Edge group in the Junk tab." }
+link = { label = { uk = "Відкрити типові застосунки", en = "Open default apps" }, uri = "ms-settings:defaultapps" }
+
+[[guide.step]]
+text = { uk = "WebView2 не чіпай: на ньому працюють CHYSTO та багато інших програм.", en = "Leave WebView2 alone: CHYSTO and many other programs run on it." }

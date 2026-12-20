@@ -1,0 +1,116 @@
+# Danger zone. Tweaks here never go into a preset; the catalog lint enforces it.
+# Defender and Edge removal are not here on purpose: they are walkthroughs in
+# guides.toml, never switches.
+
+[[tweak]]
+id = "windows-update-off"
+category = "expert"
+group = "updates"
+risk = "danger"
+reversibility = "reversible"
+reboot = true
+title = { uk = "Вимкнути служби оновлення Windows", en = "Disable Windows Update services" }
+description = { uk = "Windows перестане отримувати оновлення, зокрема виправлення безпеки. Microsoft Store теж може перестати оновлювати застосунки. Windows іноді сама вмикає ці служби назад.", en = "Windows stops receiving updates, including security fixes. Microsoft Store may stop updating apps too. Windows sometimes turns these services back on by itself." }
+
+[[tweak.action]]
+type = "service"
+name = "wuauserv"
+on = "disabled"
+off = "manual"
+
+[[tweak.action]]
+type = "service"
+name = "UsoSvc"
+on = "disabled"
+off = "automatic"
+
+[[tweak]]
+id = "smartscreen-off"
+category = "expert"
+group = "security"
+risk = "danger"
+reversibility = "reversible"
+title = { uk = "Вимкнути SmartScreen", en = "Turn off SmartScreen" }
+description = { uk = "Windows перестане попереджати про невідомі та небезпечні завантажені файли. Вимикай, лише якщо точно знаєш, що запускаєш.", en = "Windows stops warning about unknown and dangerous downloaded files. Turn it off only if you know exactly what you run." }
+
+[[tweak.action]]
+type = "registry"
+hive = "HKLM"
+key = 'SOFTWARE\Policies\Microsoft\Windows\System'
+name = "EnableSmartScreen"
+on = { dword = 0 }
+
+# ── Updates: the supported Windows Update for Business policies ─────────────
+
+[[tweak]]
+id = "defer-feature-updates"
+category = "expert"
+group = "updates"
+risk = "advanced"
+reversibility = "reversible"
+# Windows Update client policies exist on Pro, Enterprise and Education only.
+editions = ["pro", "enterprise", "education"]
+title = { uk = "Відкласти великі оновлення на рік", en = "Defer feature updates for a year" }
+description = { uk = "Нова версія Windows прийде через 365 днів після виходу, коли її головні помилки вже виправлять. Оновлення безпеки надходять як звичайно. Працює у Windows Pro; Home цю політику може ігнорувати.", en = "A new Windows version arrives 365 days after release, once its main bugs are fixed. Security updates keep coming as usual. Works on Windows Pro; Home may ignore this policy." }
+action = [
+    { type = "registry", hive = "HKLM", key = 'SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate', name = "DeferFeatureUpdates", on = { dword = 1 } },
+    { type = "registry", hive = "HKLM", key = 'SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate', name = "DeferFeatureUpdatesPeriodInDays", on = { dword = 365 } },
+]
+
+[[tweak]]
+id = "defer-quality-updates"
+category = "expert"
+group = "updates"
+risk = "advanced"
+reversibility = "reversible"
+# Windows Update client policies exist on Pro, Enterprise and Education only.
+editions = ["pro", "enterprise", "education"]
+title = { uk = "Відкласти щомісячні оновлення на тиждень", en = "Defer monthly updates for a week" }
+description = { uk = "Щомісячні оновлення встановлюватимуться через 7 днів після виходу: якщо оновлення виявиться невдалим, Microsoft встигне його відкликати. Виправлення безпеки теж прийдуть на тиждень пізніше. Працює у Windows Pro.", en = "Monthly updates install 7 days after release: if an update turns out bad, Microsoft has time to pull it. Security fixes arrive a week later too. Works on Windows Pro." }
+action = [
+    { type = "registry", hive = "HKLM", key = 'SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate', name = "DeferQualityUpdates", on = { dword = 1 } },
+    { type = "registry", hive = "HKLM", key = 'SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate', name = "DeferQualityUpdatesPeriodInDays", on = { dword = 7 } },
+]
+
+[[tweak]]
+id = "driver-updates-off"
+category = "expert"
+group = "updates"
+risk = "advanced"
+reversibility = "reversible"
+title = { uk = "Не оновлювати драйвери через Windows Update", en = "Do not update drivers through Windows Update" }
+description = { uk = "Windows перестане сама замінювати драйвери, зокрема відеокарти. Оновлювати їх доведеться вручну з сайту виробника.", en = "Windows stops replacing drivers by itself, graphics drivers included. You will have to update them by hand from the maker's site." }
+action = [{ type = "registry", hive = "HKLM", key = 'SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate', name = "ExcludeWUDriversInQualityUpdate", on = { dword = 1 } }]
+
+[[tweak]]
+id = "update-restart-off"
+category = "expert"
+group = "updates"
+risk = "advanced"
+reversibility = "reversible"
+title = { uk = "Не перезапускати ПК, поки я працюю", en = "Do not restart the PC while I am signed in" }
+description = { uk = "Після встановлення оновлень Windows не перезапуститься сама, поки ти в системі. Оновлення завершиться, коли перезапустиш ПК сам.", en = "After installing updates, Windows will not restart by itself while you are signed in. The update finishes when you restart the PC yourself." }
+action = [{ type = "registry", hive = "HKLM", key = 'SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU', name = "NoAutoRebootWithLoggedOnUsers", on = { dword = 1 } }]
+
+[[tweak]]
+id = "auto-updates-off"
+category = "expert"
+group = "updates"
+risk = "danger"
+reversibility = "reversible"
+title = { uk = "Вимкнути автоматичні оновлення", en = "Turn off automatic updates" }
+description = { uk = "Windows перестане сама завантажувати і встановлювати оновлення, зокрема виправлення безпеки. Перевіряти оновлення доведеться вручну в «Параметрах».", en = "Windows stops downloading and installing updates by itself, security fixes included. You will have to check for updates by hand in Settings." }
+action = [{ type = "registry", hive = "HKLM", key = 'SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU', name = "NoAutoUpdate", on = { dword = 1 } }]
+
+# ── Security ────────────────────────────────────────────────────────────────
+
+[[tweak]]
+id = "memory-integrity-off"
+category = "expert"
+group = "security"
+risk = "danger"
+reversibility = "reversible"
+reboot = true
+title = { uk = "Вимкнути цілісність пам'яті", en = "Turn off Memory Integrity" }
+description = { uk = "Вимикає захист ядра на основі віртуалізації. У частині ігор це додає кадри, але шкідливому драйверу стає легше закріпитися в системі. Вмикай тільки на суто ігровому ПК.", en = "Turns off virtualization-based protection of the kernel. Some games gain frames, but a malicious driver gets an easier way into the system. Use only on a PC that is purely for games." }
+action = [{ type = "registry", hive = "HKLM", key = 'SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity', name = "Enabled", on = { dword = 0 } }]

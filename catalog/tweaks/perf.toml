@@ -1,0 +1,164 @@
+# Performance and gaming. Only settings with a real effect: no placebo tweaks.
+
+# ── Gaming ──────────────────────────────────────────────────────────────────
+
+[[tweak]]
+id = "game-dvr-off"
+category = "perf"
+group = "gaming"
+risk = "safe"
+reversibility = "reversible"
+title = { uk = "Вимкнути фоновий запис ігор", en = "Turn off background game recording" }
+description = { uk = "Windows не записуватиме гру у фоні. Це звільняє ресурси відеокарти; запис вручну через Win+Alt+R теж вимкнеться.", en = "Windows stops recording games in the background. This frees GPU resources; manual capture with Win+Alt+R is turned off too." }
+action = [
+    { type = "registry", hive = "HKCU", key = 'System\GameConfigStore', name = "GameDVR_Enabled", on = { dword = 0 }, off = { dword = 1 } },
+    { type = "registry", hive = "HKCU", key = 'Software\Microsoft\Windows\CurrentVersion\GameDVR', name = "AppCaptureEnabled", on = { dword = 0 }, off = { dword = 1 } },
+]
+
+[[tweak]]
+id = "sticky-keys-off"
+category = "perf"
+group = "gaming"
+risk = "safe"
+reversibility = "reversible"
+title = { uk = "Вимкнути запит залипання клавіш", en = "Turn off the Sticky Keys prompt" }
+description = { uk = "П'ять натискань Shift більше не викидатимуть із гри вікном «Залипання клавіш».", en = "Pressing Shift five times no longer throws you out of a game with the Sticky Keys window." }
+action = [{ type = "registry", hive = "HKCU", key = 'Control Panel\Accessibility\StickyKeys', name = "Flags", on = { string = "506" }, off = { string = "510" } }]
+
+[[tweak]]
+id = "mouse-acceleration-off"
+category = "perf"
+group = "gaming"
+risk = "safe"
+reversibility = "reversible"
+title = { uk = "Вимкнути прискорення миші", en = "Turn off mouse acceleration" }
+description = { uk = "Курсор проходитиме однакову відстань незалежно від швидкості руху. Корисно для шутерів; спершу відчуття миші зміниться.", en = "The cursor travels the same distance however fast you move. Useful in shooters; the mouse will feel different at first." }
+action = [
+    { type = "registry", hive = "HKCU", key = 'Control Panel\Mouse', name = "MouseSpeed", on = { string = "0" }, off = { string = "1" } },
+    { type = "registry", hive = "HKCU", key = 'Control Panel\Mouse', name = "MouseThreshold1", on = { string = "0" }, off = { string = "6" } },
+    { type = "registry", hive = "HKCU", key = 'Control Panel\Mouse', name = "MouseThreshold2", on = { string = "0" }, off = { string = "10" } },
+]
+
+[[tweak]]
+id = "gpu-scheduling"
+category = "perf"
+group = "gaming"
+risk = "advanced"
+reversibility = "reversible"
+reboot = true
+title = { uk = "Апаратне планування GPU", en = "Hardware-accelerated GPU scheduling" }
+description = { uk = "Відеокарта сама керує чергою кадрів, що може зменшити затримку. Працює лише з сучасними відеокартами та драйверами.", en = "The graphics card manages its own frame queue, which can lower latency. Works only with modern cards and drivers." }
+action = [{ type = "registry", hive = "HKLM", key = 'SYSTEM\CurrentControlSet\Control\GraphicsDrivers', name = "HwSchMode", on = { dword = 2 }, off = { dword = 1 } }]
+
+# ── Effects ─────────────────────────────────────────────────────────────────
+
+[[tweak]]
+id = "transparency-off"
+category = "perf"
+group = "effects"
+risk = "safe"
+reversibility = "reversible"
+title = { uk = "Вимкнути прозорість", en = "Turn off transparency" }
+description = { uk = "Панель завдань і меню стануть непрозорими. На слабкій відеокарті інтерфейс працює плавніше.", en = "The taskbar and menus become opaque. The interface runs smoother on a weak graphics card." }
+action = [{ type = "registry", hive = "HKCU", key = 'Software\Microsoft\Windows\CurrentVersion\Themes\Personalize', name = "EnableTransparency", on = { dword = 0 }, off = { dword = 1 } }]
+
+[[tweak]]
+id = "animations-off"
+category = "perf"
+group = "effects"
+risk = "safe"
+reversibility = "reversible"
+reboot = true
+title = { uk = "Вимкнути анімації вікон", en = "Turn off window animations" }
+description = { uk = "Вікна згортаються й розгортаються миттєво, без анімації.", en = "Windows minimise and maximise instantly, without animation." }
+action = [
+    { type = "registry", hive = "HKCU", key = 'Control Panel\Desktop\WindowMetrics', name = "MinAnimate", on = { string = "0" }, off = { string = "1" } },
+    { type = "registry", hive = "HKCU", key = 'Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', name = "TaskbarAnimations", on = { dword = 0 }, off = { dword = 1 } },
+]
+
+[[tweak]]
+id = "menu-delay"
+category = "perf"
+group = "effects"
+risk = "safe"
+reversibility = "reversible"
+reboot = true
+title = { uk = "Меню без затримки", en = "Menus without delay" }
+description = { uk = "Вкладені меню відкриваються одразу, а не через 0,4 секунди.", en = "Submenus open at once instead of after 0.4 seconds." }
+action = [{ type = "registry", hive = "HKCU", key = 'Control Panel\Desktop', name = "MenuShowDelay", on = { string = "0" }, off = { string = "400" } }]
+
+# ── Services ────────────────────────────────────────────────────────────────
+
+[[tweak]]
+id = "sysmain-off"
+category = "perf"
+group = "services"
+risk = "advanced"
+reversibility = "reversible"
+reboot = true
+title = { uk = "Вимкнути SysMain", en = "Disable SysMain" }
+description = { uk = "Вимикає попереднє завантаження програм у пам'ять. Має сенс на слабких ПК із жорстким диском; на SSD різниці майже немає.", en = "Stops Windows from preloading apps into memory. Worth it on slow PCs with a hard drive; on an SSD it changes little." }
+action = [{ type = "service", name = "SysMain", on = "disabled", off = "automatic" }]
+
+# ── System ──────────────────────────────────────────────────────────────────
+
+[[tweak]]
+id = "background-apps-off"
+category = "perf"
+group = "system"
+risk = "advanced"
+reversibility = "reversible"
+title = { uk = "Заборонити фонову роботу застосунків", en = "Stop apps running in the background" }
+description = { uk = "Застосунки з Microsoft Store не працюватимуть у фоні. Сповіщення пошти, месенджерів і будильники з таких застосунків можуть не приходити.", en = "Microsoft Store apps no longer run in the background. Notifications from mail, messengers and alarms in such apps may stop arriving." }
+action = [{ type = "registry", hive = "HKLM", key = 'SOFTWARE\Policies\Microsoft\Windows\AppPrivacy', name = "LetAppsRunInBackground", on = { dword = 2 } }]
+
+[[tweak]]
+id = "fast-startup-off"
+category = "perf"
+group = "system"
+risk = "advanced"
+reversibility = "reversible"
+title = { uk = "Вимкнути швидкий запуск", en = "Turn off Fast Startup" }
+description = { uk = "«Завершення роботи» справді вимикатиме Windows, а не присипатиме її. Вмикання стане трохи довшим, зате зникають дивні збої після тижнів без перезапуску.", en = "Shut down really shuts Windows down instead of hibernating it. Booting takes a little longer, but odd glitches after weeks without a restart go away." }
+action = [{ type = "registry", hive = "HKLM", key = 'SYSTEM\CurrentControlSet\Control\Session Manager\Power', name = "HiberbootEnabled", on = { dword = 0 }, off = { dword = 1 } }]
+
+[[tweak]]
+id = "long-paths"
+category = "perf"
+group = "system"
+risk = "safe"
+reversibility = "reversible"
+title = { uk = "Дозволити довгі шляхи", en = "Allow long paths" }
+description = { uk = "Знімає обмеження у 260 символів на шлях до файлу для програм, які це підтримують.", en = "Lifts the 260-character limit on file paths for programs that support it." }
+action = [{ type = "registry", hive = "HKLM", key = 'SYSTEM\CurrentControlSet\Control\FileSystem', name = "LongPathsEnabled", on = { dword = 1 }, off = { dword = 0 } }]
+
+[[tweak]]
+id = "game-bar-controller-off"
+category = "perf"
+group = "gaming"
+risk = "safe"
+reversibility = "reversible"
+title = { uk = "Не відкривати Game Bar кнопкою геймпада", en = "Do not open Game Bar with the controller button" }
+description = { uk = "Кнопка Xbox на геймпаді більше не викликатиме Game Bar посеред гри. Win+G працює як раніше.", en = "The Xbox button on a controller no longer brings up Game Bar in the middle of a game. Win+G works as before." }
+action = [{ type = "registry", hive = "HKCU", key = 'Software\Microsoft\GameBar', name = "UseNexusForGameBarEnabled", on = { dword = 0 }, off = { dword = 1 } }]
+
+[[tweak]]
+id = "search-indexing-off"
+category = "perf"
+group = "services"
+risk = "advanced"
+reversibility = "reversible"
+reboot = true
+title = { uk = "Вимкнути індексування пошуку", en = "Disable search indexing" }
+description = { uk = "Windows перестане постійно переглядати файли у фоні. Корисно на слабкому ПК зі звичайним жорстким диском; пошук файлів у «Пуску» та Провіднику стане повільнішим.", en = "Windows stops scanning files in the background. Useful on a weak PC with a hard disk drive; file search in Start and File Explorer becomes slower." }
+action = [{ type = "service", name = "WSearch", on = "disabled", off = "automatic" }]
+
+[[tweak]]
+id = "power-plan-high"
+category = "perf"
+group = "system"
+risk = "advanced"
+reversibility = "reversible"
+title = { uk = "План живлення «Висока продуктивність»", en = "High performance power plan" }
+description = { uk = "Процесор не скидає частоту в простої: менше затримок, але більше споживання, тепла й шуму. На ноутбуках із сучасним режимом сну Windows цього плану не пропонує, тож пункт там недоступний.", en = "The processor stops slowing down when idle: fewer hitches, but more power, heat and noise. Laptops with Modern Standby do not offer this plan, so the item is unavailable there." }
+action = [{ type = "power_plan", on = "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c" }]

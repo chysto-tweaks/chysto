@@ -1,0 +1,350 @@
+//! The window's side of CHYSTO: the commands that hand the interface to the engine.
+//!
+//! Tweaks run in trial mode here. The engine reads the real state of Windows, but
+//! every tweak write stays in memory. Installing programs and saving profile
+//! files are real: they go through winget and the file dialogs. So is installing
+//! CHYSTO itself, which the `setup` module does for the current user.
+
+mod setup;
+
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Mutex;
+
+use chysto_engine::app::{App, Applied, Preview, RolledBack, Snapshot};
+use chysto_engine::apps::{install_all, InstallReport, PackageManager, Progress, Upgrade};
+use chysto_engine::backend::Overlay;
+use chysto_engine::catalog::Catalog;
+use chysto_engine::hardware::Hardware;
+use chysto_engine::journal::Journal;
+use chysto_engine::profile::{Loaded, MAX_BYTES};
+use chysto_engine::windows::WindowsBackend;
+use chysto_engine::winget::Winget;
+use chysto_engine::{Error, ProfileProblem};
+use serde::Serialize;
+use tauri::ipc::Channel;
+use tauri::{AppHandle, LogicalSize, Manager, State, WebviewWindow};
+use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_opener::OpenerExt;
+
+type Engine = Mutex<App<Overlay<WindowsBackend>>>;
+
+/// Set while programs are being installed, so two runs never overlap.
+struct Installing(AtomicBool);
+
+/// What a failed command sends to the interface: a code it translates, and
+/// the detail that needs no translation (an id, a path, the system's own words).
+#[derive(Debug, Serialize)]
+struct Fault {
+    code: &'static str,
+    detail: String,
+}
+
+impl Fault {
+    fn new(code: &'static str, detail: impl ToString) -> Self {
+        Fault { code, detail: detail.to_string() }
+    }
+
+    /// Something went wrong inside the window itself, not in the engine.
+    fn internal(error: impl ToString) -> Self {
+        Fault::new("backend", error)
+    }
+}
+
+impl From<Error> for Fault {
+    fn from(error: Error) -> Self {
+        Fault { code: error.code(), detail: error.detail() }
+    }
+}
+
+impl From<std::io::Error> for Fault {
+    fn from(error: std::io::Error) -> Self {
+        Fault::new("io", error)
+    }
+}
+
+impl From<setup::Problem> for Fault {
+    fn from(problem: setup::Problem) -> Self {
+        Fault { code: problem.code, detail: problem.detail }
+    }
+}
+
+fn locked<T>(
+    engine: &State<Engine>,
+    run: impl FnOnce(&mut App<Overlay<WindowsBackend>>) -> Result<T, Error>,
+) -> Result<T, Fault> {
+    let mut app = engine.lock().map_err(Fault::internal)?;
+    Ok(run(&mut app)?)
+}
+
+#[tauri::command]
+fn snapshot(engine: State<Engine>) -> Result<Snapshot, Fault> {
+    locked(&engine, |app| Ok(app.snapshot()))
+}
+
+#[tauri::command]
+fn preview(engine: State<Engine>, wanted: Vec<(String, bool)>) -> Result<Preview, Fault> {
+    locked(&engine, |app| app.preview(&wanted))
+}
+
+#[tauri::command]
+fn apply(engine: State<Engine>, wanted: Vec<(String, bool)>) -> Result<Applied, Fault> {
+    locked(&engine, |app| app.apply(&wanted))
+}
+
+#[tauri::command]
+fn revert(engine: State<Engine>, session: u64) -> Result<RolledBack, Fault> {
+    locked(&engine, |app| app.revert(session))
+}
+
+/// Lowercase winget ids of the installed programs. Takes about a second.
+#[tauri::command(async)]
+fn installed_apps() -> Result<Vec<String>, Fault> {
+    let mut ids: Vec<String> = Winget.installed()?.into_iter().collect();
+    ids.sort();
+    Ok(ids)
+}
+
+/// Installs catalog programs through winget, reporting each one as it goes.
+#[tauri::command(async)]
+fn install_apps(
+    engine: State<Engine>,
+    installing: State<Installing>,
+    ids: Vec<String>,
+    on_progress: Channel<Progress>,
+) -> Result<InstallReport, Fault> {
+    if installing.0.swap(true, Ordering::SeqCst) {
+        return Err(Fault::new("busy", ""));
+    }
+    // The engine is not locked while winget runs, so the rest of the window stays usable.
+    let catalog = engine.lock().map(|app| app.catalog.clone()).map_err(Fault::internal);
+    let result = catalog.and_then(|catalog| {
+        install_all(&catalog, &mut Winget, &ids, |progress| {
+            let _ = on_progress.send(progress.clone());
+        })
+        .map_err(Fault::from)
+    });
+    installing.0.store(false, Ordering::SeqCst);
+    result
+}
+
+/// The programs winget has a newer version of. Reads only; takes a few seconds.
+#[tauri::command(async)]
+fn app_updates() -> Result<Vec<Upgrade>, Fault> {
+    Ok(Winget.upgrades()?)
+}
+
+/// Updates every program winget has a newer version of, passing on what
+/// winget says as it goes. Resolves to its last sentence.
+#[tauri::command(async)]
+fn update_apps(installing: State<Installing>, on_line: Channel<String>) -> Result<String, Fault> {
+    if installing.0.swap(true, Ordering::SeqCst) {
+        return Err(Fault::new("busy", ""));
+    }
+    let result = Winget.upgrade_all(|line| {
+        let _ = on_line.send(line.to_string());
+    });
+    installing.0.store(false, Ordering::SeqCst);
+    Ok(result?)
+}
+
+/// A file name made of the profile's name, without characters Windows refuses.
+fn profile_file_name(name: &str) -> String {
+    let stem: String = name.chars().map(|c| if c.is_alphanumeric() || matches!(c, ' ' | '-' | '_') { c } else { '-' }).collect();
+    let stem = stem.trim().trim_matches('-');
+    format!("{}.chysto", if stem.is_empty() { "profile" } else { stem })
+}
+
+/// Asks where to save and writes the profile there. `None` when the dialog was cancelled.
+#[tauri::command(async)]
+fn save_profile(
+    window: WebviewWindow,
+    engine: State<Engine>,
+    name: String,
+    tweaks: Vec<String>,
+    apps: Vec<String>,
+) -> Result<Option<String>, Fault> {
+    let profile = locked(&engine, |app| app.profile(&name, &tweaks, &apps))?;
+    let text = profile.to_json()?;
+    let chosen = window
+        .dialog()
+        .file()
+        .set_parent(&window)
+        .add_filter("CHYSTO", &["chysto"])
+        .set_file_name(profile_file_name(&profile.name))
+        .blocking_save_file();
+    let Some(chosen) = chosen else { return Ok(None) };
+    let path = chosen.into_path().map_err(Fault::internal)?;
+    std::fs::write(&path, text)?;
+    Ok(Some(path.display().to_string()))
+}
+
+/// Asks for a profile file and sorts it against the catalog. `None` when cancelled.
+#[tauri::command(async)]
+fn open_profile(window: WebviewWindow, engine: State<Engine>) -> Result<Option<Loaded>, Fault> {
+    let chosen = window.dialog().file().set_parent(&window).add_filter("CHYSTO", &["chysto"]).blocking_pick_file();
+    let Some(chosen) = chosen else { return Ok(None) };
+    let path = chosen.into_path().map_err(Fault::internal)?;
+    if std::fs::metadata(&path)?.len() > MAX_BYTES as u64 {
+        return Err(Error::Profile(ProfileProblem::TooLarge).into());
+    }
+    // A file that is not text is not a profile either.
+    let text = std::fs::read_to_string(&path).map_err(|_| Error::Profile(ProfileProblem::NotAProfile))?;
+    locked(&engine, |app| app.load_profile(&text)).map(Some)
+}
+
+/// Opens a page of Windows that a guide step links to. Any other address is refused.
+#[tauri::command]
+fn open_link(app: AppHandle, engine: State<Engine>, uri: String) -> Result<(), Fault> {
+    let listed = engine.lock().map(|engine| engine.catalog.has_link(&uri)).map_err(Fault::internal)?;
+    if !listed {
+        return Err(Fault::new("link_refused", uri));
+    }
+    app.opener().open_url(uri, None::<&str>).map_err(Fault::internal)
+}
+
+/// Where CHYSTO installs for this user: the same places Windows gives other per-user programs.
+fn layout(app: &AppHandle) -> Result<setup::Layout, Fault> {
+    let path = app.path();
+    let local = path.local_data_dir().map_err(Fault::internal)?;
+    Ok(setup::Layout {
+        dir: local.join("Programs").join("Chysto"),
+        start_menu: path.data_dir().map_err(Fault::internal)?.join(r"Microsoft\Windows\Start Menu\Programs"),
+        desktop: path.desktop_dir().map_err(Fault::internal)?,
+        portable_mark: local.join("Chysto").join("portable"),
+        registry: true,
+    })
+}
+
+/// The screen this run opens with. A development build always opens the app.
+fn opening_stage(layout: &setup::Layout) -> setup::Stage {
+    if cfg!(debug_assertions) {
+        return setup::Stage::App;
+    }
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    match std::env::current_exe() {
+        Ok(exe) => setup::stage(layout, &exe, &args),
+        Err(_) => setup::Stage::App,
+    }
+}
+
+/// The app's window is large and resizable; setup and removal are a small fixed card.
+fn shape(window: &WebviewWindow, stage: setup::Stage) -> tauri::Result<()> {
+    if stage == setup::Stage::App {
+        window.set_resizable(true)?;
+        window.set_maximizable(true)?;
+        window.set_min_size(Some(LogicalSize::new(1080.0, 680.0)))?;
+        window.set_size(LogicalSize::new(1280.0, 820.0))?;
+    } else {
+        window.set_min_size(None::<LogicalSize<f64>>)?;
+        window.set_size(LogicalSize::new(920.0, 560.0))?;
+        window.set_resizable(false)?;
+        window.set_maximizable(false)?;
+    }
+    window.center()
+}
+
+#[derive(Serialize)]
+struct SetupState {
+    stage: setup::Stage,
+    dir: String,
+    /// A copy is already installed.
+    installed: bool,
+    /// This copy runs from somewhere else than the install folder.
+    portable: bool,
+}
+
+#[tauri::command]
+fn setup_state(app: AppHandle) -> Result<SetupState, Fault> {
+    let layout = layout(&app)?;
+    let own = std::env::current_exe().map(|exe| setup::same_file(&exe, &layout.exe())).unwrap_or(false);
+    Ok(SetupState {
+        stage: opening_stage(&layout),
+        dir: layout.dir.display().to_string(),
+        installed: layout.exe().exists(),
+        portable: !own && !cfg!(debug_assertions),
+    })
+}
+
+/// Gives the window the size of a screen.
+#[tauri::command]
+fn setup_show(window: WebviewWindow, stage: setup::Stage) -> Result<(), Fault> {
+    shape(&window, stage).map_err(Fault::internal)
+}
+
+/// Remembers that the user runs CHYSTO without installing, and opens the app.
+#[tauri::command]
+fn setup_skip(app: AppHandle, window: WebviewWindow) -> Result<(), Fault> {
+    setup::mark_portable(&layout(&app)?)?;
+    shape(&window, setup::Stage::App).map_err(Fault::internal)
+}
+
+/// Installs for this user, starts the installed copy and closes this one.
+#[tauri::command(async)]
+fn setup_install(app: AppHandle, desktop: bool, start_menu: bool) -> Result<(), Fault> {
+    let layout = layout(&app)?;
+    let source = std::env::current_exe()?;
+    setup::install(&layout, &source, setup::Options { desktop, start_menu }, env!("CARGO_PKG_VERSION"))?;
+    setup::launch(&layout).map_err(|e| Fault::new("setup_launch", e))?;
+    app.exit(0);
+    Ok(())
+}
+
+/// Removes the shortcuts and the apps-list entry, leaves the files to be
+/// deleted once this program has closed, and closes it.
+#[tauri::command(async)]
+fn setup_uninstall(app: AppHandle) -> Result<(), Fault> {
+    let layout = layout(&app)?;
+    setup::uninstall(&layout)?;
+    setup::remove_files_after_exit(&layout)?;
+    app.exit(0);
+    Ok(())
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    let app = App {
+        catalog: Catalog::embedded().expect("the built-in catalog is valid"),
+        backend: Overlay::new(WindowsBackend::default()),
+        journal: Journal::default(),
+        trial: true,
+        hardware: Some(Hardware::detect()),
+    };
+    tauri::Builder::default()
+        .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
+        .manage(Mutex::new(app))
+        .manage(Installing(AtomicBool::new(false)))
+        .setup(|app| {
+            // The window starts hidden so that it first appears in the right size.
+            if let Some(window) = app.get_webview_window("main") {
+                if let Ok(layout) = layout(app.handle()) {
+                    let stage = opening_stage(&layout);
+                    if stage != setup::Stage::App {
+                        let _ = shape(&window, stage);
+                    }
+                }
+                window.show()?;
+            }
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            snapshot,
+            preview,
+            apply,
+            revert,
+            installed_apps,
+            install_apps,
+            app_updates,
+            update_apps,
+            save_profile,
+            open_profile,
+            open_link,
+            setup_state,
+            setup_show,
+            setup_skip,
+            setup_install,
+            setup_uninstall
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running tauri application");
+}

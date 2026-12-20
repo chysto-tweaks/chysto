@@ -1,0 +1,677 @@
+# Programs CHYSTO can install. Every id is a winget package id from the
+# community source, checked with `winget show --id <id> --exact --source winget`.
+# The interface shows them grouped by category, in the order written here.
+
+# The Craft suite: open-source apps in Rust from one publisher (getartcraft.com),
+# dual-licensed MIT or Apache-2.0. They are early versions (0.x).
+
+[[app]]
+id = "ArtCraft.CraftLauncher"
+name = "ArtCraft Launcher"
+category = "craft"
+note = { uk = "Встановлює й оновлює всі програми Craft", en = "Installs and updates every Craft app" }
+
+[[app]]
+id = "ArtCraft.WordCraft"
+name = "WordCraft"
+category = "craft"
+note = { uk = "Текстовий редактор, відкриває .docx", en = "Word processor, opens .docx" }
+
+[[app]]
+id = "ArtCraft.GridCraft"
+name = "GridCraft"
+category = "craft"
+note = { uk = "Електронні таблиці у стилі Excel", en = "Spreadsheets in the Excel style" }
+
+[[app]]
+id = "ArtCraft.DeckCraft"
+name = "DeckCraft"
+category = "craft"
+note = { uk = "Презентації, відкриває файли PowerPoint", en = "Presentations, opens PowerPoint files" }
+
+[[app]]
+id = "ArtCraft.PdfCraft"
+name = "PdfCraft"
+category = "craft"
+note = { uk = "Перегляд і редагування PDF", en = "PDF viewer and editor" }
+
+[[app]]
+id = "ArtCraft.PhotoCraft"
+name = "PhotoCraft"
+category = "craft"
+note = { uk = "Редактор фото, заміна Photoshop", en = "Photo editor, a Photoshop replacement" }
+
+[[app]]
+id = "ArtCraft.LightCraft"
+name = "LightCraft"
+category = "craft"
+note = { uk = "Фототека і проявлення RAW, заміна Lightroom", en = "Photo library and raw development, a Lightroom replacement" }
+
+[[app]]
+id = "ArtCraft.VectorCraft"
+name = "VectorCraft"
+category = "craft"
+note = { uk = "Векторна графіка, заміна Illustrator", en = "Vector illustration, an Illustrator replacement" }
+
+[[app]]
+id = "ArtCraft.DesignCraft"
+name = "DesignCraft"
+category = "craft"
+note = { uk = "Верстка сторінок, заміна InDesign", en = "Page layout, an InDesign replacement" }
+
+[[app]]
+id = "ArtCraft.FigCraft"
+name = "FigCraft"
+category = "craft"
+note = { uk = "Дизайн інтерфейсів і прототипи, працює офлайн", en = "Interface design and prototyping, works offline" }
+
+[[app]]
+id = "ArtCraft.FilmCraft"
+name = "FilmCraft"
+category = "craft"
+note = { uk = "Відеомонтаж, заміна Premiere Pro", en = "Video editing, a Premiere Pro replacement" }
+
+[[app]]
+id = "ArtCraft.EffectCraft"
+name = "EffectCraft"
+category = "craft"
+note = { uk = "Анімація та ефекти, заміна After Effects", en = "Motion graphics and effects, an After Effects replacement" }
+
+[[app]]
+id = "ArtCraft.SoundCraft"
+name = "SoundCraft"
+category = "craft"
+note = { uk = "Запис і зведення звуку у стилі Pro Tools", en = "Audio recording and mixing in the Pro Tools style" }
+
+[[app]]
+id = "ArtCraft.CadCraft"
+name = "CADCraft"
+category = "craft"
+note = { uk = "Креслення і DXF у стилі AutoCAD", en = "Drafting and DXF in the AutoCAD style" }
+
+[[app]]
+id = "ArtCraft.MaterialCraft"
+name = "MaterialCraft"
+category = "craft"
+note = { uk = "Процедурні матеріали на вузлах", en = "Node-based procedural materials" }
+
+[[app]]
+id = "ArtCraft.TextureCraft"
+name = "TextureCraft"
+category = "craft"
+note = { uk = "Малювання текстур на 3D-моделях", en = "Texture painting on 3D models" }
+
+[[app]]
+id = "ArtCraft.ArtCraft"
+name = "ArtCraft"
+category = "craft"
+note = { uk = "Створення зображень і відео з ШІ", en = "AI image and video creation" }
+
+[[app]]
+id = "ArtCraft.CraftAnything"
+name = "Craft Anything"
+category = "craft"
+note = { uk = "Розбирає, як влаштований сайт чи програма, і будує свою версію з ШІ", en = "Studies how a site or app works and builds your own version with AI" }
+[[app]]
+id = "Mozilla.Firefox"
+name = "Firefox"
+category = "browsers"
+note = { uk = "Браузер із відкритим кодом", en = "Open-source browser" }
+
+[[app]]
+id = "Google.Chrome"
+name = "Chrome"
+category = "browsers"
+note = { uk = "Браузер Google", en = "Google's browser" }
+
+[[app]]
+id = "Brave.Brave"
+name = "Brave"
+category = "browsers"
+note = { uk = "Браузер із вбудованим блокуванням реклами", en = "Browser with a built-in ad blocker" }
+
+[[app]]
+id = "Vivaldi.Vivaldi"
+name = "Vivaldi"
+category = "browsers"
+note = { uk = "Браузер із гнучкими налаштуваннями", en = "Highly customisable browser" }
+
+[[app]]
+id = "Opera.Opera"
+name = "Opera"
+category = "browsers"
+note = { uk = "Браузер із бічною панеллю", en = "Browser with a sidebar" }
+
+[[app]]
+id = "Zen-Team.Zen-Browser"
+name = "Zen Browser"
+category = "browsers"
+note = { uk = "Мінімалістичний браузер на основі Firefox", en = "Minimal browser based on Firefox" }
+
+[[app]]
+id = "LibreWolf.LibreWolf"
+name = "LibreWolf"
+category = "browsers"
+note = { uk = "Firefox, налаштований на приватність", en = "Firefox tuned for privacy" }
+
+[[app]]
+id = "Discord.Discord"
+name = "Discord"
+category = "chat"
+note = { uk = "Голосові канали та чат", en = "Voice channels and chat" }
+
+[[app]]
+id = "Telegram.TelegramDesktop"
+name = "Telegram"
+category = "chat"
+note = { uk = "Месенджер", en = "Messenger" }
+
+[[app]]
+id = "OpenWhisperSystems.Signal"
+name = "Signal"
+category = "chat"
+note = { uk = "Месенджер із наскрізним шифруванням", en = "End-to-end encrypted messenger" }
+
+[[app]]
+id = "Zoom.Zoom"
+name = "Zoom"
+category = "chat"
+note = { uk = "Відеодзвінки", en = "Video calls" }
+
+[[app]]
+id = "SlackTechnologies.Slack"
+name = "Slack"
+category = "chat"
+note = { uk = "Робочий чат", en = "Team chat" }
+
+[[app]]
+id = "Mozilla.Thunderbird"
+name = "Thunderbird"
+category = "chat"
+note = { uk = "Поштовий клієнт", en = "Email client" }
+
+[[app]]
+id = "Valve.Steam"
+name = "Steam"
+category = "games"
+note = { uk = "Ігровий магазин і бібліотека", en = "Game store and library" }
+
+[[app]]
+id = "EpicGames.EpicGamesLauncher"
+name = "Epic Games"
+category = "games"
+note = { uk = "Ігровий магазин", en = "Game store" }
+
+[[app]]
+id = "GOG.Galaxy"
+name = "GOG Galaxy"
+category = "games"
+note = { uk = "Ігри без DRM", en = "DRM-free games" }
+
+[[app]]
+id = "ElectronicArts.EADesktop"
+name = "EA app"
+category = "games"
+note = { uk = "Ігри Electronic Arts", en = "Electronic Arts games" }
+
+[[app]]
+id = "Ubisoft.Connect"
+name = "Ubisoft Connect"
+category = "games"
+note = { uk = "Ігри Ubisoft", en = "Ubisoft games" }
+
+[[app]]
+id = "Playnite.Playnite"
+name = "Playnite"
+category = "games"
+note = { uk = "Одна бібліотека для всіх магазинів", en = "One library for every store" }
+
+[[app]]
+id = "HeroicGamesLauncher.HeroicGamesLauncher"
+name = "Heroic"
+category = "games"
+note = { uk = "Відкритий лаунчер для Epic, GOG та Amazon", en = "Open-source launcher for Epic, GOG and Amazon" }
+
+[[app]]
+id = "Guru3D.Afterburner"
+name = "MSI Afterburner"
+category = "games"
+note = { uk = "Моніторинг і розгін відеокарти", en = "GPU monitoring and overclocking" }
+
+[[app]]
+id = "VideoLAN.VLC"
+name = "VLC"
+category = "media"
+note = { uk = "Відеоплеєр, який відкриває все", en = "Video player that opens anything" }
+
+[[app]]
+id = "shinchiro.mpv"
+name = "mpv"
+category = "media"
+note = { uk = "Легкий відеоплеєр", en = "Lightweight video player" }
+
+[[app]]
+id = "clsid2.mpc-hc"
+name = "MPC-HC"
+category = "media"
+note = { uk = "Класичний відеоплеєр", en = "Classic video player" }
+
+[[app]]
+id = "CodecGuide.K-LiteCodecPack.Standard"
+name = "K-Lite Codec Pack"
+category = "media"
+note = { uk = "Набір кодеків", en = "Codec pack" }
+
+[[app]]
+id = "Spotify.Spotify"
+name = "Spotify"
+category = "media"
+note = { uk = "Музика", en = "Music streaming" }
+
+[[app]]
+id = "Apple.iTunes"
+name = "iTunes"
+category = "media"
+note = { uk = "Музика і синхронізація з iPhone", en = "Music and iPhone sync" }
+
+[[app]]
+id = "OBSProject.OBSStudio"
+name = "OBS Studio"
+category = "media"
+note = { uk = "Запис екрана і стрими", en = "Screen recording and streaming" }
+
+[[app]]
+id = "HandBrake.HandBrake"
+name = "HandBrake"
+category = "media"
+note = { uk = "Перекодування відео", en = "Video transcoder" }
+
+[[app]]
+id = "Audacity.Audacity"
+name = "Audacity"
+category = "media"
+note = { uk = "Редактор звуку", en = "Audio editor" }
+
+[[app]]
+id = "IrfanSkiljan.IrfanView"
+name = "IrfanView"
+category = "media"
+note = { uk = "Швидкий переглядач зображень", en = "Fast image viewer" }
+
+[[app]]
+id = "GIMP.GIMP.3"
+name = "GIMP"
+category = "creative"
+note = { uk = "Редактор зображень", en = "Image editor" }
+
+[[app]]
+id = "KDE.Krita"
+name = "Krita"
+category = "creative"
+note = { uk = "Цифровий живопис", en = "Digital painting" }
+
+[[app]]
+id = "Inkscape.Inkscape"
+name = "Inkscape"
+category = "creative"
+note = { uk = "Векторна графіка", en = "Vector graphics" }
+
+[[app]]
+id = "dotPDN.PaintDotNet"
+name = "paint.net"
+category = "creative"
+note = { uk = "Простий редактор зображень", en = "Simple image editor" }
+
+[[app]]
+id = "BlenderFoundation.Blender"
+name = "Blender"
+category = "creative"
+note = { uk = "3D-графіка", en = "3D graphics" }
+
+[[app]]
+id = "Figma.Figma"
+name = "Figma"
+category = "creative"
+note = { uk = "Дизайн інтерфейсів", en = "Interface design" }
+
+[[app]]
+id = "ShareX.ShareX"
+name = "ShareX"
+category = "creative"
+note = { uk = "Знімки та запис екрана", en = "Screenshots and screen capture" }
+
+[[app]]
+id = "Greenshot.Greenshot"
+name = "Greenshot"
+category = "creative"
+note = { uk = "Знімки екрана з підписами", en = "Screenshots with annotations" }
+
+[[app]]
+id = "7zip.7zip"
+name = "7-Zip"
+category = "tools"
+note = { uk = "Архіватор", en = "File archiver" }
+
+[[app]]
+id = "M2Team.NanaZip"
+name = "NanaZip"
+category = "tools"
+note = { uk = "7-Zip у стилі Windows 11", en = "7-Zip with a Windows 11 look" }
+
+[[app]]
+id = "RARLab.WinRAR"
+name = "WinRAR"
+category = "tools"
+note = { uk = "Архіватор RAR", en = "RAR archiver" }
+
+[[app]]
+id = "voidtools.Everything"
+name = "Everything"
+category = "tools"
+note = { uk = "Миттєвий пошук файлів", en = "Instant file search" }
+
+[[app]]
+id = "Microsoft.PowerToys"
+name = "PowerToys"
+category = "tools"
+note = { uk = "Набір утиліт від Microsoft", en = "Utilities from Microsoft" }
+
+[[app]]
+id = "Notepad++.Notepad++"
+name = "Notepad++"
+category = "tools"
+note = { uk = "Текстовий редактор", en = "Text editor" }
+
+[[app]]
+id = "qBittorrent.qBittorrent"
+name = "qBittorrent"
+category = "tools"
+note = { uk = "Торент-клієнт без реклами", en = "Ad-free torrent client" }
+
+[[app]]
+id = "AntibodySoftware.WizTree"
+name = "WizTree"
+category = "tools"
+note = { uk = "Показує, що займає диск", en = "Shows what fills the disk" }
+
+[[app]]
+id = "WinDirStat.WinDirStat"
+name = "WinDirStat"
+category = "tools"
+note = { uk = "Карта зайнятого місця на диску", en = "Disk usage map" }
+
+[[app]]
+id = "RevoUninstaller.RevoUninstaller"
+name = "Revo Uninstaller"
+category = "tools"
+note = { uk = "Видалення програм разом із залишками", en = "Removes programs with their leftovers" }
+
+[[app]]
+id = "Rufus.Rufus"
+name = "Rufus"
+category = "tools"
+note = { uk = "Завантажувальні флешки", en = "Bootable USB drives" }
+
+[[app]]
+id = "Ventoy.Ventoy"
+name = "Ventoy"
+category = "tools"
+note = { uk = "Одна флешка для багатьох образів", en = "One USB drive for many images" }
+
+[[app]]
+id = "AnyDesk.AnyDesk"
+name = "AnyDesk"
+category = "tools"
+note = { uk = "Віддалений робочий стіл", en = "Remote desktop" }
+
+[[app]]
+id = "TeamViewer.TeamViewer"
+name = "TeamViewer"
+category = "tools"
+note = { uk = "Віддалена допомога", en = "Remote support" }
+
+[[app]]
+id = "Flow-Launcher.Flow-Launcher"
+name = "Flow Launcher"
+category = "tools"
+note = { uk = "Швидкий запуск програм і пошук", en = "Quick launcher and search" }
+
+[[app]]
+id = "File-New-Project.EarTrumpet"
+name = "EarTrumpet"
+category = "tools"
+note = { uk = "Гучність окремо для кожної програми", en = "Per-app volume control" }
+
+[[app]]
+id = "CPUID.CPU-Z"
+name = "CPU-Z"
+category = "hardware"
+note = { uk = "Відомості про процесор і пам'ять", en = "Processor and memory details" }
+
+[[app]]
+id = "CPUID.HWMonitor"
+name = "HWMonitor"
+category = "hardware"
+note = { uk = "Температури та напруги", en = "Temperatures and voltages" }
+
+[[app]]
+id = "REALiX.HWiNFO"
+name = "HWiNFO"
+category = "hardware"
+note = { uk = "Докладні відомості про залізо", en = "Detailed hardware information" }
+
+[[app]]
+id = "TechPowerUp.GPU-Z"
+name = "GPU-Z"
+category = "hardware"
+note = { uk = "Відомості про відеокарту", en = "Graphics card details" }
+
+[[app]]
+id = "CrystalDewWorld.CrystalDiskInfo"
+name = "CrystalDiskInfo"
+category = "hardware"
+note = { uk = "Стан дисків", en = "Drive health" }
+
+[[app]]
+id = "CrystalDewWorld.CrystalDiskMark"
+name = "CrystalDiskMark"
+category = "hardware"
+note = { uk = "Швидкість дисків", en = "Drive speed test" }
+
+[[app]]
+id = "TheDocumentFoundation.LibreOffice"
+name = "LibreOffice"
+category = "docs"
+note = { uk = "Офісний пакет", en = "Office suite" }
+
+[[app]]
+id = "ONLYOFFICE.DesktopEditors"
+name = "ONLYOFFICE"
+category = "docs"
+note = { uk = "Офісний пакет, сумісний із форматами Microsoft", en = "Office suite compatible with Microsoft formats" }
+
+[[app]]
+id = "SumatraPDF.SumatraPDF"
+name = "SumatraPDF"
+category = "docs"
+note = { uk = "Легкий переглядач PDF", en = "Lightweight PDF reader" }
+
+[[app]]
+id = "Adobe.Acrobat.Reader.64-bit"
+name = "Acrobat Reader"
+category = "docs"
+note = { uk = "Переглядач PDF від Adobe", en = "Adobe's PDF reader" }
+
+[[app]]
+id = "Obsidian.Obsidian"
+name = "Obsidian"
+category = "docs"
+note = { uk = "Нотатки у власних файлах", en = "Notes in your own files" }
+
+[[app]]
+id = "Notion.Notion"
+name = "Notion"
+category = "docs"
+note = { uk = "Нотатки та бази знань", en = "Notes and knowledge bases" }
+
+[[app]]
+id = "Microsoft.VisualStudioCode"
+name = "VS Code"
+category = "dev"
+note = { uk = "Редактор коду", en = "Code editor" }
+
+[[app]]
+id = "Git.Git"
+name = "Git"
+category = "dev"
+note = { uk = "Контроль версій", en = "Version control" }
+
+[[app]]
+id = "GitHub.GitHubDesktop"
+name = "GitHub Desktop"
+category = "dev"
+note = { uk = "Git із графічним інтерфейсом", en = "Git with a graphical interface" }
+
+[[app]]
+id = "Microsoft.WindowsTerminal"
+name = "Windows Terminal"
+category = "dev"
+note = { uk = "Сучасний термінал", en = "Modern terminal" }
+
+[[app]]
+id = "Microsoft.PowerShell"
+name = "PowerShell 7"
+category = "dev"
+note = { uk = "Актуальна версія PowerShell", en = "Current PowerShell" }
+
+[[app]]
+id = "OpenJS.NodeJS.LTS"
+name = "Node.js LTS"
+category = "dev"
+note = { uk = "Середовище JavaScript", en = "JavaScript runtime" }
+
+[[app]]
+id = "Python.Python.3.14"
+name = "Python 3.14"
+category = "dev"
+note = { uk = "Мова програмування", en = "Programming language" }
+
+[[app]]
+id = "Rustlang.Rustup"
+name = "Rustup"
+category = "dev"
+note = { uk = "Інструменти мови Rust", en = "Rust toolchain" }
+
+[[app]]
+id = "GoLang.Go"
+name = "Go"
+category = "dev"
+note = { uk = "Мова програмування", en = "Programming language" }
+
+[[app]]
+id = "Docker.DockerDesktop"
+name = "Docker Desktop"
+category = "dev"
+note = { uk = "Контейнери", en = "Containers" }
+
+[[app]]
+id = "JetBrains.Toolbox"
+name = "JetBrains Toolbox"
+category = "dev"
+note = { uk = "Керування IDE від JetBrains", en = "Manages JetBrains IDEs" }
+
+[[app]]
+id = "Postman.Postman"
+name = "Postman"
+category = "dev"
+note = { uk = "Тестування API", en = "API testing" }
+
+[[app]]
+id = "WinSCP.WinSCP"
+name = "WinSCP"
+category = "dev"
+note = { uk = "Файли через SFTP і FTP", en = "Files over SFTP and FTP" }
+
+[[app]]
+id = "PuTTY.PuTTY"
+name = "PuTTY"
+category = "dev"
+note = { uk = "Клієнт SSH", en = "SSH client" }
+
+[[app]]
+id = "Microsoft.VCRedist.2015+.x64"
+name = "Visual C++ Redistributable"
+category = "runtimes"
+note = { uk = "Потрібен більшості ігор і програм", en = "Needed by most games and programs" }
+
+[[app]]
+id = "Microsoft.DotNet.DesktopRuntime.8"
+name = ".NET Desktop Runtime 8"
+category = "runtimes"
+note = { uk = "Для програм на .NET 8", en = "For .NET 8 programs" }
+
+[[app]]
+id = "Microsoft.DotNet.DesktopRuntime.10"
+name = ".NET Desktop Runtime 10"
+category = "runtimes"
+note = { uk = "Для програм на .NET 10", en = "For .NET 10 programs" }
+
+[[app]]
+id = "Microsoft.DirectX"
+name = "DirectX Runtime"
+category = "runtimes"
+note = { uk = "Старі бібліотеки DirectX для ігор", en = "Legacy DirectX libraries for games" }
+
+[[app]]
+id = "Google.GoogleDrive"
+name = "Google Drive"
+category = "cloud"
+note = { uk = "Хмарний диск Google", en = "Google's cloud drive" }
+
+[[app]]
+id = "Dropbox.Dropbox"
+name = "Dropbox"
+category = "cloud"
+note = { uk = "Хмарний диск", en = "Cloud drive" }
+
+[[app]]
+id = "Nextcloud.NextcloudDesktop"
+name = "Nextcloud"
+category = "cloud"
+note = { uk = "Клієнт власної хмари", en = "Client for your own cloud" }
+
+[[app]]
+id = "Bitwarden.Bitwarden"
+name = "Bitwarden"
+category = "security"
+note = { uk = "Менеджер паролів", en = "Password manager" }
+
+[[app]]
+id = "KeePassXCTeam.KeePassXC"
+name = "KeePassXC"
+category = "security"
+note = { uk = "Менеджер паролів без хмари", en = "Offline password manager" }
+
+[[app]]
+id = "Proton.ProtonVPN"
+name = "Proton VPN"
+category = "security"
+note = { uk = "VPN", en = "VPN" }
+
+[[app]]
+id = "Cloudflare.Warp"
+name = "Cloudflare WARP"
+category = "security"
+note = { uk = "Захищений DNS і VPN від Cloudflare", en = "Secure DNS and VPN from Cloudflare" }
+
+[[app]]
+id = "WireGuard.WireGuard"
+name = "WireGuard"
+category = "security"
+note = { uk = "Клієнт VPN", en = "VPN client" }
+
+[[app]]
+id = "Malwarebytes.Malwarebytes"
+name = "Malwarebytes"
+category = "security"
+note = { uk = "Пошук шкідливих програм", en = "Malware scanner" }

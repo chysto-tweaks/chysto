@@ -1,0 +1,142 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #0d0d0d;
+  --color-panel: #151515;
+  --color-raised: #1e1e1e;
+  --color-line: #ffffff14;
+  --color-fg: #f2f2f2;
+  --color-mute: #9a9a9a;
+  --color-lime: #c6f432;
+  --color-onlime: #141a00;
+  --color-warn: #ffc53d;
+  --color-danger: #ff5a4d;
+
+  --font-display: "Montserrat", "Segoe UI", sans-serif;
+  --font-sans: "Inter", "Segoe UI", sans-serif;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-ink);
+  color: var(--color-fg);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  overflow: hidden;
+}
+
+button {
+  cursor: pointer;
+}
+
+/* Heavy slanted caps: the voice of every heading and action. */
+.display {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-style: italic;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+}
+
+/* Parallelogram shell. Children of .skew get straightened by .unskew. */
+.skew {
+  transform: skewX(-12deg);
+}
+.unskew {
+  transform: skewX(12deg);
+}
+
+.scroll-area {
+  overflow-y: auto;
+}
+
+/* Scrollbars in the app's own shape: a thin square bar that turns lime under the pointer. */
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-button {
+  display: none;
+}
+::-webkit-scrollbar-thumb {
+  background-color: #303030;
+  background-clip: content-box;
+  border: 4px solid transparent;
+  min-height: 48px;
+}
+::-webkit-scrollbar-thumb:hover,
+::-webkit-scrollbar-thumb:active {
+  background-color: var(--color-lime);
+  border-width: 3px;
+}
+
+/* Keyboard focus: a hairline lime frame set off from the element. */
+:focus-visible {
+  outline: 1px solid var(--color-lime);
+  outline-offset: 3px;
+}
+
+/* A text field shows focus on its own box: the line under it turns lime. */
+input:focus-visible,
+textarea:focus-visible {
+  outline: none;
+}
+.field {
+  background: var(--color-panel);
+  color: var(--color-mute);
+  box-shadow: inset 0 -1px 0 var(--color-line);
+  transition: box-shadow 0.15s, color 0.15s, background-color 0.15s;
+  cursor: text;
+}
+.field-ink {
+  background: var(--color-ink);
+}
+.field:hover {
+  box-shadow: inset 0 -1px 0 #ffffff3d;
+}
+.field:focus-within {
+  color: var(--color-lime);
+  background: var(--color-raised);
+  box-shadow: inset 0 -2px 0 var(--color-lime);
+}
+.field input::selection {
+  background: var(--color-lime);
+  color: var(--color-onlime);
+}
+
+/* A set's banner fades in from the left, so its edge never shows on a wide card. */
+.preset-art {
+  mask-image: linear-gradient(to right, transparent 4%, #000 46%);
+}
+
+/* The setup screen: the brand panel ends in the same slant as the buttons. */
+.setup-art {
+  clip-path: polygon(0 0, 100% 0, calc(100% - 64px) 100%, 0 100%);
+}
+.setup-broom {
+  /* Fades in from the left and from the top, and its own black background
+     gives way to the panel's colour, so no edge of the picture shows. */
+  mask-image: linear-gradient(to right, transparent 30%, #000 62%), linear-gradient(to bottom, transparent 2%, #000 34%);
+  mask-composite: intersect;
+  filter: contrast(1.25);
+  mix-blend-mode: lighten;
+}
+
+/* Settings fill the width: one column in a small window, two or three in a wide one. */
+.columns-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(520px, 100%), 1fr));
+  column-gap: 40px;
+}

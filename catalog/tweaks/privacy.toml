@@ -1,0 +1,285 @@
+# Tracking, telemetry, search, AI data collection, input and data sharing.
+
+# ── Tracking ────────────────────────────────────────────────────────────────
+
+[[tweak]]
+id = "advertising-id"
+category = "privacy"
+group = "tracking"
+risk = "safe"
+reversibility = "reversible"
+title = { uk = "Вимкнути рекламний ідентифікатор", en = "Turn off the advertising ID" }
+description = { uk = "Застосунки більше не зможуть показувати персональну рекламу за твоїм ідентифікатором.", en = "Apps can no longer use your advertising ID to show personalised ads." }
+action = [{ type = "registry", hive = "HKCU", key = 'Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo', name = "Enabled", on = { dword = 0 }, off = { dword = 1 } }]
+
+[[tweak]]
+id = "tailored-experiences"
+category = "privacy"
+group = "tracking"
+risk = "safe"
+reversibility = "reversible"
+title = { uk = "Вимкнути персоналізовані пропозиції", en = "Turn off tailored experiences" }
+description = { uk = "Microsoft не використовуватиме діагностичні дані, щоб підбирати тобі поради та рекламу.", en = "Microsoft stops using diagnostic data to pick tips and ads for you." }
+action = [{ type = "registry", hive = "HKCU", key = 'Software\Microsoft\Windows\CurrentVersion\Privacy', name = "TailoredExperiencesWithDiagnosticDataEnabled", on = { dword = 0 }, off = { dword = 1 } }]
+
+[[tweak]]
+id = "activity-history"
+category = "privacy"
+group = "tracking"
+risk = "safe"
+reversibility = "reversible"
+title = { uk = "Вимкнути історію активності", en = "Turn off activity history" }
+description = { uk = "Windows не зберігатиме перелік відкритих застосунків і файлів та не надсилатиме його в Microsoft.", en = "Windows stops recording which apps and files you open and stops sending that list to Microsoft." }
+action = [
+    { type = "registry", hive = "HKLM", key = 'SOFTWARE\Policies\Microsoft\Windows\System', name = "PublishUserActivities", on = { dword = 0 } },
+    { type = "registry", hive = "HKLM", key = 'SOFTWARE\Policies\Microsoft\Windows\System', name = "UploadUserActivities", on = { dword = 0 } },
+]
+
+[[tweak]]
+id = "app-launch-tracking"
+category = "privacy"
+group = "tracking"
+risk = "safe"
+reversibility = "reversible"
+title = { uk = "Не відстежувати запуски програм", en = "Stop tracking app launches" }
+description = { uk = "Windows не рахуватиме, що ти запускаєш. Список «Найчастіше використовувані» в «Пуску» спорожніє.", en = "Windows stops counting what you launch. The \"Most used\" list in Start becomes empty." }
+action = [{ type = "registry", hive = "HKCU", key = 'Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', name = "Start_TrackProgs", on = { dword = 0 }, off = { dword = 1 } }]
+
+[[tweak]]
+id = "language-list"
+category = "privacy"
+group = "tracking"
+risk = "safe"
+reversibility = "reversible"
+title = { uk = "Не показувати сайтам список мов", en = "Hide the language list from websites" }
+description = { uk = "Сайти не отримуватимуть перелік мов, установлених у системі. За ним тебе легше впізнати.", en = "Websites no longer receive the list of languages installed on the system, which makes you easier to recognise." }
+action = [{ type = "registry", hive = "HKCU", key = 'Control Panel\International\User Profile', name = "HttpAcceptLanguageOptOut", on = { dword = 1 } }]
+
+[[tweak]]
+id = "feedback-prompts"
+category = "privacy"
+group = "tracking"
+risk = "safe"
+reversibility = "reversible"
+title = { uk = "Вимкнути запити на відгук", en = "Turn off feedback prompts" }
+description = { uk = "Windows перестане питати, чи подобається тобі система, і просити оцінити її.", en = "Windows stops asking whether you like the system and asking you to rate it." }
+action = [
+    { type = "registry", hive = "HKCU", key = 'Software\Microsoft\Siuf\Rules', name = "NumberOfSIUFInPeriod", on = { dword = 0 } },
+    { type = "registry", hive = "HKLM", key = 'SOFTWARE\Policies\Microsoft\Windows\DataCollection', name = "DoNotShowFeedbackNotifications", on = { dword = 1 } },
+]
+
+# ── Telemetry ───────────────────────────────────────────────────────────────
+
+[[tweak]]
+id = "telemetry-minimum"
+category = "privacy"
+group = "telemetry"
+risk = "safe"
+reversibility = "reversible"
+title = { uk = "Телеметрія на мінімум", en = "Telemetry to the minimum" }
+description = { uk = "Ставить найнижчий рівень діагностичних даних, який дозволяє твоя редакція Windows. На Home і Pro обов'язкові дані надсилатимуться й далі.", en = "Sets the lowest diagnostic data level your Windows edition allows. Home and Pro still send required data." }
+action = [{ type = "registry", hive = "HKLM", key = 'SOFTWARE\Policies\Microsoft\Windows\DataCollection', name = "AllowTelemetry", on = { dword = 0 } }]
+
+[[tweak]]
+id = "ceip"
+category = "privacy"
+group = "telemetry"
+risk = "safe"
+reversibility = "reversible"
+title = { uk = "Вийти з програми покращення якості", en = "Leave the improvement programme" }
+description = { uk = "Вимикає участь у програмі Microsoft зі збору даних про використання Windows.", en = "Opts out of Microsoft's programme that collects data about how Windows is used." }
+action = [{ type = "registry", hive = "HKLM", key = 'SOFTWARE\Policies\Microsoft\SQMClient\Windows', name = "CEIPEnable", on = { dword = 0 } }]
+
+[[tweak]]
+id = "telemetry-service"
+category = "privacy"
+group = "telemetry"
+risk = "advanced"
+reversibility = "reversible"
+reboot = true
+title = { uk = "Вимкнути службу телеметрії", en = "Disable the telemetry service" }
+description = { uk = "Вимикає службу DiagTrack, яка збирає й надсилає діагностичні дані. Деякі звіти у «Параметрах» можуть перестати працювати.", en = "Disables the DiagTrack service that collects and sends diagnostic data. Some reports in Settings may stop working." }
+action = [{ type = "service", name = "DiagTrack", on = "disabled", off = "automatic" }]
+
+[[tweak]]
+id = "wap-push-service"
+category = "privacy"
+group = "telemetry"
+risk = "advanced"
+reversibility = "reversible"
+reboot = true
+title = { uk = "Вимкнути службу передавання телеметрії", en = "Disable the telemetry routing service" }
+description = { uk = "Вимикає службу dmwappushservice, через яку Windows передає зібрані дані. На керування ПК через організацію це може вплинути.", en = "Disables dmwappushservice, which Windows uses to route collected data. It may affect PCs managed by an organisation." }
+action = [{ type = "service", name = "dmwappushservice", on = "disabled", off = "manual" }]
+
+[[tweak]]
+id = "error-reporting"
+category = "privacy"
+group = "telemetry"
+risk = "advanced"
+reversibility = "reversible"
+title = { uk = "Вимкнути звіти про помилки", en = "Turn off error reporting" }
+description = { uk = "Windows не надсилатиме в Microsoft звіти про збої програм. Автоматичних рішень після збою теж не буде.", en = "Windows stops sending crash reports to Microsoft. It also stops offering solutions after a crash." }
+action = [
+    { type = "registry", hive = "HKLM", key = 'SOFTWARE\Policies\Microsoft\Windows\Windows Error Reporting', name = "Disabled", on = { dword = 1 } },
+    { type = "task", path = '\Microsoft\Windows\Windows Error Reporting\QueueReporting' },
+]
+
+[[tweak]]
+id = "app-compat-telemetry"
+category = "privacy"
+group = "telemetry"
+risk = "advanced"
+reversibility = "reversible"
+title = { uk = "Вимкнути збір даних про програми", en = "Turn off app inventory collection" }
+description = { uk = "Windows перестане збирати перелік установлених програм і дані про їх сумісність.", en = "Windows stops collecting the list of installed programs and their compatibility data." }
+action = [
+    { type = "registry", hive = "HKLM", key = 'SOFTWARE\Policies\Microsoft\Windows\AppCompat', name = "AITEnable", on = { dword = 0 } },
+    { type = "registry", hive = "HKLM", key = 'SOFTWARE\Policies\Microsoft\Windows\AppCompat', name = "DisableInventory", on = { dword = 1 } },
+]
+
+[[tweak]]
+id = "telemetry-tasks"
+category = "privacy"
+group = "telemetry"
+risk = "advanced"
+reversibility = "reversible"
+title = { uk = "Вимкнути завдання збору телеметрії", en = "Turn off telemetry collection tasks" }
+description = { uk = "Вимикає заплановані завдання, які збирають дані про сумісність програм, використання ПК і диски та надсилають їх у Microsoft. Самі завдання лишаються. Оновлення до нової версії Windows може пропонуватися пізніше.", en = "Disables the scheduled tasks that gather data about app compatibility, PC usage and disks and send it to Microsoft. The tasks stay in place. An upgrade to a new Windows version may be offered later." }
+action = [
+    { type = "task", path = '\Microsoft\Windows\Application Experience\Microsoft Compatibility Appraiser' },
+    { type = "task", path = '\Microsoft\Windows\Application Experience\ProgramDataUpdater' },
+    { type = "task", path = '\Microsoft\Windows\Customer Experience Improvement Program\Consolidator' },
+    { type = "task", path = '\Microsoft\Windows\Customer Experience Improvement Program\UsbCeip' },
+    { type = "task", path = '\Microsoft\Windows\DiskDiagnostic\Microsoft-Windows-DiskDiagnosticDataCollector' },
+]
+
+[[tweak]]
+id = "feedback-tasks"
+category = "privacy"
+group = "telemetry"
+risk = "safe"
+reversibility = "reversible"
+title = { uk = "Вимкнути завдання опитувань", en = "Turn off feedback survey tasks" }
+description = { uk = "Вимикає заплановані завдання, які завантажують сценарії опитувань Microsoft про роботу Windows. Самі завдання лишаються.", en = "Disables the scheduled tasks that download Microsoft's survey scenarios about Windows. The tasks stay in place." }
+action = [
+    { type = "task", path = '\Microsoft\Windows\Feedback\Siuf\DmClient' },
+    { type = "task", path = '\Microsoft\Windows\Feedback\Siuf\DmClientOnScenarioDownload' },
+]
+
+# ── Search ──────────────────────────────────────────────────────────────────
+
+[[tweak]]
+id = "bing-search"
+category = "privacy"
+group = "search"
+risk = "safe"
+reversibility = "reversible"
+title = { uk = "Пошук у «Пуску» без Bing", en = "Start search without Bing" }
+description = { uk = "Пошук шукатиме лише на комп'ютері й не надсилатиме введене в інтернет.", en = "Search looks only on this computer and no longer sends what you type to the web." }
+action = [{ type = "registry", hive = "HKCU", key = 'Software\Policies\Microsoft\Windows\Explorer', name = "DisableSearchBoxSuggestions", on = { dword = 1 } }]
+
+[[tweak]]
+id = "search-highlights"
+category = "privacy"
+group = "search"
+risk = "safe"
+reversibility = "reversible"
+title = { uk = "Прибрати «цікаве» з пошуку", en = "Remove search highlights" }
+description = { uk = "У полі пошуку не буде картинок, новин і подій дня від Microsoft.", en = "The search box no longer shows pictures, news and daily events from Microsoft." }
+action = [{ type = "registry", hive = "HKCU", key = 'Software\Microsoft\Windows\CurrentVersion\SearchSettings', name = "IsDynamicSearchBoxEnabled", on = { dword = 0 }, off = { dword = 1 } }]
+
+[[tweak]]
+id = "search-history"
+category = "privacy"
+group = "search"
+risk = "safe"
+reversibility = "reversible"
+title = { uk = "Не зберігати історію пошуку", en = "Stop saving search history" }
+description = { uk = "Windows не запам'ятовуватиме, що ти шукав на цьому комп'ютері.", en = "Windows stops remembering what you searched for on this computer." }
+action = [{ type = "registry", hive = "HKCU", key = 'Software\Microsoft\Windows\CurrentVersion\SearchSettings', name = "IsDeviceSearchHistoryEnabled", on = { dword = 0 }, off = { dword = 1 } }]
+
+[[tweak]]
+id = "cloud-search"
+category = "privacy"
+group = "search"
+risk = "advanced"
+reversibility = "reversible"
+title = { uk = "Вимкнути пошук у хмарі", en = "Turn off cloud search" }
+description = { uk = "Пошук Windows не шукатиме в OneDrive, Outlook та робочому обліковому записі.", en = "Windows search stops looking in OneDrive, Outlook and your work account." }
+action = [
+    { type = "registry", hive = "HKCU", key = 'Software\Microsoft\Windows\CurrentVersion\SearchSettings', name = "IsMSACloudSearchEnabled", on = { dword = 0 }, off = { dword = 1 } },
+    { type = "registry", hive = "HKCU", key = 'Software\Microsoft\Windows\CurrentVersion\SearchSettings', name = "IsAADCloudSearchEnabled", on = { dword = 0 }, off = { dword = 1 } },
+]
+
+# ── AI ──────────────────────────────────────────────────────────────────────
+
+[[tweak]]
+id = "recall"
+category = "privacy"
+group = "ai"
+risk = "safe"
+reversibility = "reversible"
+min_build = 26100
+title = { uk = "Вимкнути Recall", en = "Turn off Recall" }
+description = { uk = "Забороняє Windows робити знімки екрана для функції Recall.", en = "Stops Windows from saving screen snapshots for the Recall feature." }
+action = [{ type = "registry", hive = "HKLM", key = 'SOFTWARE\Policies\Microsoft\Windows\WindowsAI', name = "DisableAIDataAnalysis", on = { dword = 1 } }]
+
+# ── Input ───────────────────────────────────────────────────────────────────
+
+[[tweak]]
+id = "inking-typing"
+category = "privacy"
+group = "input"
+risk = "safe"
+reversibility = "reversible"
+title = { uk = "Не збирати введений текст", en = "Stop collecting what you type" }
+description = { uk = "Windows не збиратиме набраний і написаний від руки текст та контакти для «персонального словника».", en = "Windows stops collecting typed and handwritten text and contacts for its personal dictionary." }
+action = [
+    { type = "registry", hive = "HKCU", key = 'Software\Microsoft\InputPersonalization', name = "RestrictImplicitTextCollection", on = { dword = 1 }, off = { dword = 0 } },
+    { type = "registry", hive = "HKCU", key = 'Software\Microsoft\InputPersonalization', name = "RestrictImplicitInkCollection", on = { dword = 1 }, off = { dword = 0 } },
+    { type = "registry", hive = "HKCU", key = 'Software\Microsoft\InputPersonalization\TrainedDataStore', name = "HarvestContacts", on = { dword = 0 }, off = { dword = 1 } },
+    { type = "registry", hive = "HKCU", key = 'Software\Microsoft\Input\TIPC', name = "Enabled", on = { dword = 0 }, off = { dword = 1 } },
+]
+
+[[tweak]]
+id = "online-speech"
+category = "privacy"
+group = "input"
+risk = "advanced"
+reversibility = "reversible"
+title = { uk = "Вимкнути онлайн-розпізнавання мовлення", en = "Turn off online speech recognition" }
+description = { uk = "Голос не надсилатиметься в Microsoft. Диктування через Win+H перестане працювати.", en = "Your voice is no longer sent to Microsoft. Dictation with Win+H stops working." }
+action = [{ type = "registry", hive = "HKCU", key = 'Software\Microsoft\Speech_OneCore\Settings\OnlineSpeechPrivacy', name = "HasAccepted", on = { dword = 0 }, off = { dword = 1 } }]
+
+# ── Data sharing ────────────────────────────────────────────────────────────
+
+[[tweak]]
+id = "delivery-optimization"
+category = "privacy"
+group = "sharing"
+risk = "safe"
+reversibility = "reversible"
+title = { uk = "Не роздавати оновлення іншим ПК", en = "Stop sharing updates with other PCs" }
+description = { uk = "Windows завантажуватиме оновлення лише з серверів Microsoft і не роздаватиме їх з твого каналу іншим комп'ютерам.", en = "Windows downloads updates only from Microsoft and stops uploading them to other computers over your connection." }
+action = [{ type = "registry", hive = "HKLM", key = 'SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization', name = "DODownloadMode", on = { dword = 0 } }]
+
+[[tweak]]
+id = "clipboard-cloud"
+category = "privacy"
+group = "sharing"
+risk = "advanced"
+reversibility = "reversible"
+title = { uk = "Вимкнути синхронізацію буфера обміну", en = "Turn off clipboard sync" }
+description = { uk = "Скопійоване не надсилатиметься в хмару й на інші твої пристрої. Локальна історія буфера Win+V працює далі.", en = "What you copy is no longer sent to the cloud and your other devices. Local clipboard history with Win+V keeps working." }
+action = [{ type = "registry", hive = "HKLM", key = 'SOFTWARE\Policies\Microsoft\Windows\System', name = "AllowCrossDeviceClipboard", on = { dword = 0 } }]
+
+[[tweak]]
+id = "location-off"
+category = "privacy"
+group = "sharing"
+risk = "advanced"
+reversibility = "reversible"
+title = { uk = "Вимкнути визначення розташування", en = "Turn off location" }
+description = { uk = "Застосунки не дізнаватимуться, де ти. Погода, карти, автоматичний часовий пояс і «Знайти мій пристрій» перестануть працювати.", en = "Apps can no longer tell where you are. Weather, maps, automatic time zone and Find my device stop working." }
+action = [{ type = "registry", hive = "HKLM", key = 'SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location', name = "Value", on = { string = "Deny" }, off = { string = "Allow" } }]

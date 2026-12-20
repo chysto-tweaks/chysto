@@ -1,0 +1,6 @@
+# One line ending everywhere: the engine's tests compare generated files byte for byte.
+* text=auto eol=lf
+*.png binary
+*.webp binary
+*.ico binary
+*.icns binary

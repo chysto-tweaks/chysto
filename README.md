@@ -41,7 +41,11 @@ Every setting says in plain words what it changes and how it can be undone: an e
 
 ## Download
 
-`CHYSTO.exe` builds are on the [Releases](../../releases) page. The one file is its own installer: on the first run it offers to install for your account (no administrator rights, removal through the Windows apps list) or to run without installing. Windows 11 only; WebView2, which the window is drawn with, is already part of it.
+**[Download the latest CHYSTO](https://github.com/chysto-tweaks/chysto/releases/latest/download/CHYSTO-portable.exe)** · [all releases](https://github.com/chysto-tweaks/chysto/releases)
+
+Each release has the same exe under two names: `CHYSTO-portable.exe`, which the link above always points to, and `CHYSTO-vX.Y.Z-portable.exe` with the version in the name. Next to each lies its SHA-256 checksum.
+
+The one file is its own installer: on the first run it offers to install for your account (no administrator rights, removal through the Windows apps list) or to run without installing. To change Windows the app then asks for administrator rights; say no and it opens in trial mode, which shows everything and writes nothing. Windows 11 only; WebView2, which the window is drawn with, is already part of it.
 
 ## Build from source
 

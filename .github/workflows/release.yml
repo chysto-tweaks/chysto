@@ -35,12 +35,18 @@ jobs:
           npm ci
           npm run tauri build -- --no-bundle
 
-      - name: Name the file and hash it
+      # The versioned file is for people; CHYSTO-portable.exe keeps one name in
+      # every release, so the landing page can link to
+      # releases/latest/download/CHYSTO-portable.exe and never change.
+      - name: Name the files and hash them
         shell: pwsh
         run: |
           $name = "CHYSTO-$env:GITHUB_REF_NAME-portable.exe"
           Copy-Item src-tauri/target/release/chysto.exe $name
-          "$((Get-FileHash $name -Algorithm SHA256).Hash.ToLower())  $name" | Set-Content "$name.sha256"
+          Copy-Item src-tauri/target/release/chysto.exe CHYSTO-portable.exe
+          foreach ($file in $name, 'CHYSTO-portable.exe') {
+            "$((Get-FileHash $file -Algorithm SHA256).Hash.ToLower())  $file" | Set-Content "$file.sha256"
+          }
 
       - name: Draft release
         shell: pwsh
@@ -48,4 +54,4 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           $name = "CHYSTO-$env:GITHUB_REF_NAME-portable.exe"
-          gh release create $env:GITHUB_REF_NAME $name "$name.sha256" --draft --generate-notes --title "CHYSTO $env:GITHUB_REF_NAME"
+          gh release create $env:GITHUB_REF_NAME $name "$name.sha256" CHYSTO-portable.exe CHYSTO-portable.exe.sha256 --draft --generate-notes --title "CHYSTO $env:GITHUB_REF_NAME"

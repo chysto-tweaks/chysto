@@ -75,7 +75,7 @@ engine/           Rust: reads the system, plans, applies, journals, rolls back
 src-tauri/        the window: Tauri 2 commands on top of the engine
 src/              the interface: React, TypeScript, Tailwind
 src/locales/      interface texts, Ukrainian and English
-brand/            logo sources and prompts
+brand/            logo, icon and preset art
 ```
 
 The engine never talks to Windows directly. It goes through one trait, so the same code runs against a fake system in tests, against an in-memory overlay in trial mode, and against the real registry.

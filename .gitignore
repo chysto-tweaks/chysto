@@ -35,3 +35,6 @@ brand/compare.html
 
 # What scripts/vm-test.ps1 builds and collects
 vm-runs/
+
+# Image prompts stay on the author's machine.
+brand/prompts.md

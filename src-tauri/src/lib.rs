@@ -1,10 +1,13 @@
 //! The window's side of CHYSTO: the commands that hand the interface to the engine.
 //!
-//! Tweaks run in trial mode here. The engine reads the real state of Windows, but
-//! every tweak write stays in memory. Installing programs and saving profile
-//! files are real: they go through winget and the file dialogs. So is installing
-//! CHYSTO itself, which the `setup` module does for the current user.
+//! Run as administrator, the engine changes Windows for real and keeps its
+//! journal in `%ProgramData%\Chysto`. Without the rights, or with `--trial`,
+//! it is in trial mode: it reads the real state of Windows, but every tweak
+//! write stays in memory. Installing programs and saving profile files are
+//! real either way: they go through winget and the file dialogs. So is
+//! installing CHYSTO itself, which the `setup` module does for the current user.
 
+mod elevation;
 mod setup;
 
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -12,12 +15,12 @@ use std::sync::Mutex;
 
 use chysto_engine::app::{App, Applied, Preview, RolledBack, Snapshot};
 use chysto_engine::apps::{install_all, InstallReport, PackageManager, Progress, Upgrade};
-use chysto_engine::backend::Overlay;
+use chysto_engine::backend::{Mode, Overlay};
 use chysto_engine::catalog::Catalog;
 use chysto_engine::hardware::Hardware;
 use chysto_engine::journal::Journal;
 use chysto_engine::profile::{Loaded, MAX_BYTES};
-use chysto_engine::windows::WindowsBackend;
+use chysto_engine::windows::{journal_path, WindowsBackend};
 use chysto_engine::winget::Winget;
 use chysto_engine::{Error, ProfileProblem};
 use serde::Serialize;
@@ -26,7 +29,11 @@ use tauri::{AppHandle, LogicalSize, Manager, State, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 
-type Engine = Mutex<App<Overlay<WindowsBackend>>>;
+type Engine = Mutex<App<Mode<WindowsBackend>>>;
+
+/// Why a run with administrator rights is in trial mode all the same: the
+/// journal on disk could not be read, and writing without it is not safe.
+struct JournalProblem(Option<String>);
 
 /// Set while programs are being installed, so two runs never overlap.
 struct Installing(AtomicBool);
@@ -70,30 +77,51 @@ impl From<setup::Problem> for Fault {
 
 fn locked<T>(
     engine: &State<Engine>,
-    run: impl FnOnce(&mut App<Overlay<WindowsBackend>>) -> Result<T, Error>,
+    run: impl FnOnce(&mut App<Mode<WindowsBackend>>) -> Result<T, Error>,
 ) -> Result<T, Fault> {
     let mut app = engine.lock().map_err(Fault::internal)?;
     Ok(run(&mut app)?)
 }
 
-#[tauri::command]
+// These four run off the main thread: a real apply can take minutes, and the
+// window has to stay alive meanwhile.
+#[tauri::command(async)]
 fn snapshot(engine: State<Engine>) -> Result<Snapshot, Fault> {
     locked(&engine, |app| Ok(app.snapshot()))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn preview(engine: State<Engine>, wanted: Vec<(String, bool)>) -> Result<Preview, Fault> {
     locked(&engine, |app| app.preview(&wanted))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn apply(engine: State<Engine>, wanted: Vec<(String, bool)>) -> Result<Applied, Fault> {
     locked(&engine, |app| app.apply(&wanted))
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn revert(engine: State<Engine>, session: u64) -> Result<RolledBack, Fault> {
     locked(&engine, |app| app.revert(session))
+}
+
+#[derive(serde::Serialize)]
+struct Gauge {
+    usage: Option<chysto_engine::model::Usage>,
+    /// A run in the journal has just got its measurement after a restart, so
+    /// the journal on screen is out of date.
+    settled: bool,
+}
+
+/// What the computer is using right now. The window asks every few seconds.
+#[tauri::command(async)]
+fn usage(engine: State<Engine>) -> Result<Gauge, Fault> {
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+    locked(&engine, |app| {
+        // A journal that cannot be saved must not stop the gauge.
+        let settled = app.settle_usage(now, chysto_engine::windows::uptime_secs()).unwrap_or(false);
+        Ok(Gauge { usage: app.usage(), settled })
+    })
 }
 
 /// Lowercase winget ids of the installed programs. Takes about a second.
@@ -260,10 +288,12 @@ struct SetupState {
     installed: bool,
     /// This copy runs from somewhere else than the install folder.
     portable: bool,
+    /// The journal on disk could not be read, so this run stays in trial mode.
+    journal_problem: Option<String>,
 }
 
 #[tauri::command]
-fn setup_state(app: AppHandle) -> Result<SetupState, Fault> {
+fn setup_state(app: AppHandle, journal: State<JournalProblem>) -> Result<SetupState, Fault> {
     let layout = layout(&app)?;
     let own = std::env::current_exe().map(|exe| setup::same_file(&exe, &layout.exe())).unwrap_or(false);
     Ok(SetupState {
@@ -271,6 +301,7 @@ fn setup_state(app: AppHandle) -> Result<SetupState, Fault> {
         dir: layout.dir.display().to_string(),
         installed: layout.exe().exists(),
         portable: !own && !cfg!(debug_assertions),
+        journal_problem: journal.0.clone(),
     })
 }
 
@@ -284,7 +315,27 @@ fn setup_show(window: WebviewWindow, stage: setup::Stage) -> Result<(), Fault> {
 #[tauri::command]
 fn setup_skip(app: AppHandle, window: WebviewWindow) -> Result<(), Fault> {
     setup::mark_portable(&layout(&app)?)?;
+    if start_with_rights() {
+        app.exit(0);
+        return Ok(());
+    }
     shape(&window, setup::Stage::App).map_err(Fault::internal)
+}
+
+/// Starts CHYSTO again as administrator when this run could not change
+/// Windows but is meant to. `true` when the new copy took over.
+fn start_with_rights() -> bool {
+    !elevation::wants_trial() && !elevation::is_elevated() && elevation::relaunch_elevated()
+}
+
+/// The button that leaves trial mode: starts CHYSTO again as administrator and closes this copy.
+#[tauri::command]
+fn elevate(app: AppHandle) -> Result<(), Fault> {
+    if !elevation::relaunch_elevated() {
+        return Err(Fault::new("elevation_declined", ""));
+    }
+    app.exit(0);
+    Ok(())
 }
 
 /// Installs for this user, starts the installed copy and closes this one.
@@ -311,11 +362,19 @@ fn setup_uninstall(app: AppHandle) -> Result<(), Fault> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // Real writes need administrator rights and a journal that can be read:
+    // without the record of what was changed there is no way back.
+    let journal = if elevation::wants_trial() || !elevation::is_elevated() { None } else { Some(Journal::open(&journal_path())) };
+    let (backend, journal, problem) = match journal {
+        Some(Ok(journal)) => (Mode::Real(WindowsBackend::writable()), journal, None),
+        Some(Err(error)) => (Mode::Trial(Overlay::new(WindowsBackend::default())), Journal::default(), Some(error.to_string())),
+        None => (Mode::Trial(Overlay::new(WindowsBackend::default())), Journal::default(), None),
+    };
     let app = App {
         catalog: Catalog::embedded().expect("the built-in catalog is valid"),
-        backend: Overlay::new(WindowsBackend::default()),
-        journal: Journal::default(),
-        trial: true,
+        trial: matches!(backend, Mode::Trial(_)),
+        backend,
+        journal,
         hardware: Some(Hardware::detect()),
     };
     tauri::Builder::default()
@@ -323,11 +382,16 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .manage(Mutex::new(app))
         .manage(Installing(AtomicBool::new(false)))
+        .manage(JournalProblem(problem))
         .setup(|app| {
             // The window starts hidden so that it first appears in the right size.
             if let Some(window) = app.get_webview_window("main") {
                 if let Ok(layout) = layout(app.handle()) {
                     let stage = opening_stage(&layout);
+                    // The app itself asks for administrator rights at once; setup and removal need none.
+                    if stage == setup::Stage::App && start_with_rights() {
+                        std::process::exit(0);
+                    }
                     if stage != setup::Stage::App {
                         let _ = shape(&window, stage);
                     }
@@ -341,6 +405,7 @@ pub fn run() {
             preview,
             apply,
             revert,
+            usage,
             installed_apps,
             install_apps,
             app_updates,
@@ -352,6 +417,7 @@ pub fn run() {
             setup_state,
             setup_show,
             setup_skip,
+            elevate,
             setup_install,
             setup_uninstall
         ])

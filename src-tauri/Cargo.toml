@@ -26,7 +26,7 @@ chysto-engine = { path = "../engine" }
 tauri-plugin-dialog = "2.9.0"
 
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.62", features = ["Win32_UI_Shell", "Win32_System_Com"] }
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging", "Win32_System_Com"] }
 winreg = "0.56"
 
 

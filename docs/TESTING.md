@@ -51,5 +51,38 @@ targets all came back is marked `verified = true` in the catalog.
 - With System Protection on, the restore point was created; with it off (the default
   of this image) the engine reports why and carries on.
 
-Not covered: Windows Home and Pro, the effect a tweak has on what you see, and
-applying a whole set in one journal session (the runner uses one session per tweak).
+## The app itself, same day
+
+The release exe was started on the VM's desktop as administrator and driven
+through UI Automation:
+
+- first run: the setup screen installed CHYSTO for the user (files, shortcuts,
+  the entry in the apps list) and started the installed copy;
+- the "For work" preset: 36 settings, 53 writes in one journal session, saved to
+  `%ProgramData%\Chysto\journal.json` (only administrators can change it);
+- the app was closed and started again, read the journal from disk, and
+  "Roll back" in the Journal put every one of the 149 targets back.
+
+A second run applied the "Gamer" preset through the window (52 settings, 76
+writes, app removals included). The journal got the usage before and after, and
+three minutes after the next restart the measurement "after Windows restarted".
+
+## What the presets change
+
+Measured on the same VM: restore, restart, wait 150 s, median of three probes,
+apply, restart, wait, probe again.
+
+| Preset | Processes | Memory in use | Disk |
+| --- | --- | --- | --- |
+| Minimal | 127 → 130 | −91 MB | −102 MB |
+| For work | 127 → 127 | −147 MB | −104 MB |
+| Gamer | 127 → 125 | −154 MB | −228 MB |
+| Low-end laptop | 127 → 123 | +651 MB | −219 MB |
+
+Processes and memory move by this much on their own between two restarts (the
+last row shows it), so these are not promises. That is why the app shows the
+user's own numbers instead: a live gauge, and in the journal the difference
+between the moment before a run and after it.
+
+Not covered: Windows Home and Pro, the effect a tweak has on what you see, the
+Windows prompt for administrator rights (the test started the app elevated).

@@ -12,6 +12,8 @@ export interface SetupState {
   installed: boolean;
   /** This copy runs from somewhere else than the install folder. */
   portable: boolean;
+  /** The journal on disk could not be read, so this run stays in trial mode. */
+  journal_problem?: string | null;
 }
 
 export interface SetupApi {
@@ -24,6 +26,8 @@ export interface SetupApi {
   install(desktop: boolean, startMenu: boolean): Promise<void>;
   /** Removes the installed copy and closes the window. */
   uninstall(): Promise<void>;
+  /** Starts CHYSTO again as administrator, which leaves trial mode. Rejects when Windows was told no. */
+  elevate(): Promise<void>;
   close(): void;
 }
 
@@ -36,6 +40,7 @@ export function setupApi(): SetupApi | null {
       skip: () => invoke("setup_skip"),
       install: (desktop, startMenu) => invoke("setup_install", { desktop, startMenu }),
       uninstall: () => invoke("setup_uninstall"),
+      elevate: () => invoke("elevate"),
       close: () => void getCurrentWindow().close(),
     };
   }
@@ -48,6 +53,7 @@ export function setupApi(): SetupApi | null {
       skip: async () => {},
       install: later,
       uninstall: later,
+      elevate: later,
       close: () => {},
     };
   }

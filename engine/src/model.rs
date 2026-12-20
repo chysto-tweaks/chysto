@@ -360,6 +360,22 @@ pub struct Preset {
     pub tweaks: Vec<String>,
 }
 
+/// What the computer was using at one moment.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Usage {
+    pub processes: u32,
+    /// Memory in use, in megabytes.
+    pub ram_mb: u64,
+    /// Space taken on the system drive, in megabytes.
+    pub disk_mb: u64,
+    /// Installed memory Windows can use, in megabytes.
+    #[serde(default)]
+    pub ram_total_mb: u64,
+    /// The size of the system drive, in megabytes.
+    #[serde(default)]
+    pub disk_total_mb: u64,
+}
+
 /// One planned or recorded write: what a target held and what it holds after.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Change {

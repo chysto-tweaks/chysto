@@ -5,12 +5,12 @@ use std::path::Path;
 
 use chysto_engine::app::App;
 use chysto_engine::apps::{install_all, parse_export, FakePackages, Progress};
-use chysto_engine::backend::{FakeBackend, Overlay, SystemBackend};
+use chysto_engine::backend::{FakeBackend, Mode, Overlay, SystemBackend};
 use chysto_engine::catalog::Catalog;
 use chysto_engine::engine::{apply, detect, plan, revert_all, revert_session};
 use chysto_engine::hardware::{is_discrete, is_virtual, recommend, short_cpu, short_gpu, Gpu, Hardware, Reason};
 use chysto_engine::journal::Journal;
-use chysto_engine::model::{Edition, Hive, Protection, RegValue, RestorePoint, StartType, Target, TweakState, Unavailable, Value};
+use chysto_engine::model::{Edition, Hive, Protection, RegValue, RestorePoint, StartType, Target, TweakState, Unavailable, Usage, Value};
 use chysto_engine::profile::Profile;
 use chysto_engine::Error;
 
@@ -1160,4 +1160,48 @@ fn the_table_of_updates_is_read_from_the_right_end_of_each_row() {
     assert_eq!(parse_upgrades(with_source, "winget"), vec![row("Git", "Git.Git", "2.55.0", "2.56.1")]);
     // Nothing to update: a sentence and no table.
     assert!(parse_upgrades("No installed package found matching input criteria.\n", "winget").is_empty());
+}
+
+#[test]
+fn only_the_real_mode_reaches_the_system() {
+    let catalog = small_catalog();
+    let mut real = Mode::Real(FakeBackend::with_defaults(&catalog));
+    real.write(&reg("First"), &dword(7)).unwrap();
+    let Mode::Real(system) = &real else { unreachable!() };
+    assert_eq!(system.read(&reg("First")).unwrap(), dword(7));
+    assert_eq!(real.restore_point(), RestorePoint::Created);
+
+    let mut trial = Mode::Trial(Overlay::new(FakeBackend::with_defaults(&catalog)));
+    let before = trial.read(&reg("First")).unwrap();
+    trial.write(&reg("First"), &dword(7)).unwrap();
+    assert_eq!(trial.read(&reg("First")).unwrap(), dword(7), "the trial run sees its own write");
+    let Mode::Trial(overlay) = &trial else { unreachable!() };
+    assert_eq!(overlay.base.read(&reg("First")).unwrap(), before, "but the system does not");
+    assert_eq!(trial.restore_point(), RestorePoint::Trial);
+}
+
+#[test]
+fn a_real_run_is_measured_before_after_and_once_more_after_a_restart() {
+    let catalog = small_catalog();
+    let id = catalog.tweaks[0].id.clone();
+    let at = |processes| Some(Usage { processes, ram_mb: 4000, disk_mb: 30000, ram_total_mb: 8000, disk_total_mb: 60000 });
+    let mut base = FakeBackend::with_defaults(&catalog);
+    base.usage = at(120);
+    let mut app = App { catalog, backend: base, journal: Journal::default(), trial: false, hardware: None };
+
+    app.apply(&[(id.clone(), true)]).unwrap();
+    let session = app.journal.sessions[0].clone();
+    assert_eq!((session.usage_before, session.usage_after, session.usage_settled), (at(120), at(120), None));
+
+    app.backend.usage = at(110);
+    let later = session.time + 1000;
+    assert!(!app.settle_usage(later, 2000).unwrap(), "Windows was not restarted since the run");
+    assert!(!app.settle_usage(later, 60).unwrap(), "Windows has only just started");
+    assert!(app.settle_usage(later, 500).unwrap());
+    assert_eq!(app.journal.sessions[0].usage_settled, at(110));
+    assert!(!app.settle_usage(later, 600).unwrap(), "measured once");
+
+    let mut trial = App { trial: true, journal: Journal::default(), ..app };
+    trial.apply(&[(id, false)]).unwrap();
+    assert_eq!(trial.journal.sessions[0].usage_before, None, "a trial run is not measured");
 }

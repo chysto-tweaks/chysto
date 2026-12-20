@@ -13,11 +13,11 @@ Version 0.1.0 is a preview, and it is honest about what it does:
 | Part | State |
 | --- | --- |
 | Reading the state of Windows | Works. Every setting shows what the system has right now. |
-| Settings (109 of them) | **Trial mode.** CHYSTO shows the exact registry values, services, scheduled tasks and apps it would change, keeps a journal and rolls back, but the writes stay in memory. Windows is not changed yet. |
+| Settings (109 of them) | Work when CHYSTO runs as administrator: it writes the registry values, services, scheduled tasks and apps, keeps a journal in `%ProgramData%\Chysto` and rolls back from it. Without the rights it stays in **trial mode**: the same flow, but the writes stay in memory. |
 | Installing apps (112 in the catalog) | Works, through `winget`. |
 | Profiles (`.chysto` files) | Work: save, open, move to another PC. |
 
-Real writes are turned on after every setting has been tested on a clean Windows 11 in a virtual machine. Until then each setting in the catalog is marked `verified = false`.
+101 of the settings are marked `verified = true`: each was applied, survived a restart and was rolled back on a clean Windows 11 26H2 in a virtual machine ([how](docs/TESTING.md)). The rest could not be tested on that image. Windows Home and Pro have not been tested yet.
 
 ## What it does
 

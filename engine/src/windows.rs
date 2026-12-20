@@ -1,10 +1,9 @@
 //! The real Windows: reading its state and, when asked to, changing it.
 //!
-//! `WindowsBackend::default()` only reads, and that is what the app uses: its
-//! writes stay in memory (see `backend::Overlay`). `WindowsBackend::writable()`
-//! changes the system for real. Until every catalog entry has been checked on a
-//! clean system, the only caller is the `vm_test` example, which refuses to run
-//! outside a virtual machine prepared for it.
+//! `WindowsBackend::default()` only reads: the app uses it in trial mode, under
+//! `backend::Overlay`, where writes stay in memory. `WindowsBackend::writable()`
+//! changes the system for real. The app uses it when it runs as administrator;
+//! the `vm_test` example uses it to check the catalog in a virtual machine.
 
 use std::collections::HashMap;
 use std::io::ErrorKind;
@@ -21,7 +20,7 @@ use winreg::RegKey;
 
 use crate::apps::PackageManager;
 use crate::backend::SystemBackend;
-use crate::model::{Edition, Hive, Protection, RegValue, RestorePoint, StartType, Target, Value};
+use crate::model::{Edition, Hive, Protection, RegValue, RestorePoint, StartType, Target, Usage, Value};
 use crate::winget::Winget;
 use crate::Error;
 
@@ -211,6 +210,14 @@ fn offered_plans() -> &'static str {
     })
 }
 
+/// Where the journal of real writes lives: `%ProgramData%\Chysto\journal.json`.
+/// Only administrators can change a file there, and it is the same for every
+/// account that elevates to run CHYSTO.
+pub fn journal_path() -> std::path::PathBuf {
+    let root = std::env::var_os("ProgramData").unwrap_or_else(|| r"C:\ProgramData".into());
+    std::path::Path::new(&root).join("Chysto").join("journal.json")
+}
+
 impl WindowsBackend {
     /// A backend that changes the system for real. See the module's note on who may call this.
     pub fn writable() -> Self {
@@ -294,6 +301,10 @@ fn read_registry(hive: Hive, key: &str, name: &str) -> Result<Option<RegValue>, 
 }
 
 impl SystemBackend for WindowsBackend {
+    fn usage(&self) -> Option<Usage> {
+        usage()
+    }
+
     fn read(&self, target: &Target) -> Result<Value, Error> {
         match target {
             Target::Registry { hive, key, name } => Ok(Value::Reg(read_registry(*hive, key, name)?)),
@@ -430,4 +441,42 @@ impl SystemBackend for WindowsBackend {
             _ => 0,
         }
     }
+}
+
+/// Processes, memory in use and space taken on the system drive, right now.
+pub fn usage() -> Option<Usage> {
+    use windows_sys::Win32::Storage::FileSystem::GetDiskFreeSpaceExW;
+    use windows_sys::Win32::System::ProcessStatus::{K32GetPerformanceInfo, PERFORMANCE_INFORMATION};
+    use windows_sys::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
+
+    const MB: u64 = 1024 * 1024;
+    let mut performance: PERFORMANCE_INFORMATION = unsafe { std::mem::zeroed() };
+    let size = std::mem::size_of::<PERFORMANCE_INFORMATION>() as u32;
+    performance.cb = size;
+    if unsafe { K32GetPerformanceInfo(&mut performance, size) } == 0 {
+        return None;
+    }
+    let mut memory: MEMORYSTATUSEX = unsafe { std::mem::zeroed() };
+    memory.dwLength = std::mem::size_of::<MEMORYSTATUSEX>() as u32;
+    if unsafe { GlobalMemoryStatusEx(&mut memory) } == 0 {
+        return None;
+    }
+    let drive = std::env::var("SystemDrive").unwrap_or_else(|_| "C:".to_string());
+    let root: Vec<u16> = format!("{drive}\\").encode_utf16().chain(std::iter::once(0)).collect();
+    let (mut total, mut free) = (0u64, 0u64);
+    if unsafe { GetDiskFreeSpaceExW(root.as_ptr(), std::ptr::null_mut(), &mut total, &mut free) } == 0 {
+        return None;
+    }
+    Some(Usage {
+        processes: performance.ProcessCount,
+        ram_mb: memory.ullTotalPhys.saturating_sub(memory.ullAvailPhys) / MB,
+        disk_mb: total.saturating_sub(free) / MB,
+        ram_total_mb: memory.ullTotalPhys / MB,
+        disk_total_mb: total / MB,
+    })
+}
+
+/// Seconds since Windows started.
+pub fn uptime_secs() -> u64 {
+    unsafe { windows_sys::Win32::System::SystemInformation::GetTickCount64() / 1000 }
 }

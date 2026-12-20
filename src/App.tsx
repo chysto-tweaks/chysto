@@ -12,6 +12,7 @@ import {
   Laptop,
   MagnifyingGlass,
   Play,
+  ShieldCheck,
   SlidersHorizontal,
   Star,
   UploadSimple,
@@ -28,6 +29,7 @@ import {
   type Reversibility,
   type Session,
   type Snapshot,
+  type Usage,
   type Step,
   type Target,
   type Tweak,
@@ -184,13 +186,26 @@ function finalStatus(
   return { status, messages };
 }
 
-/** `onInstall` is given when this copy runs without being installed. */
-export default function App({ onInstall }: { onInstall?: () => void }) {
+/**
+ * `onInstall` is given when this copy runs without being installed, `onElevate`
+ * when it can start again as administrator to leave trial mode.
+ */
+export default function App({
+  onInstall,
+  onElevate,
+  journalProblem,
+}: {
+  onInstall?: () => void;
+  onElevate?: () => Promise<void>;
+  journalProblem?: string | null;
+}) {
   const [lang, setLang] = useState<Lang>(initialLang);
   const i18n = useMemo(() => makeI18n(lang), [lang]);
   const { t, loc, why } = i18n;
   const [api, setApi] = useState<Api | null>(null);
   const [snap, setSnap] = useState<Snapshot | null>(null);
+  /** What the computer is using right now, asked every few seconds. */
+  const [usage, setUsage] = useState<Usage | null>(null);
   const [fatal, setFatal] = useState<unknown>(null);
   const [page, setPage] = useState<Page>("settings");
   const [tab, setTab] = useState<Category>("junk");
@@ -245,6 +260,27 @@ export default function App({ onInstall }: { onInstall?: () => void }) {
       })
       .catch((error) => setFatal(error));
   }, []);
+
+  // The live gauge. It also learns when a run got its measurement after a restart.
+  useEffect(() => {
+    if (!api) return;
+    let stopped = false;
+    const ask = () =>
+      api.usage().then(
+        async (gauge) => {
+          if (stopped) return;
+          setUsage(gauge.usage);
+          if (gauge.settled) setSnap(await api.snapshot());
+        },
+        () => {},
+      );
+    void ask();
+    const timer = setInterval(ask, 5000);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+    };
+  }, [api]);
 
   const tweaks = snap?.tweaks ?? [];
   const byId = useMemo(() => new Map(tweaks.map((x) => [x.id, x])), [tweaks]);
@@ -1039,6 +1075,21 @@ export default function App({ onInstall }: { onInstall?: () => void }) {
               </section>
 
               <aside className="scroll-area w-[364px] shrink-0 border-l border-line px-6 py-7">
+                {usage && (
+                  <div className="mb-3 bg-panel px-5 py-4">
+                    <div className="flex items-baseline justify-between">
+                      <h2 className="display flex items-center gap-2 text-[13px] text-mute">
+                        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-lime" />
+                        {t("live.title")}
+                      </h2>
+                      <span className="text-[12px] text-mute">
+                        {t("live.processes", { n: usage.processes })}
+                      </span>
+                    </div>
+                    <Bar label={t("live.ram")} used={usage.ram_mb} total={usage.ram_total_mb} unit={t("live.gb")} of={t("live.of")} />
+                    <Bar label={t("live.disk")} used={usage.disk_mb} total={usage.disk_total_mb} unit={t("live.gb")} of={t("live.of")} />
+                  </div>
+                )}
                 <div className="bg-panel p-5">
                   <h2 className="display text-[19px]">
                     {activePreset
@@ -1094,12 +1145,23 @@ export default function App({ onInstall }: { onInstall?: () => void }) {
                   </div>
                   {snap.trial && (
                     <p className="mt-4 text-[11px] leading-relaxed text-mute">
-                      {t("side.trial")}
+                      {journalProblem
+                        ? t("side.journalProblem", { error: journalProblem })
+                        : t("side.trial")}
                     </p>
+                  )}
+                  {snap.trial && onElevate && !journalProblem && (
+                    <button
+                      type="button"
+                      onClick={() => onElevate().catch((error) => say(why(error)))}
+                      className="mt-3 flex items-center gap-2 text-[12px] font-semibold text-accent hover:underline"
+                    >
+                      <ShieldCheck size={15} weight="bold" /> {t("side.enable")}
+                    </button>
                   )}
                 </div>
 
-                <div className="mt-5 flex items-center gap-5 px-2">
+                <div className="sticky bottom-[-28px] -mx-6 mt-2 flex items-center gap-5 bg-ink px-8 py-4">
                   <SkewButton
                     tone="ghost"
                     disabled={steps.length === 0}
@@ -1352,6 +1414,9 @@ export default function App({ onInstall }: { onInstall?: () => void }) {
                     (n, e) => n + e.changes.length,
                     0,
                   );
+                  // After a restart the numbers say more than right after the writes.
+                  const measured = s.usage_settled ?? s.usage_after;
+                  const before = s.usage_before;
                   return (
                     <div
                       key={s.id}
@@ -1378,6 +1443,18 @@ export default function App({ onInstall }: { onInstall?: () => void }) {
                         <div className="truncate text-[13px] text-mute">
                           {s.entries.map((e) => titleOf(e.tweak)).join(", ")}
                         </div>
+                        {before && measured && (
+                          <div className="mt-1 text-[12px] text-mute" title={t("journal.usageNote")}>
+                            <span className="text-fg">
+                              {t("journal.usage", {
+                                p: signed(measured.processes - before.processes),
+                                r: signed(measured.ram_mb - before.ram_mb),
+                                d: signed(measured.disk_mb - before.disk_mb),
+                              })}
+                            </span>{" "}
+                            · {t(s.usage_settled ? "journal.usageSettled" : "journal.usageAfter")}
+                          </div>
+                        )}
                       </div>
                       {s.reverted ? (
                         <span className="text-[13px] text-mute">
@@ -1485,10 +1562,16 @@ export default function App({ onInstall }: { onInstall?: () => void }) {
                 {t("review.irreversible", { n: summary?.irreversible ?? 0 })}
               </p>
             )}
-            {snap.trial && (
+            {snap.trial ? (
               <p className="border border-line p-3 text-[13px] text-mute">
                 {t("review.trial")}
               </p>
+            ) : (
+              api.mode === "engine" && (
+                <p className="border border-accent/40 p-3 text-[13px] text-fg">
+                  {t("review.real")}
+                </p>
+              )
             )}
             <p
               className={`text-[13px] ${snap.protection === "off" ? "text-warn" : "text-mute"}`}
@@ -1731,6 +1814,40 @@ function Chip({
     >
       {children}
     </span>
+  );
+}
+
+/** Megabytes as gigabytes with one decimal. */
+const gb = (mb: number) => (mb / 1024).toFixed(1);
+
+/** A difference with its sign: a true minus, a plus, or a bare zero. */
+const signed = (n: number) => (n < 0 ? `−${-n}` : n > 0 ? `+${n}` : "0");
+
+/** One resource as "used of total" over a thin bar. */
+function Bar({ label, used, total, unit, of }: { label: string; used: number; total: number; unit: string; of: string }) {
+  const share = total > 0 ? Math.min(1, used / total) : 0;
+  const hot = share > 0.9;
+  return (
+    <div className="mt-3">
+      <div className="flex items-baseline justify-between text-[13px]">
+        <span className="font-semibold">{label}</span>
+        <span className="text-mute">
+          <span className={`display text-[14px] ${hot ? "text-warn" : "text-lime"}`}>{gb(used)}</span>
+          {total > 0 && ` ${of} ${gb(total)}`} {unit}
+        </span>
+      </div>
+      <div className={`relative mt-2 h-1.5 rounded-full ${hot ? "bg-warn/20" : "bg-lime/15"}`}>
+        <div
+          className={`h-full rounded-full transition-[width] duration-700 ${hot ? "bg-warn" : "bg-lime"}`}
+          style={{ width: `${share * 100}%` }}
+        />
+        {/* The tick that marks where the value stands. */}
+        <div
+          className={`absolute top-1/2 h-3.5 w-[3px] -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-panel transition-[left] duration-700 ${hot ? "bg-warn" : "bg-lime"}`}
+          style={{ left: `${share * 100}%` }}
+        />
+      </div>
+    </div>
   );
 }
 

@@ -87,6 +87,18 @@ export interface Preset {
   tweaks: string[];
 }
 
+/** What the computer was using at one moment. */
+export interface Usage {
+  processes: number;
+  /** Memory in use, in megabytes. */
+  ram_mb: number;
+  /** Space taken on the system drive, in megabytes. */
+  disk_mb: number;
+  /** Zero when the total is not known. */
+  ram_total_mb: number;
+  disk_total_mb: number;
+}
+
 export type AppCategory =
   | "craft"
   | "browsers"
@@ -178,6 +190,11 @@ export interface Session {
   time: number;
   reverted: boolean;
   restore_point: RestorePoint | null;
+  /** Measured right before the first write and right after the last; absent for trial runs. */
+  usage_before?: Usage | null;
+  usage_after?: Usage | null;
+  /** Measured after the first restart that followed. */
+  usage_settled?: Usage | null;
   entries: Step[];
 }
 
@@ -237,6 +254,8 @@ export interface Api {
   preview(wanted: Wanted): Promise<Preview>;
   apply(wanted: Wanted): Promise<Applied>;
   revert(session: number): Promise<RolledBack>;
+  /** What the computer is using now; `settled` says the journal has a new measurement. */
+  usage(): Promise<{ usage: Usage | null; settled: boolean }>;
   /** Lowercase winget ids of the installed programs. Takes about a second. */
   installedApps(): Promise<string[]>;
   /** Really installs programs, also in trial mode. */
@@ -263,6 +282,7 @@ export async function connect(): Promise<Api> {
       preview: (wanted) => invoke("preview", { wanted }),
       apply: (wanted) => invoke("apply", { wanted }),
       revert: (session) => invoke("revert", { session }),
+    usage: () => invoke("usage"),
       installedApps: () => invoke("installed_apps"),
       installApps: (ids, onProgress) => {
         const channel = new Channel<Progress>();

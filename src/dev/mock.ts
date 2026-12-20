@@ -80,7 +80,10 @@ export function mockApi(): Api {
       if (steps.length > 0) {
         session = ++lastId;
         for (const step of steps) setState(step.tweak, step.on);
-        const entry: Session = { id: session, time: Math.floor(Date.now() / 1000), reverted: false, restore_point: "trial", entries: steps };
+        // The demo invents a measurement so the journal shows what a real run looks like.
+        const before = { processes: 187, ram_mb: 9480, disk_mb: 184300, ram_total_mb: 16384, disk_total_mb: 487000 };
+        const after = { processes: 187 - Math.min(9, steps.length), ram_mb: 9480 - 14 * steps.length, disk_mb: 184300 - 9 * steps.length, ram_total_mb: 16384, disk_total_mb: 487000 };
+        const entry: Session = { id: session, time: Math.floor(Date.now() / 1000), reverted: false, restore_point: "trial", usage_before: before, usage_after: after, entries: steps };
         snap.journal.unshift(entry);
       }
       return {
@@ -101,6 +104,7 @@ export function mockApi(): Api {
       }
       return { reverted: { restored, skipped: [], failed: [] }, snapshot: structuredClone(snap) };
     },
+    usage: async () => ({ usage: { processes: 184 + Math.round(Math.random() * 6), ram_mb: 9400 + Math.round(Math.random() * 160), disk_mb: 184300, ram_total_mb: 16384, disk_total_mb: 487000 }, settled: false }),
     installedApps: async () => {
       await wait(400);
       return [...present];

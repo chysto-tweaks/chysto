@@ -3,7 +3,7 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::catalog::Catalog;
-use crate::model::{Edition, Protection, RestorePoint, Target, Value, BALANCED_PLAN};
+use crate::model::{Edition, Protection, RestorePoint, Target, Usage, Value, BALANCED_PLAN};
 use crate::Error;
 
 pub trait SystemBackend {
@@ -26,6 +26,10 @@ pub trait SystemBackend {
     }
     /// Asks Windows for a restore point. Called once, before the first write of a run.
     fn restore_point(&mut self) -> RestorePoint;
+    /// What the computer is using right now, when it can be measured.
+    fn usage(&self) -> Option<Usage> {
+        None
+    }
 }
 
 /// The value a target has when nothing was ever written to it.
@@ -54,6 +58,8 @@ pub struct FakeBackend {
     pub protection: Protection,
     /// How many restore points were asked for.
     pub restore_points: u32,
+    /// What the fake computer says it is using.
+    pub usage: Option<Usage>,
 }
 
 impl FakeBackend {
@@ -114,6 +120,10 @@ impl SystemBackend for FakeBackend {
             _ => RestorePoint::Created,
         }
     }
+
+    fn usage(&self) -> Option<Usage> {
+        self.usage
+    }
 }
 
 /// Trial mode: reads come from the real system, writes stay in memory.
@@ -166,5 +176,75 @@ impl<B: SystemBackend> SystemBackend for Overlay<B> {
 
     fn restore_point(&mut self) -> RestorePoint {
         RestorePoint::Trial
+    }
+
+    fn usage(&self) -> Option<Usage> {
+        self.base.usage()
+    }
+}
+
+/// What the window runs on: the real system, or the same system under an
+/// [`Overlay`] when the program has no right to change it.
+#[derive(Debug, Clone)]
+pub enum Mode<B> {
+    Real(B),
+    Trial(Overlay<B>),
+}
+
+impl<B: SystemBackend> SystemBackend for Mode<B> {
+    fn read(&self, target: &Target) -> Result<Value, Error> {
+        match self {
+            Mode::Real(backend) => backend.read(target),
+            Mode::Trial(backend) => backend.read(target),
+        }
+    }
+
+    fn write(&mut self, target: &Target, value: &Value) -> Result<(), Error> {
+        match self {
+            Mode::Real(backend) => backend.write(target, value),
+            Mode::Trial(backend) => backend.write(target, value),
+        }
+    }
+
+    fn windows_build(&self) -> u32 {
+        match self {
+            Mode::Real(backend) => backend.windows_build(),
+            Mode::Trial(backend) => backend.windows_build(),
+        }
+    }
+
+    fn offers(&self, target: &Target, value: &Value) -> bool {
+        match self {
+            Mode::Real(backend) => backend.offers(target, value),
+            Mode::Trial(backend) => backend.offers(target, value),
+        }
+    }
+
+    fn edition(&self) -> Edition {
+        match self {
+            Mode::Real(backend) => backend.edition(),
+            Mode::Trial(backend) => backend.edition(),
+        }
+    }
+
+    fn protection(&self) -> Protection {
+        match self {
+            Mode::Real(backend) => backend.protection(),
+            Mode::Trial(backend) => backend.protection(),
+        }
+    }
+
+    fn restore_point(&mut self) -> RestorePoint {
+        match self {
+            Mode::Real(backend) => backend.restore_point(),
+            Mode::Trial(backend) => backend.restore_point(),
+        }
+    }
+
+    fn usage(&self) -> Option<Usage> {
+        match self {
+            Mode::Real(backend) => backend.usage(),
+            Mode::Trial(backend) => backend.usage(),
+        }
     }
 }

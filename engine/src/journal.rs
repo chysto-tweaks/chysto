@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-use crate::model::{Change, RestorePoint, Target, Value};
+use crate::model::{Change, RestorePoint, Target, Usage, Value};
 use crate::Error;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -27,6 +27,16 @@ pub struct Session {
     /// What became of the restore point asked for before the first write.
     #[serde(default)]
     pub restore_point: Option<RestorePoint>,
+    /// What the computer was using right before the first write.
+    #[serde(default)]
+    pub usage_before: Option<Usage>,
+    /// The same right after the last write.
+    #[serde(default)]
+    pub usage_after: Option<Usage>,
+    /// The same after the first restart that followed: services and startup
+    /// items only show their effect then.
+    #[serde(default)]
+    pub usage_settled: Option<Usage>,
     pub entries: Vec<Entry>,
 }
 

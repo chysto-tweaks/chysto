@@ -8,7 +8,7 @@ use crate::catalog::Catalog;
 use crate::engine::{self, Outcome, Plan, Reverted, Summary};
 use crate::journal::{Journal, Session};
 use crate::hardware::{recommend, Hardware, Recommendation};
-use crate::model::{AppEntry, Edition, Guide, Preset, Protection, Tweak, TweakState, Unavailable};
+use crate::model::{AppEntry, Edition, Guide, Preset, Protection, Tweak, TweakState, Unavailable, Usage};
 use crate::profile::{Loaded, Profile};
 use crate::Error;
 
@@ -74,6 +74,9 @@ pub struct RolledBack {
     pub snapshot: Snapshot,
 }
 
+/// How long Windows has to be up before a measurement after a restart counts.
+pub const SETTLE_SECS: u64 = 180;
+
 fn as_refs(wanted: &[(String, bool)]) -> Vec<(&str, bool)> {
     wanted.iter().map(|(id, on)| (id.as_str(), *on)).collect()
 }
@@ -126,8 +129,45 @@ impl<B: SystemBackend> App<B> {
     /// plan can never be stale.
     pub fn apply(&mut self, wanted: &[(String, bool)]) -> Result<Applied, Error> {
         let plan = engine::plan(&self.catalog, &self.backend, &self.journal, &as_refs(wanted))?;
+        // A trial run changes nothing, so there is nothing to measure.
+        let before = if self.trial { None } else { self.backend.usage() };
         let outcome = engine::apply(&plan, &mut self.backend, &mut self.journal)?;
+        if let (Some(before), Some(id)) = (before, outcome.session) {
+            let after = self.backend.usage();
+            if let Some(session) = self.journal.sessions.iter_mut().find(|session| session.id == id) {
+                session.usage_before = Some(before);
+                session.usage_after = after;
+            }
+            self.journal.persist()?;
+        }
         Ok(Applied { outcome, snapshot: self.snapshot() })
+    }
+
+    /// What the computer is using right now.
+    pub fn usage(&self) -> Option<Usage> {
+        self.backend.usage()
+    }
+
+    /// Measures again for the runs that Windows has been restarted after, once
+    /// it has been up for [`SETTLE_SECS`]: right after a start the numbers are
+    /// still moving. `now` and `uptime` are in seconds. Says whether the journal changed.
+    pub fn settle_usage(&mut self, now: u64, uptime: u64) -> Result<bool, Error> {
+        if uptime < SETTLE_SECS {
+            return Ok(false);
+        }
+        let started = now.saturating_sub(uptime);
+        let waiting = |session: &Session| {
+            !session.reverted && session.usage_before.is_some() && session.usage_settled.is_none() && session.time < started
+        };
+        if !self.journal.sessions.iter().any(waiting) {
+            return Ok(false);
+        }
+        let Some(usage) = self.backend.usage() else { return Ok(false) };
+        for session in self.journal.sessions.iter_mut().filter(|session| waiting(session)) {
+            session.usage_settled = Some(usage);
+        }
+        self.journal.persist()?;
+        Ok(true)
     }
 
     pub fn revert(&mut self, session: u64) -> Result<RolledBack, Error> {

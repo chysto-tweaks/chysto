@@ -76,6 +76,12 @@
   "guides.demo": "Demo: in the app this button opens a page of Windows.",
   "guides.openFailed": "Could not open the page: {error}",
 
+  "live.title": "This PC right now",
+  "live.processes": "{n} process|{n} processes",
+  "live.ram": "Memory",
+  "live.disk": "System drive",
+  "live.gb": "GB",
+  "live.of": "of",
   "side.title": "What will change",
   "side.on": "Turn on",
   "side.off": "Put back",
@@ -83,7 +89,9 @@
   "side.reboot": "Restart",
   "side.rebootYes": "needed",
   "side.rebootNo": "not needed",
-  "side.trial": "Trial mode: the state is read from the real Windows, but changes are not written to it.",
+  "side.trial": "Trial mode: the state is read from the real Windows, but changes are not written to it. Writing needs administrator rights.",
+  "side.enable": "Turn on writing to Windows",
+  "side.journalProblem": "Trial mode: the journal of changes could not be read ({error}), and without it CHYSTO writes nothing.",
   "side.show": "Show changes",
   "side.reset": "Reset",
 
@@ -154,7 +162,7 @@
 
   "mode.browser": "Browser demo",
   "mode.trial": "Trial mode",
-  "mode.windows": "Windows",
+  "mode.windows": "Writing is on",
   "status.noApps": "No apps picked",
   "status.installedCount": "Already installed: {here} of {total} in the catalog",
   "status.listFailed": "Could not read the list of installed apps",
@@ -177,6 +185,7 @@
   "review.skipped": "Not available here, skipped: {list}.",
   "review.irreversible": "No rollback from the journal: {n}. The only way back for them is a restore point.",
   "review.trial": "Trial mode: pressing the button will not change Windows; the writes stay in the app's memory.",
+  "review.real": "Pressing the button really changes Windows. Every write goes into the journal, where it can be rolled back.",
   "apply.stopped": "Stopped at “{title}”: {message}. Applied: {n}.",
   "apply.trialDone": "Applied: {n}. Trial mode: Windows was not changed.",
   "apply.doneReboot": "Done. Restart the computer to finish.",
@@ -230,6 +239,10 @@
   "review.protection.off": "System Protection is off on this PC: no restore point can be made until it is turned on.",
   "journal.restorePoint": "restore point made",
   "journal.noRestorePoint": "no restore point",
+  "journal.usage": "processes {p} · memory {r} MB · disk {d} MB",
+  "journal.usageAfter": "right after applying",
+  "journal.usageSettled": "after Windows restarted",
+  "journal.usageNote": "The difference from the moment before applying. Processes and memory also depend on what else was open.",
   "window.minimize": "Minimize",
   "window.maximize": "Maximize",
   "window.restore": "Restore size",
@@ -286,5 +299,6 @@
   "error.winget": "winget: {detail}",
   "error.backend": "{detail}",
   "error.busy": "an installation is already running",
+  "error.elevation_declined": "Windows did not give administrator rights, CHYSTO stays in trial mode",
   "error.link_refused": "this page is not in the guides"
 }

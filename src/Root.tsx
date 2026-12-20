@@ -38,5 +38,7 @@ export default function Root() {
     );
   }
   const install = api && state?.portable ? () => void api.show("setup").then(() => setStage("setup"), () => {}) : undefined;
-  return <App onInstall={install} />;
+  // The development preview has no Windows to ask for rights.
+  const elevate = api && "__TAURI_INTERNALS__" in window ? api.elevate : undefined;
+  return <App onInstall={install} onElevate={elevate} journalProblem={state?.journal_problem ?? null} />;
 }

@@ -178,7 +178,7 @@ pub fn apply(plan: &Plan, backend: &mut impl SystemBackend, journal: &mut Journa
     let index = journal.sessions.len();
     let restore_point = backend.restore_point();
     outcome.restore_point = Some(restore_point.clone());
-    journal.sessions.push(Session { id, time, reverted: false, restore_point: Some(restore_point), entries: Vec::new() });
+    journal.sessions.push(Session { id, time, reverted: false, restore_point: Some(restore_point), usage_before: None, usage_after: None, usage_settled: None, entries: Vec::new() });
 
     for step in &plan.steps {
         journal.sessions[index].entries.push(Entry {

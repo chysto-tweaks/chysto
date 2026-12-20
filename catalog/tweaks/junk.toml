@@ -11,7 +11,7 @@ risk = "safe"
 reversibility = "reinstallable"
 title = { uk = "Видалити Copilot", en = "Remove Copilot" }
 description = { uk = "Прибирає застосунок Copilot. Повернути можна з Microsoft Store.", en = "Removes the Copilot app. It can be installed again from the Microsoft Store." }
-action = [{ type = "appx", package = "Microsoft.Copilot", image = true }]
+action = [{ type = "appx", package = "Microsoft.Copilot", image = true, store = "9NHT9RB2F4HD" }]
 
 [[tweak]]
 id = "remove-office-hub"
@@ -21,7 +21,7 @@ risk = "safe"
 reversibility = "reinstallable"
 title = { uk = "Видалити Microsoft 365 Copilot", en = "Remove Microsoft 365 Copilot" }
 description = { uk = "Прибирає застосунок-вітрину Microsoft 365. Сам Office, якщо він встановлений, лишається.", en = "Removes the Microsoft 365 hub app. Office itself, if installed, stays." }
-action = [{ type = "appx", package = "Microsoft.MicrosoftOfficeHub", image = true }]
+action = [{ type = "appx", package = "Microsoft.MicrosoftOfficeHub", image = true, store = "9WZDNCRD29V9" }]
 
 [[tweak]]
 id = "remove-clipchamp"
@@ -29,9 +29,10 @@ category = "junk"
 group = "apps"
 risk = "safe"
 reversibility = "reinstallable"
+verified = true
 title = { uk = "Видалити Clipchamp", en = "Remove Clipchamp" }
 description = { uk = "Прибирає відеоредактор Clipchamp. Повернути можна з Microsoft Store.", en = "Removes the Clipchamp video editor. It can be installed again from the Microsoft Store." }
-action = [{ type = "appx", package = "Clipchamp.Clipchamp", image = true }]
+action = [{ type = "appx", package = "Clipchamp.Clipchamp", image = true, store = "9P1J8S7CCWWT" }]
 
 [[tweak]]
 id = "remove-news"
@@ -39,9 +40,10 @@ category = "junk"
 group = "apps"
 risk = "safe"
 reversibility = "reinstallable"
+verified = true
 title = { uk = "Видалити «Новини»", en = "Remove News" }
 description = { uk = "Прибирає застосунок Microsoft News. Повернути можна з Microsoft Store.", en = "Removes the Microsoft News app. It can be installed again from the Microsoft Store." }
-action = [{ type = "appx", package = "Microsoft.BingNews", image = true }]
+action = [{ type = "appx", package = "Microsoft.BingNews", image = true, store = "9WZDNCRFHVFW" }]
 
 [[tweak]]
 id = "remove-weather"
@@ -49,9 +51,10 @@ category = "junk"
 group = "apps"
 risk = "safe"
 reversibility = "reinstallable"
+verified = true
 title = { uk = "Видалити «Погоду»", en = "Remove Weather" }
 description = { uk = "Прибирає застосунок MSN Погода з рекламою. Повернути можна з Microsoft Store.", en = "Removes the MSN Weather app and its ads. It can be installed again from the Microsoft Store." }
-action = [{ type = "appx", package = "Microsoft.BingWeather", image = true }]
+action = [{ type = "appx", package = "Microsoft.BingWeather", image = true, store = "9WZDNCRFJ3Q2" }]
 
 [[tweak]]
 id = "remove-bing-search"
@@ -59,9 +62,10 @@ category = "junk"
 group = "apps"
 risk = "safe"
 reversibility = "reinstallable"
+verified = true
 title = { uk = "Видалити застосунок Bing", en = "Remove the Bing app" }
 description = { uk = "Прибирає окремий застосунок пошуку Bing. Повернути можна з Microsoft Store.", en = "Removes the separate Bing search app. It can be installed again from the Microsoft Store." }
-action = [{ type = "appx", package = "Microsoft.BingSearch", image = true }]
+action = [{ type = "appx", package = "Microsoft.BingSearch", image = true, store = "9NZBF4GT040C" }]
 
 [[tweak]]
 id = "remove-solitaire"
@@ -70,7 +74,7 @@ group = "apps"
 risk = "safe"
 reversibility = "reinstallable"
 title = { uk = "Видалити Solitaire", en = "Remove Solitaire" }
-description = { uk = "Прибирає Solitaire Collection з рекламою. Повернути можна з Microsoft Store.", en = "Removes Solitaire Collection and its ads. It can be installed again from the Microsoft Store." }
+description = { uk = "Прибирає Solitaire Collection з рекламою. Відкат його не поверне: встановити знову можна лише вручну з Microsoft Store.", en = "Removes Solitaire Collection and its ads. A rollback does not bring it back: it can only be installed again by hand from the Microsoft Store." }
 action = [{ type = "appx", package = "Microsoft.MicrosoftSolitaireCollection", image = true }]
 
 [[tweak]]
@@ -79,9 +83,10 @@ category = "junk"
 group = "apps"
 risk = "safe"
 reversibility = "reinstallable"
+verified = true
 title = { uk = "Видалити Microsoft To Do", en = "Remove Microsoft To Do" }
 description = { uk = "Прибирає застосунок зі списками справ. Самі списки зберігаються в обліковому записі Microsoft.", en = "Removes the to-do list app. The lists themselves stay in your Microsoft account." }
-action = [{ type = "appx", package = "Microsoft.Todos", image = true }]
+action = [{ type = "appx", package = "Microsoft.Todos", image = true, store = "9NBLGGH5R558" }]
 
 [[tweak]]
 id = "remove-power-automate"
@@ -89,9 +94,10 @@ category = "junk"
 group = "apps"
 risk = "safe"
 reversibility = "reinstallable"
+verified = true
 title = { uk = "Видалити Power Automate", en = "Remove Power Automate" }
 description = { uk = "Прибирає засіб автоматизації, яким більшість не користується. Повернути можна з Microsoft Store.", en = "Removes the automation tool most people never use. It can be installed again from the Microsoft Store." }
-action = [{ type = "appx", package = "Microsoft.PowerAutomateDesktop", image = true }]
+action = [{ type = "appx", package = "Microsoft.PowerAutomateDesktop", image = true, store = "9NFTCH6J7FHV" }]
 
 [[tweak]]
 id = "remove-dev-home"
@@ -99,9 +105,10 @@ category = "junk"
 group = "apps"
 risk = "safe"
 reversibility = "reinstallable"
+verified = true
 title = { uk = "Видалити Dev Home", en = "Remove Dev Home" }
 description = { uk = "Прибирає панель для розробників. Повернути можна з Microsoft Store.", en = "Removes the developer dashboard. It can be installed again from the Microsoft Store." }
-action = [{ type = "appx", package = "Microsoft.Windows.DevHome", image = true }]
+action = [{ type = "appx", package = "Microsoft.Windows.DevHome", image = true, store = "9N8MHTPHNGVV" }]
 
 [[tweak]]
 id = "remove-feedback-hub"
@@ -109,9 +116,10 @@ category = "junk"
 group = "apps"
 risk = "safe"
 reversibility = "reinstallable"
+verified = true
 title = { uk = "Видалити «Центр відгуків»", en = "Remove Feedback Hub" }
 description = { uk = "Прибирає застосунок для надсилання відгуків у Microsoft. Повернути можна з Microsoft Store.", en = "Removes the app for sending feedback to Microsoft. It can be installed again from the Microsoft Store." }
-action = [{ type = "appx", package = "Microsoft.WindowsFeedbackHub", image = true }]
+action = [{ type = "appx", package = "Microsoft.WindowsFeedbackHub", image = true, store = "9NBLGGH4R32N" }]
 
 [[tweak]]
 id = "remove-get-help"
@@ -119,10 +127,11 @@ category = "junk"
 group = "apps"
 risk = "safe"
 reversibility = "reinstallable"
+verified = true
 title = { uk = "Видалити «Довідку» та «Поради»", en = "Remove Get Help and Tips" }
 description = { uk = "Прибирає застосунки «Отримати довідку» і «Поради». Повернути можна з Microsoft Store.", en = "Removes the Get Help and Tips apps. They can be installed again from the Microsoft Store." }
 action = [
-    { type = "appx", package = "Microsoft.GetHelp", image = true },
+    { type = "appx", package = "Microsoft.GetHelp", image = true, store = "9PKDZBMV1H3T" },
     { type = "appx", package = "Microsoft.Getstarted", image = true },
 ]
 
@@ -133,7 +142,7 @@ group = "apps"
 risk = "safe"
 reversibility = "reinstallable"
 title = { uk = "Видалити «Карти»", en = "Remove Maps" }
-description = { uk = "Прибирає застосунок «Карти Windows», який Microsoft більше не підтримує.", en = "Removes the Windows Maps app, which Microsoft no longer supports." }
+description = { uk = "Прибирає застосунок «Карти Windows», який Microsoft більше не підтримує і прибрала з Microsoft Store, тож повернути його не вийде.", en = "Removes the Windows Maps app, which Microsoft no longer supports and has taken out of the Microsoft Store, so it cannot be brought back." }
 action = [{ type = "appx", package = "Microsoft.WindowsMaps", image = true }]
 
 [[tweak]]
@@ -144,7 +153,7 @@ risk = "safe"
 reversibility = "reinstallable"
 title = { uk = "Видалити «Кіно й ТБ»", en = "Remove Movies & TV" }
 description = { uk = "Прибирає старий відеоплеєр із магазином фільмів. Новий «Медіапрогравач» лишається.", en = "Removes the old video player with its film store. The new Media Player stays." }
-action = [{ type = "appx", package = "Microsoft.ZuneVideo", image = true }]
+action = [{ type = "appx", package = "Microsoft.ZuneVideo", image = true, store = "9WZDNCRFJ3P2" }]
 
 [[tweak]]
 id = "remove-sticky-notes"
@@ -152,9 +161,10 @@ category = "junk"
 group = "apps"
 risk = "advanced"
 reversibility = "reinstallable"
+verified = true
 title = { uk = "Видалити «Нотатки»", en = "Remove Sticky Notes" }
 description = { uk = "Прибирає наліпки-нотатки. Нотатки, не синхронізовані з обліковим записом Microsoft, зникнуть.", en = "Removes Sticky Notes. Notes that are not synced to a Microsoft account are lost." }
-action = [{ type = "appx", package = "Microsoft.MicrosoftStickyNotes", image = true }]
+action = [{ type = "appx", package = "Microsoft.MicrosoftStickyNotes", image = true, store = "9NBLGGH4QGHW" }]
 
 [[tweak]]
 id = "remove-family"
@@ -164,7 +174,7 @@ risk = "safe"
 reversibility = "reinstallable"
 title = { uk = "Видалити Family Safety", en = "Remove Family Safety" }
 description = { uk = "Прибирає застосунок батьківського контролю. Не вмикай, якщо обмежуєш дитячий обліковий запис.", en = "Removes the parental controls app. Leave it if you manage a child's account." }
-action = [{ type = "appx", package = "MicrosoftCorporationII.MicrosoftFamily", image = true }]
+action = [{ type = "appx", package = "MicrosoftCorporationII.MicrosoftFamily", image = true, store = "9PDJDJS743XF" }]
 
 [[tweak]]
 id = "remove-quick-assist"
@@ -172,9 +182,10 @@ category = "junk"
 group = "apps"
 risk = "safe"
 reversibility = "reinstallable"
+verified = true
 title = { uk = "Видалити «Швидку допомогу»", en = "Remove Quick Assist" }
 description = { uk = "Прибирає засіб віддаленої допомоги, яким часто користуються шахраї. Повернути можна з Microsoft Store.", en = "Removes the remote help tool that scammers often abuse. It can be installed again from the Microsoft Store." }
-action = [{ type = "appx", package = "MicrosoftCorporationII.QuickAssist", image = true }]
+action = [{ type = "appx", package = "MicrosoftCorporationII.QuickAssist", image = true, store = "9P7BP5VNWKX5" }]
 
 [[tweak]]
 id = "remove-phone-link"
@@ -182,9 +193,10 @@ category = "junk"
 group = "apps"
 risk = "advanced"
 reversibility = "reinstallable"
+verified = true
 title = { uk = "Видалити «Зв'язок із телефоном»", en = "Remove Phone Link" }
 description = { uk = "Прибирає застосунок, що показує сповіщення і фото з телефона. З'єднання з телефоном доведеться налаштувати заново.", en = "Removes the app that shows phone notifications and photos. The phone has to be paired again after reinstalling." }
-action = [{ type = "appx", package = "Microsoft.YourPhone", image = true }]
+action = [{ type = "appx", package = "Microsoft.YourPhone", image = true, store = "9NMPJ99VJBWV" }]
 
 [[tweak]]
 id = "remove-outlook"
@@ -192,9 +204,10 @@ category = "junk"
 group = "apps"
 risk = "advanced"
 reversibility = "reinstallable"
+verified = true
 title = { uk = "Видалити новий Outlook", en = "Remove the new Outlook" }
 description = { uk = "Прибирає поштовий застосунок Outlook for Windows. Класичний Outlook з Office це не зачіпає.", en = "Removes the Outlook for Windows mail app. Classic Outlook from Office is not affected." }
-action = [{ type = "appx", package = "Microsoft.OutlookForWindows", image = true }]
+action = [{ type = "appx", package = "Microsoft.OutlookForWindows", image = true, store = "9NRX63209R7B" }]
 
 [[tweak]]
 id = "remove-teams"
@@ -203,7 +216,7 @@ group = "apps"
 risk = "advanced"
 reversibility = "reinstallable"
 title = { uk = "Видалити Teams", en = "Remove Teams" }
-description = { uk = "Прибирає Microsoft Teams, який стартує разом із системою. Не вмикай, якщо Teams потрібен для роботи чи навчання.", en = "Removes Microsoft Teams, which starts with the system. Leave it if you need Teams for work or school." }
+description = { uk = "Прибирає Microsoft Teams, який стартує разом із системою. Не вмикай, якщо Teams потрібен для роботи чи навчання: відкат його не поверне, встановлювати доведеться вручну.", en = "Removes Microsoft Teams, which starts with the system. Leave it if you need Teams for work or school: a rollback does not bring it back, you would have to install it by hand." }
 action = [
     { type = "appx", package = "MSTeams", image = true },
     { type = "appx", package = "MicrosoftTeams", image = true },
@@ -215,9 +228,10 @@ category = "junk"
 group = "apps"
 risk = "advanced"
 reversibility = "reinstallable"
+verified = true
 title = { uk = "Видалити Xbox Game Bar", en = "Remove Xbox Game Bar" }
 description = { uk = "Прибирає панель Win+G. Запис ігор і віджети Xbox перестануть працювати.", en = "Removes the Win+G overlay. Game capture and Xbox widgets stop working." }
-action = [{ type = "appx", package = "Microsoft.XboxGamingOverlay", image = true }]
+action = [{ type = "appx", package = "Microsoft.XboxGamingOverlay", image = true, store = "9NZKPSTSNW4P" }]
 
 [[tweak]]
 id = "remove-xbox-app"
@@ -225,9 +239,10 @@ category = "junk"
 group = "apps"
 risk = "advanced"
 reversibility = "reinstallable"
+verified = true
 title = { uk = "Видалити застосунок Xbox", en = "Remove the Xbox app" }
 description = { uk = "Прибирає магазин ігор Xbox. Не вмикай, якщо граєш через Game Pass.", en = "Removes the Xbox games store. Leave it if you play through Game Pass." }
-action = [{ type = "appx", package = "Microsoft.GamingApp", image = true }]
+action = [{ type = "appx", package = "Microsoft.GamingApp", image = true, store = "9MV0B5HZVK9Z" }]
 
 # ── Ads and tips ────────────────────────────────────────────────────────────
 
@@ -237,6 +252,7 @@ category = "junk"
 group = "ads"
 risk = "safe"
 reversibility = "reversible"
+verified = true
 title = { uk = "Вимкнути рекламу в «Пуску»", en = "Turn off Start menu ads" }
 description = { uk = "Прибирає рекомендовані застосунки з меню «Пуск» і забороняє Windows тихо встановлювати рекламні програми.", en = "Removes suggested apps from the Start menu and stops Windows from silently installing promoted apps." }
 action = [
@@ -251,6 +267,7 @@ category = "junk"
 group = "ads"
 risk = "safe"
 reversibility = "reversible"
+verified = true
 title = { uk = "Вимкнути поради в «Рекомендованому»", en = "Turn off tips in Recommended" }
 description = { uk = "У розділі «Рекомендовано» меню «Пуск» більше не буде порад і реклами застосунків.", en = "The Recommended section of the Start menu no longer shows tips and app promotions." }
 action = [{ type = "registry", hive = "HKCU", key = 'Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', name = "Start_IrisRecommendations", on = { dword = 0 }, off = { dword = 1 } }]
@@ -261,6 +278,7 @@ category = "junk"
 group = "ads"
 risk = "safe"
 reversibility = "reversible"
+verified = true
 title = { uk = "Вимкнути нагадування про обліковий запис", en = "Turn off account reminders" }
 description = { uk = "Меню «Пуск» перестане нагадувати про резервне копіювання в OneDrive та підписку Microsoft 365.", en = "The Start menu stops nagging about OneDrive backup and a Microsoft 365 subscription." }
 action = [{ type = "registry", hive = "HKCU", key = 'Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', name = "Start_AccountNotifications", on = { dword = 0 }, off = { dword = 1 } }]
@@ -271,6 +289,7 @@ category = "junk"
 group = "ads"
 risk = "safe"
 reversibility = "reversible"
+verified = true
 title = { uk = "Вимкнути поради в «Параметрах»", en = "Turn off suggestions in Settings" }
 description = { uk = "Прибирає рекламні підказки та пропозиції Microsoft у застосунку «Параметри».", en = "Removes promotional tips and Microsoft offers from the Settings app." }
 action = [
@@ -285,6 +304,7 @@ category = "junk"
 group = "ads"
 risk = "safe"
 reversibility = "reversible"
+verified = true
 title = { uk = "Вимкнути онлайн-підказки в «Параметрах»", en = "Turn off online tips in Settings" }
 description = { uk = "«Параметри» перестануть завантажувати підказки та відео з серверів Microsoft.", en = "Settings stops downloading tips and videos from Microsoft servers." }
 action = [{ type = "registry", hive = "HKLM", key = 'SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Explorer', name = "AllowOnlineTips", on = { dword = 0 } }]
@@ -295,6 +315,7 @@ category = "junk"
 group = "ads"
 risk = "safe"
 reversibility = "reversible"
+verified = true
 title = { uk = "Вимкнути поради на екрані блокування", en = "Turn off lock screen tips" }
 description = { uk = "Прибирає «цікаві факти», поради та рекламу з екрана блокування.", en = "Removes fun facts, tips and promotions from the lock screen." }
 action = [
@@ -308,6 +329,7 @@ category = "junk"
 group = "ads"
 risk = "safe"
 reversibility = "reversible"
+verified = true
 title = { uk = "Вимкнути сповіщення з порадами", en = "Turn off tip notifications" }
 description = { uk = "Windows перестане надсилати сповіщення «Отримайте більше від Windows» і подібні підказки.", en = "Windows stops sending \"Get even more out of Windows\" notifications and similar tips." }
 action = [
@@ -321,6 +343,7 @@ category = "junk"
 group = "ads"
 risk = "safe"
 reversibility = "reversible"
+verified = true
 title = { uk = "Вимкнути екран «Що нового»", en = "Turn off the welcome experience" }
 description = { uk = "Після оновлень Windows не показуватиме повноекранний огляд нових функцій.", en = "Windows no longer shows a full-screen tour of new features after updates." }
 action = [{ type = "registry", hive = "HKCU", key = 'Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager', name = "SubscribedContent-310093Enabled", on = { dword = 0 }, off = { dword = 1 } }]
@@ -331,6 +354,7 @@ category = "junk"
 group = "ads"
 risk = "safe"
 reversibility = "reversible"
+verified = true
 title = { uk = "Вимкнути «Завершіть налаштування»", en = "Turn off \"Finish setting up\"" }
 description = { uk = "Windows перестане показувати після входу екран із пропозицією підключити сервіси Microsoft.", en = "Windows stops showing the post-login screen that pushes Microsoft services." }
 action = [{ type = "registry", hive = "HKCU", key = 'Software\Microsoft\Windows\CurrentVersion\UserProfileEngagement', name = "ScoobeSystemSettingEnabled", on = { dword = 0 }, off = { dword = 1 } }]
@@ -341,6 +365,7 @@ category = "junk"
 group = "ads"
 risk = "safe"
 reversibility = "reversible"
+verified = true
 title = { uk = "Заборонити передвстановлення програм", en = "Block preinstalled promoted apps" }
 description = { uk = "Windows і виробник ПК не зможуть додавати рекламні застосунки новим користувачам.", en = "Windows and the PC maker can no longer add promoted apps for new users." }
 action = [
@@ -354,6 +379,7 @@ category = "junk"
 group = "ads"
 risk = "safe"
 reversibility = "reversible"
+verified = true
 title = { uk = "Вимкнути рекламу в Провіднику", en = "Turn off ads in Explorer" }
 description = { uk = "Провідник перестане показувати банери OneDrive та Microsoft 365.", en = "Explorer stops showing OneDrive and Microsoft 365 banners." }
 action = [{ type = "registry", hive = "HKCU", key = 'Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', name = "ShowSyncProviderNotifications", on = { dword = 0 }, off = { dword = 1 } }]
@@ -368,6 +394,7 @@ category = "junk"
 group = "edge"
 risk = "safe"
 reversibility = "reversible"
+verified = true
 title = { uk = "Edge не працює у фоні", en = "Edge stays out of the background" }
 description = { uk = "Edge не запускатиметься разом із Windows і не лишатиметься в пам'яті після закриття. Edge покаже напис «Керується організацією».", en = "Edge no longer starts with Windows or stays in memory after you close it. Edge will show \"Managed by your organization\"." }
 action = [
@@ -381,6 +408,7 @@ category = "junk"
 group = "edge"
 risk = "safe"
 reversibility = "reversible"
+verified = true
 title = { uk = "Прибрати бічну панель Edge", en = "Remove the Edge sidebar" }
 description = { uk = "Прибирає бічну панель із Copilot та іншими сервісами. Edge покаже напис «Керується організацією».", en = "Removes the sidebar with Copilot and other services. Edge will show \"Managed by your organization\"." }
 action = [{ type = "registry", hive = "HKLM", key = 'SOFTWARE\Policies\Microsoft\Edge', name = "HubsSidebarEnabled", on = { dword = 0 } }]
@@ -391,6 +419,7 @@ category = "junk"
 group = "edge"
 risk = "safe"
 reversibility = "reversible"
+verified = true
 title = { uk = "Вимкнути покупки в Edge", en = "Turn off shopping in Edge" }
 description = { uk = "Edge перестане пропонувати купони й порівняння цін. Edge покаже напис «Керується організацією».", en = "Edge stops offering coupons and price comparisons. Edge will show \"Managed by your organization\"." }
 action = [{ type = "registry", hive = "HKLM", key = 'SOFTWARE\Policies\Microsoft\Edge', name = "EdgeShoppingAssistantEnabled", on = { dword = 0 } }]
@@ -401,6 +430,7 @@ category = "junk"
 group = "edge"
 risk = "safe"
 reversibility = "reversible"
+verified = true
 title = { uk = "Вимкнути рекомендації Edge", en = "Turn off Edge recommendations" }
 description = { uk = "Edge перестане показувати підказки нових функцій і пропозиції Microsoft. Edge покаже напис «Керується організацією».", en = "Edge stops showing feature tips and Microsoft offers. Edge will show \"Managed by your organization\"." }
 action = [
@@ -414,6 +444,7 @@ category = "junk"
 group = "edge"
 risk = "safe"
 reversibility = "reversible"
+verified = true
 title = { uk = "Вимкнути телеметрію Edge", en = "Turn off Edge telemetry" }
 description = { uk = "Edge не надсилатиме необов'язкові діагностичні дані й не використовуватиме історію для реклами. Edge покаже напис «Керується організацією».", en = "Edge stops sending optional diagnostic data and using your history for ads. Edge will show \"Managed by your organization\"." }
 action = [
@@ -427,6 +458,7 @@ category = "junk"
 group = "edge"
 risk = "safe"
 reversibility = "reversible"
+verified = true
 title = { uk = "Edge без екранів першого запуску", en = "Edge without the first-run screens" }
 description = { uk = "Edge не показує вітальні екрани й не переносить без запиту дані з іншого браузера. Edge покаже напис «Керується організацією».", en = "Edge skips its welcome screens and does not import data from another browser unasked. Edge will show \"Managed by your organization\"." }
 action = [
@@ -440,6 +472,7 @@ category = "junk"
 group = "edge"
 risk = "safe"
 reversibility = "reversible"
+verified = true
 title = { uk = "Edge не проситься бути типовим браузером", en = "Edge stops asking to be the default browser" }
 description = { uk = "Edge більше не перевіряє, чи він типовий браузер, і не пропонує ним стати. Edge покаже напис «Керується організацією».", en = "Edge no longer checks whether it is the default browser or offers to become it. Edge will show \"Managed by your organization\"." }
 action = [{ type = "registry", hive = "HKLM", key = 'SOFTWARE\Policies\Microsoft\Edge', name = "DefaultBrowserSettingEnabled", on = { dword = 0 } }]
@@ -450,6 +483,7 @@ category = "junk"
 group = "edge"
 risk = "safe"
 reversibility = "reversible"
+verified = true
 title = { uk = "Чиста нова вкладка Edge", en = "A clean Edge new tab" }
 description = { uk = "На новій вкладці не буде стрічки новин Microsoft і нав'язаних плиток сайтів. Edge покаже напис «Керується організацією».", en = "The new tab loses the Microsoft news feed and the preset site tiles. Edge will show \"Managed by your organization\"." }
 action = [
@@ -463,6 +497,7 @@ category = "junk"
 group = "edge"
 risk = "safe"
 reversibility = "reversible"
+verified = true
 title = { uk = "Прибрати Rewards і рекламу Edge Insider", en = "Remove Rewards and Edge Insider promos" }
 description = { uk = "Edge не показує бали Microsoft Rewards і не рекламує тестові версії браузера. Edge покаже напис «Керується організацією».", en = "Edge stops showing Microsoft Rewards points and advertising its preview versions. Edge will show \"Managed by your organization\"." }
 action = [
@@ -476,6 +511,7 @@ category = "junk"
 group = "edge"
 risk = "safe"
 reversibility = "reversible"
+verified = true
 title = { uk = "Прибрати ярлик Edge з робочого столу", en = "Take the Edge shortcut off the desktop" }
 description = { uk = "Спільний для всіх користувачів ярлик Edge зникне після наступного оновлення Edge або перезапуску ПК і більше не повернеться. Ярлик, який ти створив сам, лишається.", en = "The Edge shortcut shared by all users goes away at the next Edge update or restart and does not come back. A shortcut you made yourself stays." }
 # The first value matters only when Edge is installed anew. On a system that
@@ -495,6 +531,7 @@ category = "junk"
 group = "onedrive"
 risk = "advanced"
 reversibility = "reversible"
+verified = true
 title = { uk = "Вимкнути OneDrive", en = "Turn off OneDrive" }
 description = { uk = "OneDrive не запускається й нічого не синхронізує, його тека зникає з Провідника. Сама програма і файли на диску лишаються. Файли, які є лише в хмарі, відкриватимуться тільки на сайті OneDrive.", en = "OneDrive stops starting and syncing, and its folder leaves Explorer. The program and the files on disk stay. Files that exist only in the cloud open only on the OneDrive website." }
 action = [{ type = "registry", hive = "HKLM", key = 'SOFTWARE\Policies\Microsoft\Windows\OneDrive', name = "DisableFileSyncNGSC", on = { dword = 1 } }]
@@ -505,6 +542,7 @@ category = "junk"
 group = "onedrive"
 risk = "advanced"
 reversibility = "reinstallable"
+verified = true
 title = { uk = "Видалити OneDrive", en = "Remove OneDrive" }
 description = { uk = "Видаляє OneDrive його власним деінсталятором. Файли, вже завантажені на диск, лишаються в теці OneDrive. Файли, які є лише в хмарі, спершу завантаж: після видалення вони відкриватимуться тільки на сайті. Якщо «Робочий стіл» чи «Документи» зберігаються в OneDrive, спершу вимкни їх резервне копіювання в налаштуваннях OneDrive.", en = "Removes OneDrive with its own uninstaller. Files already downloaded stay in the OneDrive folder. Download cloud-only files first: after removal they open only on the website. If Desktop or Documents are kept in OneDrive, turn off their backup in OneDrive settings first." }
 action = [{ type = "program", id = "Microsoft.OneDrive", key = "OneDriveSetup.exe" }]

@@ -99,7 +99,7 @@ export function mockApi(): Api {
         }
         session.reverted = true;
       }
-      return { reverted: { restored, skipped: [] }, snapshot: structuredClone(snap) };
+      return { reverted: { restored, skipped: [], failed: [] }, snapshot: structuredClone(snap) };
     },
     installedApps: async () => {
       await wait(400);
@@ -163,6 +163,9 @@ export function mockApi(): Api {
         apps: profile.apps,
         unknown_apps: saved ? [] : ["Some.Unknown"],
       };
+    },
+    openSupport: async () => {
+      window.open("https://ko-fi.com/olehvoloshyn", "_blank", "noopener");
     },
     openLink: async (uri) => {
       const listed = snap.guides.some((g) => g.step.some((s) => s.link?.uri === uri));

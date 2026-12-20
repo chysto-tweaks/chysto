@@ -50,6 +50,33 @@ fn is_sentence(line: &str) -> bool {
 }
 
 impl Winget {
+    /// Installs one package from the given winget source.
+    fn install_from(id: &str, source: &str) -> Result<(), Error> {
+        let output = run(&[
+            "install",
+            "--id",
+            id,
+            "--exact",
+            "--source",
+            source,
+            "--silent",
+            "--accept-package-agreements",
+            "--accept-source-agreements",
+            "--disable-interactivity",
+        ])?;
+        let code = output.status.code().unwrap_or(-1) as u32;
+        if output.status.success() || code == UPDATE_NOT_APPLICABLE {
+            Ok(())
+        } else {
+            Err(failure(&output))
+        }
+    }
+
+    /// Installs an app from the Microsoft Store by its Store id.
+    pub fn install_from_store(&mut self, id: &str) -> Result<(), Error> {
+        Self::install_from(id, "msstore")
+    }
+
     /// The programs winget can update. Reads only: nothing is installed.
     pub fn upgrades(&self) -> Result<Vec<Upgrade>, Error> {
         let output = run(&["upgrade", "--source", SOURCE, "--disable-interactivity"])?;
@@ -137,23 +164,6 @@ impl PackageManager for Winget {
     }
 
     fn install(&mut self, id: &str) -> Result<(), Error> {
-        let output = run(&[
-            "install",
-            "--id",
-            id,
-            "--exact",
-            "--source",
-            "winget",
-            "--silent",
-            "--accept-package-agreements",
-            "--accept-source-agreements",
-            "--disable-interactivity",
-        ])?;
-        let code = output.status.code().unwrap_or(-1) as u32;
-        if output.status.success() || code == UPDATE_NOT_APPLICABLE {
-            Ok(())
-        } else {
-            Err(failure(&output))
-        }
+        Self::install_from(id, SOURCE)
     }
 }

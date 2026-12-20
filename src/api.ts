@@ -22,7 +22,7 @@ export type Target =
   | { registry_key: { hive: Hive; key: string } }
   | { service: { name: string } }
   /** With `image` it is also the copy new user accounts are given. */
-  | { appx: { package: string; image: boolean } }
+  | { appx: { package: string; image: boolean; store?: string } }
   | { task: { path: string } }
   | { program: { id: string; key: string } }
   | "power_plan";
@@ -51,7 +51,7 @@ export type RestorePoint = "created" | "trial" | { failed: string };
 export type Action =
   | { type: "registry"; hive: Hive; key: string; name: string; on: RegValue; off: RegValue | null }
   | { type: "service"; name: string; on: StartType; off: StartType }
-  | { type: "appx"; package: string; image: boolean }
+  | { type: "appx"; package: string; image: boolean; store?: string }
   | { type: "registry_key"; hive: Hive; key: string }
   | { type: "task"; path: string }
   | { type: "power_plan"; on: string; off: string }
@@ -223,7 +223,7 @@ export interface Applied {
 }
 
 export interface RolledBack {
-  reverted: { restored: number; skipped: Target[] };
+  reverted: { restored: number; skipped: Target[]; failed: { target: Target; message: string }[] };
   snapshot: Snapshot;
 }
 
@@ -251,6 +251,8 @@ export interface Api {
   openProfile(): Promise<LoadedProfile | null>;
   /** Opens a page of Windows from a guide step. Any other address is refused. */
   openLink(uri: string): Promise<void>;
+  /** Opens the project's donation page in the default browser. */
+  openSupport(): Promise<void>;
 }
 
 export async function connect(): Promise<Api> {
@@ -276,6 +278,7 @@ export async function connect(): Promise<Api> {
       saveProfile: (name, tweaks, apps) => invoke("save_profile", { name, tweaks, apps }),
       openProfile: () => invoke("open_profile"),
       openLink: (uri) => invoke("open_link", { uri }),
+    openSupport: () => invoke("open_support"),
     };
   }
   if (import.meta.env.DEV) {

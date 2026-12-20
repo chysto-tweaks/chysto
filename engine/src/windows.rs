@@ -1,20 +1,28 @@
-//! Reading the real state of Windows.
+//! The real Windows: reading its state and, when asked to, changing it.
 //!
-//! This backend is read-only on purpose: writing to a real system comes with
-//! the first tests in a virtual machine, not before.
+//! `WindowsBackend::default()` only reads, and that is what the app uses: its
+//! writes stay in memory (see `backend::Overlay`). `WindowsBackend::writable()`
+//! changes the system for real. Until every catalog entry has been checked on a
+//! clean system, the only caller is the `vm_test` example, which refuses to run
+//! outside a virtual machine prepared for it.
 
 use std::collections::HashMap;
 use std::io::ErrorKind;
 use std::os::windows::process::CommandExt;
 use std::process::Command;
 use std::sync::{Mutex, OnceLock};
+use std::thread::sleep;
 use std::time::{Duration, Instant};
 
-use winreg::enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, REG_DWORD, REG_EXPAND_SZ, REG_SZ};
+use winreg::enums::{
+    HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, KEY_SET_VALUE, REG_DWORD, REG_EXPAND_SZ, REG_SZ,
+};
 use winreg::RegKey;
 
+use crate::apps::PackageManager;
 use crate::backend::SystemBackend;
 use crate::model::{Edition, Hive, Protection, RegValue, RestorePoint, StartType, Target, Value};
+use crate::winget::Winget;
 use crate::Error;
 
 const SERVICES: &str = r"SYSTEM\CurrentControlSet\Services";
@@ -38,9 +46,137 @@ const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 /// Asking about a task starts a process, so an answer is reused for a while.
 const TASK_ANSWER_LIFETIME: Duration = Duration::from_secs(15);
 
+/// How long a program's own uninstaller is given to take its entry out of the registry.
+const UNINSTALL_WAIT: Duration = Duration::from_secs(180);
+/// Where the firmware names the computer; a Hyper-V guest says so here.
+const BIOS: &str = r"HARDWARE\DESCRIPTION\System\BIOS";
+
 #[derive(Debug, Default)]
 pub struct WindowsBackend {
     tasks: Mutex<HashMap<String, (Instant, Option<bool>)>>,
+    /// Off unless the backend was made with [`WindowsBackend::writable`].
+    writes: bool,
+    /// Windows is asked for a restore point once; later runs reuse its answer.
+    restore_point: Option<RestorePoint>,
+}
+
+/// Whether this Windows runs as a Hyper-V guest, going by what its firmware reports.
+pub fn inside_hyper_v_guest() -> bool {
+    let said = |name: &str| match read_registry(Hive::Hklm, BIOS, name) {
+        Ok(Some(RegValue::String(text))) => text,
+        _ => String::new(),
+    };
+    said("SystemManufacturer") == "Microsoft Corporation" && said("SystemProductName") == "Virtual Machine"
+}
+
+/// Runs a system tool without a window. An error carries the tool's own words.
+fn run(mut command: Command) -> Result<String, Error> {
+    let name = command.get_program().to_string_lossy().into_owned();
+    let output = command.creation_flags(CREATE_NO_WINDOW).output()?;
+    let text = |bytes: &[u8]| String::from_utf8_lossy(bytes).trim().to_string();
+    if output.status.success() {
+        return Ok(text(&output.stdout));
+    }
+    let said = [text(&output.stderr), text(&output.stdout)]
+        .into_iter()
+        .find(|words| !words.is_empty())
+        .unwrap_or_else(|| output.status.to_string());
+    Err(Error::Backend(format!("{name}: {said}")))
+}
+
+fn tool(program: &str, args: &[&str]) -> Result<String, Error> {
+    let mut command = Command::new(program);
+    command.args(args);
+    run(command)
+}
+
+/// Runs a PowerShell script. Its inputs travel in environment variables and
+/// are never pasted into the script text.
+fn powershell(script: &str, inputs: &[(&str, &str)]) -> Result<String, Error> {
+    let mut command = Command::new("powershell.exe");
+    command.args(["-NoProfile", "-NonInteractive", "-Command", script]);
+    for (name, value) in inputs {
+        command.env(name, value);
+    }
+    run(command)
+}
+
+const REMOVE_APPX: &str = "$ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'; \
+    Get-AppxPackage -Name $env:CHYSTO_PACKAGE | Remove-AppxPackage; \
+    if ($env:CHYSTO_IMAGE -eq '1') { Get-AppxProvisionedPackage -Online | Where-Object DisplayName -eq $env:CHYSTO_PACKAGE | \
+    Remove-AppxProvisionedPackage -Online | Out-Null }";
+
+/// Registers the app again from the files Windows still keeps and says `kept`.
+/// Says `gone` once Windows has deleted them: it does that when the last user
+/// who had the app removes it and the Windows image holds no copy.
+const RESTORE_APPX: &str = "$ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'; \
+    $kept = Get-AppxPackage -AllUsers -Name $env:CHYSTO_PACKAGE | Where-Object InstallLocation | Select-Object -First 1; \
+    if (-not $kept) { 'gone'; return }; \
+    Add-AppxPackage -DisableDevelopmentMode -Register (Join-Path $kept.InstallLocation 'AppxManifest.xml'); 'kept'";
+
+/// Brings a removed app back: from its files if Windows kept them, otherwise
+/// from the Microsoft Store.
+fn restore_appx(package: &str, store: Option<&str>) -> Result<(), Error> {
+    if powershell(RESTORE_APPX, &[("CHYSTO_PACKAGE", package)])?.lines().last().map(str::trim) == Some("kept") {
+        return Ok(());
+    }
+    match store {
+        // A new Windows ships a winget too old to reach the Store, so the hint matters.
+        Some(id) => Winget.install_from_store(id).map_err(|error| {
+            Error::Backend(format!(
+                "{package}: could not install it from the Microsoft Store ({error}). \
+                 If winget is out of date, update App Installer in the Microsoft Store and roll back again"
+            ))
+        }),
+        None => Err(Error::Backend(format!(
+            "{package}: Windows deleted the files of this app and it cannot be installed automatically; \
+             look for it in the Microsoft Store"
+        ))),
+    }
+}
+
+const RESTORE_POINT: &str = "$ErrorActionPreference = 'Stop'; \
+    Checkpoint-Computer -Description 'CHYSTO' -RestorePointType MODIFY_SETTINGS -WarningVariable said -WarningAction SilentlyContinue; \
+    if ($said) { throw ($said -join ' ') }";
+
+fn root(hive: Hive) -> RegKey {
+    RegKey::predef(match hive {
+        Hive::Hkcu => HKEY_CURRENT_USER,
+        Hive::Hklm => HKEY_LOCAL_MACHINE,
+    })
+}
+
+fn write_registry(hive: Hive, key: &str, name: &str, value: Option<&RegValue>) -> Result<(), Error> {
+    match value {
+        Some(value) => {
+            let (key, _) = root(hive).create_subkey(key)?;
+            match value {
+                RegValue::Dword(number) => key.set_value(name, number)?,
+                RegValue::String(text) => key.set_value(name, text)?,
+            }
+        }
+        None => {
+            let Some(key) = open_with(hive, key, KEY_SET_VALUE)? else { return Ok(()) };
+            match key.delete_value(name) {
+                Err(error) if error.kind() != ErrorKind::NotFound => return Err(error.into()),
+                _ => {}
+            }
+        }
+    }
+    Ok(())
+}
+
+/// The command a program registered to remove itself, the quiet one if it has one.
+fn uninstall_command(key: &str) -> Result<Option<String>, Error> {
+    for (hive, uninstall) in UNINSTALL {
+        let entry = format!(r"{uninstall}\{key}");
+        for name in ["QuietUninstallString", "UninstallString"] {
+            if let Some(RegValue::String(command)) = read_registry(hive, &entry, name)? {
+                return Ok(Some(command));
+            }
+        }
+    }
+    Ok(None)
 }
 
 /// Whether a package with this name is among the subkeys of `key`.
@@ -76,6 +212,31 @@ fn offered_plans() -> &'static str {
 }
 
 impl WindowsBackend {
+    /// A backend that changes the system for real. See the module's note on who may call this.
+    pub fn writable() -> Self {
+        WindowsBackend { writes: true, ..Default::default() }
+    }
+
+    fn write_program(&self, id: &str, key: &str, installed: bool) -> Result<(), Error> {
+        if installed {
+            return Winget.install(id);
+        }
+        let Some(command) = uninstall_command(key)? else { return Ok(()) };
+        // The registered command is a whole command line, so it goes to cmd as it is.
+        let mut cmd = Command::new("cmd.exe");
+        cmd.raw_arg(format!("/d /s /c \"{command}\""));
+        run(cmd)?;
+        // Uninstallers often return before they are done.
+        let started = Instant::now();
+        while uninstall_command(key)?.is_some() {
+            if started.elapsed() > UNINSTALL_WAIT {
+                return Err(Error::Backend(format!("{id}: its uninstaller ran but the program is still registered")));
+            }
+            sleep(Duration::from_secs(2));
+        }
+        Ok(())
+    }
+
     fn read_task(&self, path: &str) -> Result<Option<bool>, Error> {
         if open(Hive::Hklm, &format!("{TASK_TREE}{path}"))?.is_none() {
             return Ok(None);
@@ -107,11 +268,11 @@ impl WindowsBackend {
 }
 
 fn open(hive: Hive, key: &str) -> Result<Option<RegKey>, Error> {
-    let root = RegKey::predef(match hive {
-        Hive::Hkcu => HKEY_CURRENT_USER,
-        Hive::Hklm => HKEY_LOCAL_MACHINE,
-    });
-    match root.open_subkey(key) {
+    open_with(hive, key, KEY_READ)
+}
+
+fn open_with(hive: Hive, key: &str, access: u32) -> Result<Option<RegKey>, Error> {
+    match root(hive).open_subkey_with_flags(key, access) {
         Ok(key) => Ok(Some(key)),
         Err(error) if error.kind() == ErrorKind::NotFound => Ok(None),
         Err(error) => Err(error.into()),
@@ -148,7 +309,7 @@ impl SystemBackend for WindowsBackend {
                     }
                 }))
             }
-            Target::Appx { package, image } => {
+            Target::Appx { package, image, .. } => {
                 let present = has_package(Hive::Hkcu, PACKAGES, package)?
                     || (*image && has_package(Hive::Hklm, IMAGE_PACKAGES, package)?);
                 Ok(Value::Appx(present))
@@ -201,12 +362,65 @@ impl SystemBackend for WindowsBackend {
     }
 
     fn restore_point(&mut self) -> RestorePoint {
-        // Switched on together with `write`, after the first runs on a clean VM.
-        RestorePoint::Failed("writing to the real system is not enabled yet".to_string())
+        if !self.writes {
+            return RestorePoint::Failed("this backend only reads the system".to_string());
+        }
+        self.restore_point
+            .get_or_insert_with(|| match powershell(RESTORE_POINT, &[]) {
+                Ok(_) => RestorePoint::Created,
+                Err(error) => RestorePoint::Failed(error.to_string()),
+            })
+            .clone()
     }
 
-    fn write(&mut self, target: &Target, _value: &Value) -> Result<(), Error> {
-        Err(Error::Backend(format!("this build only reads the system; {target} was not changed")))
+    fn write(&mut self, target: &Target, value: &Value) -> Result<(), Error> {
+        if !self.writes {
+            return Err(Error::Backend(format!("this backend only reads the system; {target} was not changed")));
+        }
+        match (target, value) {
+            (Target::Registry { hive, key, name }, Value::Reg(value)) => {
+                write_registry(*hive, key, name, value.as_ref())
+            }
+            (Target::RegistryKey { hive, key }, Value::Key(true)) => {
+                root(*hive).create_subkey(key)?;
+                Ok(())
+            }
+            (Target::RegistryKey { hive, key }, Value::Key(false)) => match root(*hive).delete_subkey(key) {
+                Err(error) if error.kind() != ErrorKind::NotFound => Err(error.into()),
+                _ => Ok(()),
+            },
+            (Target::Service { name }, Value::Service(Some(start))) => {
+                let start = match start {
+                    StartType::Disabled => "disabled",
+                    StartType::Manual => "demand",
+                    // A service that started late keeps starting late.
+                    StartType::Automatic => {
+                        let delayed = read_registry(Hive::Hklm, &format!(r"{SERVICES}\{name}"), "DelayedAutostart")?;
+                        if delayed == Some(RegValue::Dword(1)) {
+                            "delayed-auto"
+                        } else {
+                            "auto"
+                        }
+                    }
+                };
+                tool("sc.exe", &["config", name, "start=", start]).map(drop)
+            }
+            (Target::Appx { package, image, .. }, Value::Appx(false)) => {
+                let image = if *image { "1" } else { "0" };
+                powershell(REMOVE_APPX, &[("CHYSTO_PACKAGE", package), ("CHYSTO_IMAGE", image)]).map(drop)
+            }
+            (Target::Appx { package, store, .. }, Value::Appx(true)) => restore_appx(package, store.as_deref()),
+
+            (Target::Task { path }, Value::Task(Some(enabled))) => {
+                let switch = if *enabled { "/enable" } else { "/disable" };
+                let done = tool("schtasks.exe", &["/change", "/tn", path, switch]).map(drop);
+                self.tasks.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).remove(path);
+                done
+            }
+            (Target::PowerPlan, Value::PowerPlan(plan)) => tool("powercfg.exe", &["/setactive", plan]).map(drop),
+            (Target::Program { id, key }, Value::Program(installed)) => self.write_program(id, key, *installed),
+            (target, value) => Err(Error::Backend(format!("{target} cannot hold {value:?}"))),
+        }
     }
 
     fn windows_build(&self) -> u32 {

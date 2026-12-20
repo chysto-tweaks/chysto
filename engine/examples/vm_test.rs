@@ -1,0 +1,123 @@
+//! Applies the catalog to a real Windows, for the tests in a virtual machine.
+//!
+//! This is the only program that makes the engine write to a real system, so it
+//! refuses to start unless both are true: Windows runs as a Hyper-V guest, and
+//! the working folder holds the mark file `TEST-VM` put there by whoever made
+//! the machine. Everything it prints is JSON.
+//!
+//!     vm_test <folder> snapshot             every target of the catalog and what it holds
+//!     vm_test <folder> apply <set|all|ids>  turns tweaks on one by one, each in its own journal session
+//!     vm_test <folder> revert               undoes every session of the journal
+//!
+//! `apply` takes a set id (`gamer`), `all`, or tweak ids separated by commas.
+
+use std::collections::BTreeMap;
+use std::path::PathBuf;
+
+use chysto_engine::backend::SystemBackend;
+use chysto_engine::catalog::Catalog;
+use chysto_engine::engine::{apply, detect, plan, revert_all, unavailable};
+use chysto_engine::journal::Journal;
+use chysto_engine::model::{Tweak, TweakState};
+use chysto_engine::windows::{inside_hyper_v_guest, WindowsBackend};
+use serde_json::{json, Value as Json};
+
+const MARK: &str = "TEST-VM";
+
+fn state(tweak: &Tweak, backend: &impl SystemBackend) -> Json {
+    match detect(tweak, backend) {
+        Ok(TweakState::On) => json!("on"),
+        Ok(TweakState::Off) => json!("off"),
+        Ok(TweakState::Partial) => json!("partial"),
+        Err(error) => json!({ "error": error.to_string() }),
+    }
+}
+
+/// Every target the catalog touches and what it holds now, under a stable name.
+fn snapshot(catalog: &Catalog, backend: &impl SystemBackend) -> Json {
+    let mut targets = BTreeMap::new();
+    for action in catalog.tweaks.iter().flat_map(|tweak| &tweak.actions) {
+        let target = action.target();
+        let held = match backend.read(&target) {
+            Ok(value) => json!(value),
+            Err(error) => json!({ "error": error.to_string() }),
+        };
+        targets.insert(target.to_string(), held);
+    }
+    let tweaks: BTreeMap<_, _> = catalog.tweaks.iter().map(|tweak| (tweak.id.clone(), state(tweak, backend))).collect();
+    json!({ "build": backend.windows_build(), "edition": backend.edition(), "protection": backend.protection(),
+            "targets": targets, "tweaks": tweaks })
+}
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let mut args = std::env::args().skip(1);
+    let folder = PathBuf::from(args.next().ok_or("usage: vm_test <folder> snapshot | apply <what> | revert")?);
+    let command = args.next().unwrap_or_default();
+    let catalog = Catalog::embedded()?;
+
+    if command == "snapshot" {
+        println!("{}", serde_json::to_string_pretty(&snapshot(&catalog, &WindowsBackend::default()))?);
+        return Ok(());
+    }
+
+    if !inside_hyper_v_guest() || !folder.join(MARK).is_file() {
+        return Err("refused: this is not the test virtual machine, nothing was changed".into());
+    }
+    let mut backend = WindowsBackend::writable();
+    let mut journal = Journal::open(&folder.join("journal.json"))?;
+
+    match command.as_str() {
+        "apply" => {
+            let what = args.next().ok_or("apply needs a set id, `all`, or tweak ids")?;
+            let ids: Vec<String> = if what == "all" {
+                catalog.tweaks.iter().map(|tweak| tweak.id.clone()).collect()
+            } else if let Some(set) = catalog.presets.iter().find(|set| set.id == what) {
+                set.tweaks.clone()
+            } else {
+                what.split(',').map(str::to_string).collect()
+            };
+            let mut results = Vec::new();
+            for id in &ids {
+                let Some(tweak) = catalog.get(id) else {
+                    results.push(json!({ "tweak": id, "result": "unknown" }));
+                    continue;
+                };
+                if let Some(why) = unavailable(tweak, &backend) {
+                    results.push(json!({ "tweak": id, "result": "unavailable", "why": why }));
+                    continue;
+                }
+                let before = state(tweak, &backend);
+                let made = plan(&catalog, &backend, &journal, &[(id.as_str(), true)])
+                    .and_then(|plan| apply(&plan, &mut backend, &mut journal).map(|outcome| (plan, outcome)));
+                results.push(match made {
+                    Err(error) => json!({ "tweak": id, "result": "error", "message": error.to_string(), "before": before }),
+                    Ok((plan, outcome)) => {
+                        let writes: usize = plan.steps.iter().map(|step| step.changes.len()).sum();
+                        let result = match (&outcome.failure, writes) {
+                            (Some(_), _) => "failed",
+                            (None, 0) => "nothing_to_do",
+                            (None, _) => "applied",
+                        };
+                        json!({ "tweak": id, "result": result, "writes": writes, "failure": outcome.failure,
+                                "restore_point": outcome.restore_point, "before": before, "after": state(tweak, &backend) })
+                    }
+                });
+            }
+            println!("{}", serde_json::to_string_pretty(&results)?);
+        }
+        "revert" => {
+            let reverted = revert_all(&mut backend, &mut journal);
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&match reverted {
+                    Ok(reverted) => json!({ "restored": reverted.restored,
+                        "skipped": reverted.skipped.iter().map(ToString::to_string).collect::<Vec<_>>(),
+                        "failed": reverted.failed.iter().map(|f| json!({ "target": f.target.to_string(), "message": f.message })).collect::<Vec<_>>() }),
+                    Err(error) => json!({ "error": error.to_string() }),
+                })?
+            );
+        }
+        other => return Err(format!("unknown command {other:?}").into()),
+    }
+    Ok(())
+}

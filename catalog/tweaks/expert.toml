@@ -8,6 +8,7 @@ category = "expert"
 group = "updates"
 risk = "danger"
 reversibility = "reversible"
+verified = true
 reboot = true
 title = { uk = "Вимкнути служби оновлення Windows", en = "Disable Windows Update services" }
 description = { uk = "Windows перестане отримувати оновлення, зокрема виправлення безпеки. Microsoft Store теж може перестати оновлювати застосунки. Windows іноді сама вмикає ці служби назад.", en = "Windows stops receiving updates, including security fixes. Microsoft Store may stop updating apps too. Windows sometimes turns these services back on by itself." }
@@ -30,6 +31,7 @@ category = "expert"
 group = "security"
 risk = "danger"
 reversibility = "reversible"
+verified = true
 title = { uk = "Вимкнути SmartScreen", en = "Turn off SmartScreen" }
 description = { uk = "Windows перестане попереджати про невідомі та небезпечні завантажені файли. Вимикай, лише якщо точно знаєш, що запускаєш.", en = "Windows stops warning about unknown and dangerous downloaded files. Turn it off only if you know exactly what you run." }
 
@@ -48,6 +50,7 @@ category = "expert"
 group = "updates"
 risk = "advanced"
 reversibility = "reversible"
+verified = true
 # Windows Update client policies exist on Pro, Enterprise and Education only.
 editions = ["pro", "enterprise", "education"]
 title = { uk = "Відкласти великі оновлення на рік", en = "Defer feature updates for a year" }
@@ -63,6 +66,7 @@ category = "expert"
 group = "updates"
 risk = "advanced"
 reversibility = "reversible"
+verified = true
 # Windows Update client policies exist on Pro, Enterprise and Education only.
 editions = ["pro", "enterprise", "education"]
 title = { uk = "Відкласти щомісячні оновлення на тиждень", en = "Defer monthly updates for a week" }
@@ -78,6 +82,7 @@ category = "expert"
 group = "updates"
 risk = "advanced"
 reversibility = "reversible"
+verified = true
 title = { uk = "Не оновлювати драйвери через Windows Update", en = "Do not update drivers through Windows Update" }
 description = { uk = "Windows перестане сама замінювати драйвери, зокрема відеокарти. Оновлювати їх доведеться вручну з сайту виробника.", en = "Windows stops replacing drivers by itself, graphics drivers included. You will have to update them by hand from the maker's site." }
 action = [{ type = "registry", hive = "HKLM", key = 'SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate', name = "ExcludeWUDriversInQualityUpdate", on = { dword = 1 } }]
@@ -88,6 +93,7 @@ category = "expert"
 group = "updates"
 risk = "advanced"
 reversibility = "reversible"
+verified = true
 title = { uk = "Не перезапускати ПК, поки я працюю", en = "Do not restart the PC while I am signed in" }
 description = { uk = "Після встановлення оновлень Windows не перезапуститься сама, поки ти в системі. Оновлення завершиться, коли перезапустиш ПК сам.", en = "After installing updates, Windows will not restart by itself while you are signed in. The update finishes when you restart the PC yourself." }
 action = [{ type = "registry", hive = "HKLM", key = 'SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU', name = "NoAutoRebootWithLoggedOnUsers", on = { dword = 1 } }]
@@ -98,6 +104,7 @@ category = "expert"
 group = "updates"
 risk = "danger"
 reversibility = "reversible"
+verified = true
 title = { uk = "Вимкнути автоматичні оновлення", en = "Turn off automatic updates" }
 description = { uk = "Windows перестане сама завантажувати і встановлювати оновлення, зокрема виправлення безпеки. Перевіряти оновлення доведеться вручну в «Параметрах».", en = "Windows stops downloading and installing updates by itself, security fixes included. You will have to check for updates by hand in Settings." }
 action = [{ type = "registry", hive = "HKLM", key = 'SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU', name = "NoAutoUpdate", on = { dword = 1 } }]
@@ -110,6 +117,7 @@ category = "expert"
 group = "security"
 risk = "danger"
 reversibility = "reversible"
+verified = true
 reboot = true
 title = { uk = "Вимкнути цілісність пам'яті", en = "Turn off Memory Integrity" }
 description = { uk = "Вимикає захист ядра на основі віртуалізації. У частині ігор це додає кадри, але шкідливому драйверу стає легше закріпитися в системі. Вмикай тільки на суто ігровому ПК.", en = "Turns off virtualization-based protection of the kernel. Some games gain frames, but a malicious driver gets an easier way into the system. Use only on a PC that is purely for games." }

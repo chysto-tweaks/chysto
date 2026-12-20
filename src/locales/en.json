@@ -11,7 +11,6 @@
   "page.profiles": "Profiles",
   "page.journal": "Journal",
   "support.button": "Support",
-  "support.soon": "The Ko-fi link will appear with the first release.",
 
   "tab.junk": "Junk",
   "tab.privacy": "Privacy",
@@ -150,6 +149,7 @@
   "journal.revert": "Roll back",
   "journal.revertDone": "Writes rolled back: {n}.",
   "journal.revertSkipped": "Writes rolled back: {n}. Skipped {skipped}: something else changed them after us.",
+  "journal.revertPartly": "Writes rolled back: {n}. Could not put back {failed}: {error} The journal entry stays open, try rolling back again later.",
   "journal.revertFailed": "Could not roll back: {error}",
 
   "mode.browser": "Browser demo",

@@ -98,6 +98,10 @@ action = [
 
 Bug reports about a setting are the most useful thing right now: the Windows build, what you expected and what happened. For a new setting, add it to `catalog/tweaks/` with texts in both languages and say how you tested it.
 
+## Support
+
+CHYSTO is free and has no ads or telemetry. If it saved you time, you can support the work on [Ko-fi](https://ko-fi.com/olehvoloshyn).
+
 ## Licence
 
 Copyright © 2026 the CHYSTO contributors.

@@ -219,6 +219,27 @@ fn rollback_leaves_alone_what_something_else_changed() {
 }
 
 #[test]
+fn rollback_carries_on_past_what_it_cannot_put_back() {
+    let catalog = small_catalog();
+    let mut backend = FakeBackend::with_defaults(&catalog);
+    let mut journal = Journal::default();
+    let plan = plan(&catalog, &backend, &journal, &[("pair", true)]).unwrap();
+    let session = apply(&plan, &mut backend, &mut journal).unwrap().session.unwrap();
+
+    backend.fail_on.insert(reg("Second"));
+    let reverted = revert_session(session, &mut backend, &mut journal).unwrap();
+    assert_eq!(reverted.restored, 1, "the other write still goes back");
+    assert_eq!(reverted.failed.len(), 1);
+    assert_eq!(reverted.failed[0].target, reg("Second"));
+    assert!(!journal.sessions[0].reverted, "the session stays open for another try");
+
+    backend.fail_on.clear();
+    let again = revert_session(session, &mut backend, &mut journal).unwrap();
+    assert_eq!((again.restored, again.failed.len()), (1, 0));
+    assert!(journal.sessions[0].reverted);
+}
+
+#[test]
 fn a_failed_write_undoes_that_tweak_and_stops() {
     let catalog = small_catalog();
     let mut backend = FakeBackend::with_defaults(&catalog);
@@ -906,7 +927,7 @@ fn newer_targets_and_values_use_the_documented_spelling() {
     assert_eq!(to_value(Target::Task { path: "\\A\\B".to_string() }).unwrap(), json!({ "task": { "path": "\\A\\B" } }));
     assert_eq!(to_value(Target::PowerPlan).unwrap(), json!("power_plan"));
     assert_eq!(
-        to_value(Target::Appx { package: "X".to_string(), image: true }).unwrap(),
+        to_value(Target::Appx { package: "X".to_string(), image: true, store: None }).unwrap(),
         json!({ "appx": { "package": "X", "image": true } })
     );
     assert_eq!(to_value(Value::Key(true)).unwrap(), json!({ "key": true }));
@@ -916,7 +937,12 @@ fn newer_targets_and_values_use_the_documented_spelling() {
 
     // A journal written before `image` existed still loads.
     let old: Target = serde_json::from_value(json!({ "appx": { "package": "X" } })).unwrap();
-    assert_eq!(old, Target::Appx { package: "X".to_string(), image: false });
+    assert_eq!(old, Target::Appx { package: "X".to_string(), image: false, store: None });
+    // The Store id travels with the target, so a rollback knows where the app comes from.
+    assert_eq!(
+        to_value(Target::Appx { package: "X".to_string(), image: false, store: Some("9ABC".to_string()) }).unwrap(),
+        json!({ "appx": { "package": "X", "image": false, "store": "9ABC" } })
+    );
 }
 
 #[test]

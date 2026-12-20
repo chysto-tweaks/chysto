@@ -151,11 +151,14 @@ pub enum Target {
     RegistryKey { hive: Hive, key: String },
     Service { name: String },
     /// A built-in app. With `image` it is also the copy inside the Windows
-    /// image, the one new user accounts are given.
+    /// image, the one new user accounts are given. `store` is its Microsoft
+    /// Store id, the only way back once Windows has deleted the app's files.
     Appx {
         package: String,
         #[serde(default)]
         image: bool,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        store: Option<String>,
     },
     /// A scheduled task, by its full path such as `\Microsoft\Windows\Feedback\Siuf\DmClient`.
     Task { path: String },
@@ -178,8 +181,8 @@ impl fmt::Display for Target {
                 write!(f, "key {hive}\\{key}")
             }
             Target::Service { name } => write!(f, "service {name}"),
-            Target::Appx { package, image: false } => write!(f, "appx {package}"),
-            Target::Appx { package, image: true } => write!(f, "appx {package} and its copy in the Windows image"),
+            Target::Appx { package, image: false, .. } => write!(f, "appx {package}"),
+            Target::Appx { package, image: true, .. } => write!(f, "appx {package} and its copy in the Windows image"),
             Target::Task { path } => write!(f, "task {path}"),
             Target::PowerPlan => write!(f, "power plan"),
             Target::Program { id, .. } => write!(f, "program {id}"),
@@ -231,11 +234,14 @@ pub enum Action {
     /// Removes a built-in app package. Turning it off installs it again for
     /// this user. With `image` the copy in the Windows image goes too, so new
     /// user accounts do not get the app; turning it off does not put that
-    /// copy back.
+    /// copy back. Without `store` the app cannot be installed again once its
+    /// files are gone: the Microsoft Store no longer offers it to winget.
     Appx {
         package: String,
         #[serde(default)]
         image: bool,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        store: Option<String>,
     },
     /// Creates a registry key. Turning it off deletes the key, which must be
     /// empty by then: list the key before the values written into it.
@@ -265,7 +271,7 @@ impl Action {
                 Target::Registry { hive: *hive, key: key.clone(), name: name.clone() }
             }
             Action::Service { name, .. } => Target::Service { name: name.clone() },
-            Action::Appx { package, image } => Target::Appx { package: package.clone(), image: *image },
+            Action::Appx { package, image, store } => Target::Appx { package: package.clone(), image: *image, store: store.clone() },
             Action::RegistryKey { hive, key } => Target::RegistryKey { hive: *hive, key: key.clone() },
             Action::Task { path } => Target::Task { path: path.clone() },
             Action::PowerPlan { .. } => Target::PowerPlan,

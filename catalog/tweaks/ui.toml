@@ -8,6 +8,7 @@ category = "ui"
 group = "explorer"
 risk = "safe"
 reversibility = "reversible"
+verified = true
 reboot = true
 title = { uk = "Класичне контекстне меню", en = "Classic context menu" }
 description = { uk = "Правий клік одразу показує повне меню, без пункту «Показати додаткові параметри».", en = "Right-click shows the full menu at once, without \"Show more options\"." }
@@ -23,6 +24,7 @@ category = "ui"
 group = "explorer"
 risk = "safe"
 reversibility = "reversible"
+verified = true
 title = { uk = "Показувати розширення файлів", en = "Show file extensions" }
 description = { uk = "У Провіднику буде видно .exe, .pdf, .jpg. Так легше помітити підозрілий файл.", en = "Explorer shows .exe, .pdf, .jpg. That makes a suspicious file easier to spot." }
 action = [{ type = "registry", hive = "HKCU", key = 'Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', name = "HideFileExt", on = { dword = 0 }, off = { dword = 1 } }]
@@ -33,6 +35,7 @@ category = "ui"
 group = "explorer"
 risk = "safe"
 reversibility = "reversible"
+verified = true
 title = { uk = "Показувати приховані файли", en = "Show hidden files" }
 description = { uk = "Провідник показуватиме приховані файли й теки, наприклад AppData.", en = "Explorer shows hidden files and folders, such as AppData." }
 action = [{ type = "registry", hive = "HKCU", key = 'Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', name = "Hidden", on = { dword = 1 }, off = { dword = 2 } }]
@@ -43,6 +46,7 @@ category = "ui"
 group = "explorer"
 risk = "safe"
 reversibility = "reversible"
+verified = true
 title = { uk = "Провідник відкриває «Цей ПК»", en = "Explorer opens This PC" }
 description = { uk = "Провідник відкриватиметься на дисках і теках, а не на «Головній» з останніми файлами.", en = "Explorer opens on drives and folders instead of Home with recent files." }
 action = [{ type = "registry", hive = "HKCU", key = 'Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', name = "LaunchTo", on = { dword = 1 } }]
@@ -53,6 +57,7 @@ category = "ui"
 group = "explorer"
 risk = "safe"
 reversibility = "reversible"
+verified = true
 title = { uk = "Не показувати останні файли", en = "Hide recent files" }
 description = { uk = "Провідник не показуватиме нещодавно відкриті файли й часто вживані теки.", en = "Explorer stops listing recently opened files and frequently used folders." }
 action = [
@@ -66,6 +71,7 @@ category = "ui"
 group = "explorer"
 risk = "safe"
 reversibility = "reversible"
+verified = true
 title = { uk = "Прибрати «Галерею» з Провідника", en = "Remove Gallery from Explorer" }
 description = { uk = "Прибирає пункт «Галерея» з бічної панелі Провідника.", en = "Removes the Gallery entry from the Explorer sidebar." }
 action = [{ type = "registry", hive = "HKCU", key = 'Software\Classes\CLSID\{e88865ea-0e1c-4e20-9aa6-edcd0212c87c}', name = "System.IsPinnedToNameSpaceTree", on = { dword = 0 } }]
@@ -76,6 +82,7 @@ category = "ui"
 group = "explorer"
 risk = "safe"
 reversibility = "reversible"
+verified = true
 title = { uk = "Компактний вигляд Провідника", en = "Compact Explorer view" }
 description = { uk = "Зменшує відступи між файлами, щоб на екрані вміщалося більше рядків.", en = "Reduces the spacing between files so more rows fit on screen." }
 action = [{ type = "registry", hive = "HKCU", key = 'Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', name = "UseCompactMode", on = { dword = 1 }, off = { dword = 0 } }]
@@ -86,6 +93,7 @@ category = "ui"
 group = "explorer"
 risk = "safe"
 reversibility = "reversible"
+verified = true
 title = { uk = "Повний шлях у заголовку", en = "Full path in the title" }
 description = { uk = "Вкладка Провідника показуватиме повний шлях до теки, а не лише її назву.", en = "The Explorer tab shows the full folder path instead of only its name." }
 action = [{ type = "registry", hive = "HKCU", key = 'Software\Microsoft\Windows\CurrentVersion\Explorer\CabinetState', name = "FullPath", on = { dword = 1 }, off = { dword = 0 } }]
@@ -96,6 +104,7 @@ category = "ui"
 group = "explorer"
 risk = "safe"
 reversibility = "reversible"
+verified = true
 title = { uk = "Значок «Цей ПК» на робочому столі", en = "This PC icon on the desktop" }
 description = { uk = "Додає на робочий стіл значок «Цей ПК».", en = "Adds the This PC icon to the desktop." }
 action = [{ type = "registry", hive = "HKCU", key = 'Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\NewStartPanel', name = "{20D04FE0-3AEA-1069-A2D8-08002B30309D}", on = { dword = 0 } }]
@@ -108,6 +117,7 @@ category = "ui"
 group = "taskbar"
 risk = "safe"
 reversibility = "reversible"
+verified = true
 title = { uk = "Кнопка «Пуск» ліворуч", en = "Start button on the left" }
 description = { uk = "Вирівнює значки панелі завдань ліворуч, як у Windows 10.", en = "Aligns taskbar icons to the left, as in Windows 10." }
 action = [{ type = "registry", hive = "HKCU", key = 'Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', name = "TaskbarAl", on = { dword = 0 }, off = { dword = 1 } }]
@@ -118,6 +128,7 @@ category = "ui"
 group = "taskbar"
 risk = "safe"
 reversibility = "reversible"
+verified = true
 title = { uk = "Сховати поле пошуку", en = "Hide the search box" }
 description = { uk = "Прибирає поле пошуку з панелі завдань. Пошук працює далі: натисни Win і починай друкувати.", en = "Removes the search box from the taskbar. Search keeps working: press Win and start typing." }
 action = [{ type = "registry", hive = "HKCU", key = 'Software\Microsoft\Windows\CurrentVersion\Search', name = "SearchboxTaskbarMode", on = { dword = 0 }, off = { dword = 2 } }]
@@ -128,6 +139,7 @@ category = "ui"
 group = "taskbar"
 risk = "safe"
 reversibility = "reversible"
+verified = true
 title = { uk = "Сховати кнопку «Подання завдань»", en = "Hide the Task View button" }
 description = { uk = "Прибирає кнопку з панелі завдань. Комбінація Win+Tab працює й далі.", en = "Removes the button from the taskbar. Win+Tab keeps working." }
 action = [{ type = "registry", hive = "HKCU", key = 'Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', name = "ShowTaskViewButton", on = { dword = 0 }, off = { dword = 1 } }]
@@ -138,6 +150,7 @@ category = "ui"
 group = "taskbar"
 risk = "safe"
 reversibility = "reversible"
+verified = true
 reboot = true
 title = { uk = "Вимкнути віджети", en = "Turn off widgets" }
 description = { uk = "Прибирає панель віджетів із новинами та погодою з панелі завдань.", en = "Removes the widgets board with news and weather from the taskbar." }
@@ -149,6 +162,7 @@ category = "ui"
 group = "taskbar"
 risk = "safe"
 reversibility = "reversible"
+verified = true
 title = { uk = "«Завершити завдання» на панелі завдань", en = "End task on the taskbar" }
 description = { uk = "Правий клік на значку програми дає закрити її примусово, без диспетчера завдань.", en = "Right-clicking an app's icon lets you force it to close without Task Manager." }
 action = [{ type = "registry", hive = "HKCU", key = 'Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\TaskbarDeveloperSettings', name = "TaskbarEndTask", on = { dword = 1 }, off = { dword = 0 } }]
@@ -159,6 +173,7 @@ category = "ui"
 group = "taskbar"
 risk = "safe"
 reversibility = "reversible"
+verified = true
 title = { uk = "Секунди в годиннику", en = "Seconds in the clock" }
 description = { uk = "Годинник на панелі завдань показуватиме секунди. На ноутбуці це трохи збільшує витрату батареї.", en = "The taskbar clock shows seconds. On a laptop this uses slightly more battery." }
 action = [{ type = "registry", hive = "HKCU", key = 'Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', name = "ShowSecondsInSystemClock", on = { dword = 1 }, off = { dword = 0 } }]
@@ -171,6 +186,7 @@ category = "ui"
 group = "start"
 risk = "safe"
 reversibility = "reversible"
+verified = true
 title = { uk = "Більше закріплених у «Пуску»", en = "More pins in Start" }
 description = { uk = "Меню «Пуск» віддає більше місця закріпленим програмам і менше розділу «Рекомендовано».", en = "The Start menu gives more room to pinned apps and less to Recommended." }
 action = [{ type = "registry", hive = "HKCU", key = 'Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', name = "Start_Layout", on = { dword = 1 }, off = { dword = 0 } }]
@@ -183,6 +199,7 @@ category = "ui"
 group = "appearance"
 risk = "safe"
 reversibility = "reversible"
+verified = true
 title = { uk = "Темна тема", en = "Dark theme" }
 description = { uk = "Вмикає темний режим для застосунків, панелі завдань і меню «Пуск».", en = "Turns on dark mode for apps, the taskbar and the Start menu." }
 action = [
@@ -196,6 +213,7 @@ category = "ui"
 group = "appearance"
 risk = "safe"
 reversibility = "reversible"
+verified = true
 title = { uk = "Прибрати макети над кнопкою «Розгорнути»", en = "Remove snap layouts on hover" }
 description = { uk = "Панель макетів вікон не вискакуватиме, коли наводиш на кнопку «Розгорнути». Win+Z працює далі.", en = "The snap layouts panel no longer pops up when you hover over Maximize. Win+Z keeps working." }
 action = [{ type = "registry", hive = "HKCU", key = 'Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', name = "EnableSnapAssistFlyout", on = { dword = 0 }, off = { dword = 1 } }]

@@ -238,15 +238,27 @@ fn write_step(step: &Step, backend: &mut impl SystemBackend) -> Option<(usize, S
     None
 }
 
+/// A change that could not be put back, with what the system said.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct NotRestored {
+    pub target: Target,
+    pub message: String,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub struct Reverted {
     pub restored: usize,
     /// Targets that no longer hold what the session wrote. They were changed
     /// by something else since, so they are left alone.
     pub skipped: Vec<Target>,
+    /// Changes the system refused to take back, such as an app that has to
+    /// come from the Microsoft Store while the PC is offline. The session
+    /// stays open, so it can be undone again later.
+    pub failed: Vec<NotRestored>,
 }
 
-/// Undoes one journal session, newest write first.
+/// Undoes one journal session, newest write first. A change that cannot be put
+/// back does not stop the rest: it is listed in `failed`.
 ///
 /// To undo a single tweak instead, plan it with `(id, false)` and apply.
 pub fn revert_session(id: u64, backend: &mut impl SystemBackend, journal: &mut Journal) -> Result<Reverted, Error> {
@@ -258,15 +270,21 @@ pub fn revert_session(id: u64, backend: &mut impl SystemBackend, journal: &mut J
     let changes: Vec<Change> =
         journal.sessions[index].entries.iter().rev().flat_map(|entry| entry.changes.iter().rev()).cloned().collect();
     for change in changes {
-        let current = backend.read(&change.target)?;
-        if current == change.after {
-            backend.write(&change.target, &change.before)?;
-            reverted.restored += 1;
-        } else if current != change.before {
-            reverted.skipped.push(change.target);
+        let undone = backend.read(&change.target).and_then(|current| {
+            if current == change.after {
+                backend.write(&change.target, &change.before).map(|()| Some(true))
+            } else {
+                Ok((current != change.before).then_some(false))
+            }
+        });
+        match undone {
+            Ok(Some(true)) => reverted.restored += 1,
+            Ok(Some(false)) => reverted.skipped.push(change.target),
+            Ok(None) => {}
+            Err(error) => reverted.failed.push(NotRestored { target: change.target, message: error.to_string() }),
         }
     }
-    journal.sessions[index].reverted = true;
+    journal.sessions[index].reverted = reverted.failed.is_empty();
     journal.persist()?;
     Ok(reverted)
 }
@@ -279,6 +297,7 @@ pub fn revert_all(backend: &mut impl SystemBackend, journal: &mut Journal) -> Re
         let reverted = revert_session(id, backend, journal)?;
         total.restored += reverted.restored;
         total.skipped.extend(reverted.skipped);
+        total.failed.extend(reverted.failed);
     }
     Ok(total)
 }

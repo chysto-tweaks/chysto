@@ -192,6 +192,15 @@ fn open_profile(window: WebviewWindow, engine: State<Engine>) -> Result<Option<L
     locked(&engine, |app| app.load_profile(&text)).map(Some)
 }
 
+/// Where the Support button leads. The address is fixed here, never taken from the interface.
+const SUPPORT_URL: &str = "https://ko-fi.com/olehvoloshyn";
+
+/// Opens the project's donation page in the default browser.
+#[tauri::command]
+fn open_support(app: AppHandle) -> Result<(), Fault> {
+    app.opener().open_url(SUPPORT_URL, None::<&str>).map_err(Fault::internal)
+}
+
 /// Opens a page of Windows that a guide step links to. Any other address is refused.
 #[tauri::command]
 fn open_link(app: AppHandle, engine: State<Engine>, uri: String) -> Result<(), Fault> {
@@ -339,6 +348,7 @@ pub fn run() {
             save_profile,
             open_profile,
             open_link,
+            open_support,
             setup_state,
             setup_show,
             setup_skip,

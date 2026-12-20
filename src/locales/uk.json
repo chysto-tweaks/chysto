@@ -11,7 +11,6 @@
   "page.profiles": "Профілі",
   "page.journal": "Журнал",
   "support.button": "Підтримати",
-  "support.soon": "Посилання на Ko-fi з'явиться разом із першим релізом.",
 
   "tab.junk": "Сміття",
   "tab.privacy": "Приватність",
@@ -150,6 +149,7 @@
   "journal.revert": "Відкотити",
   "journal.revertDone": "Відкочено записів: {n}.",
   "journal.revertSkipped": "Відкочено записів: {n}. Пропущено {skipped}: їх після нас змінив хтось інший.",
+  "journal.revertPartly": "Відкочено записів: {n}. Не вдалося повернути {failed}: {error} Запис у журналі лишився відкритим, спробуй відкотити ще раз пізніше.",
   "journal.revertFailed": "Не вдалося відкотити: {error}",
 
   "mode.browser": "Демо в браузері",

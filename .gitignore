@@ -32,3 +32,6 @@ release/
 # Rejected trial banners and the page that compared them
 brand/raw/key-art-*.png
 brand/compare.html
+
+# What scripts/vm-test.ps1 builds and collects
+vm-runs/

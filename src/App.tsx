@@ -356,11 +356,13 @@ export default function App({ onInstall }: { onInstall?: () => void }) {
       const result = await api.revert(session.id);
       setSnap(result.snapshot);
       reset();
-      const { restored, skipped } = result.reverted;
+      const { restored, skipped, failed } = result.reverted;
       say(
-        skipped.length
-          ? t("journal.revertSkipped", { n: restored, skipped: skipped.length })
-          : t("journal.revertDone", { n: restored }),
+        failed.length
+          ? t("journal.revertPartly", { n: restored, failed: failed.length, error: failed[0].message })
+          : skipped.length
+            ? t("journal.revertSkipped", { n: restored, skipped: skipped.length })
+            : t("journal.revertDone", { n: restored }),
       );
     } catch (error) {
       say(t("journal.revertFailed", { error: why(error) }));
@@ -693,7 +695,7 @@ export default function App({ onInstall }: { onInstall?: () => void }) {
             </div>
             <button
               type="button"
-              onClick={() => say(t("support.soon"))}
+              onClick={() => api?.openSupport().catch((error) => say(why(error)))}
               className="skew h-9 border border-lime/50 px-4 text-lime transition-colors hover:bg-lime hover:text-onlime"
             >
               <span className="unskew display inline-flex items-center gap-2 text-[13px]">

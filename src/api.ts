@@ -25,6 +25,8 @@ export type Target =
   | { appx: { package: string; image: boolean; store?: string } }
   | { task: { path: string } }
   | { program: { id: string; key: string } }
+  | { startup: { hive: Hive; list: StartupList; name: string } }
+  | { dns: { interface: string; family: Family } }
   | "power_plan";
 
 /** `null` means the value, service or task does not exist. */
@@ -38,7 +40,89 @@ export type Value =
   /** The id of the active plan. */
   | { power_plan: string }
   /** `true` when the program is installed. */
-  | { program: boolean };
+  | { program: boolean }
+  /** `true` when the startup item may run at sign-in. */
+  | { startup: boolean }
+  /** Servers set by hand; `null` means the network hands them out. */
+  | { dns: string[] | null };
+
+/** Which list a startup item comes from. */
+export type StartupList = "run" | "run32" | "folder";
+export type Family = "v4" | "v6";
+export type DnsChoice = "automatic" | "cloudflare" | "quad9" | "adguard";
+
+/** A program Windows starts at sign-in. */
+export interface StartupItem {
+  hive: Hive;
+  list: StartupList;
+  /** The value name in the Run key, or the shortcut's file name. */
+  name: string;
+  command: string;
+  enabled: boolean;
+}
+
+/** One connected adapter's DNS servers. */
+export interface DnsView {
+  interface: { id: string; name: string; description: string; families: Family[] };
+  servers: [Family, string[] | null][];
+  /** `null` when set by hand to servers CHYSTO does not offer. */
+  choice: DnsChoice | null;
+}
+
+/** A place the cleanup can empty. */
+export type Spot =
+  | "temp"
+  | "update_cache"
+  | "delivery_optimization"
+  | "thumbnails"
+  | "crash_reports"
+  | "recycle_bin"
+  | "windows_old";
+
+export interface Found {
+  spot: Spot;
+  bytes: number;
+  files: number;
+}
+
+export interface Cleaned {
+  spot: Spot;
+  freed: number;
+  skipped: number;
+  error: string | null;
+}
+
+/** What a switch outside the catalog wrote, and the journal after it. */
+export interface Recorded {
+  outcome: Applied["outcome"];
+  /** Newest first. */
+  journal: Session[];
+}
+
+export interface About {
+  version: string;
+  /** The installed copy, which can update itself. */
+  installed: boolean;
+  check_updates: boolean;
+  watch_at_logon: boolean;
+}
+
+/** A newer release on GitHub. */
+export interface UpdateInfo {
+  version: string;
+  notes: string;
+}
+
+export type Region = "ukraine" | "united_states";
+
+/** What the clean-install drive sets up. */
+export interface UsbOptions {
+  region: Region;
+  user: string;
+  /** May be empty; it is stored in plain text on the drive. */
+  password: string;
+  apps: boolean;
+}
 
 export type Edition = "home" | "pro" | "enterprise" | "education" | "other";
 /** Why a tweak cannot be turned on here. */
@@ -214,6 +298,8 @@ export interface Snapshot {
   guides: Guide[];
   /** Newest first. */
   journal: Session[];
+  /** Tweaks the journal says are on that Windows has turned back. */
+  drifted: string[];
 }
 
 export interface Summary {
@@ -272,6 +358,34 @@ export interface Api {
   openLink(uri: string): Promise<void>;
   /** Opens the project's donation page in the default browser. */
   openSupport(): Promise<void>;
+
+  startupItems(): Promise<StartupItem[]>;
+  setStartup(item: StartupItem, enabled: boolean): Promise<Recorded>;
+  dnsState(): Promise<DnsView[]>;
+  setDns(choice: DnsChoice): Promise<Recorded>;
+  /** How much each place holds. Reads only; takes a few seconds. */
+  cleanupScan(): Promise<Found[]>;
+  /** Deletes for good. Refused in trial mode. */
+  cleanupRun(spots: Spot[]): Promise<Cleaned[]>;
+  /**
+   * Writes the clean-install drive. Asks for the folder unless one is given.
+   * Resolves to where it was written, or `null` when the dialog was cancelled.
+   */
+  makeUsb(
+    name: string,
+    tweaks: string[],
+    apps: string[],
+    options: UsbOptions,
+    folder: string | null,
+    replace: boolean,
+  ): Promise<string | null>;
+  about(): Promise<About>;
+  setCheckUpdates(on: boolean): Promise<void>;
+  setWatchAtLogon(on: boolean): Promise<void>;
+  /** A newer release, or `null`. Never fails loudly: no network means nothing new. */
+  checkUpdate(): Promise<UpdateInfo | null>;
+  /** Updates the installed copy and restarts it; a portable copy opens the release page. */
+  installUpdate(): Promise<void>;
 }
 
 export async function connect(): Promise<Api> {
@@ -282,7 +396,7 @@ export async function connect(): Promise<Api> {
       preview: (wanted) => invoke("preview", { wanted }),
       apply: (wanted) => invoke("apply", { wanted }),
       revert: (session) => invoke("revert", { session }),
-    usage: () => invoke("usage"),
+      usage: () => invoke("usage"),
       installedApps: () => invoke("installed_apps"),
       installApps: (ids, onProgress) => {
         const channel = new Channel<Progress>();
@@ -298,7 +412,21 @@ export async function connect(): Promise<Api> {
       saveProfile: (name, tweaks, apps) => invoke("save_profile", { name, tweaks, apps }),
       openProfile: () => invoke("open_profile"),
       openLink: (uri) => invoke("open_link", { uri }),
-    openSupport: () => invoke("open_support"),
+      openSupport: () => invoke("open_support"),
+      startupItems: () => invoke("startup_items"),
+      setStartup: (item, enabled) =>
+        invoke("set_startup", { hive: item.hive, list: item.list, name: item.name, enabled }),
+      dnsState: () => invoke("dns_state"),
+      setDns: (choice) => invoke("set_dns", { choice }),
+      cleanupScan: () => invoke("cleanup_scan"),
+      cleanupRun: (spots) => invoke("cleanup_run", { spots }),
+      makeUsb: (name, tweaks, apps, options, folder, replace) =>
+        invoke("make_usb", { name, tweaks, apps, options, folder, replace }),
+      about: () => invoke("about"),
+      setCheckUpdates: (on) => invoke("set_check_updates", { on }),
+      setWatchAtLogon: (on) => invoke("set_watch_at_logon", { on }),
+      checkUpdate: () => invoke("check_update"),
+      installUpdate: () => invoke("install_update"),
     };
   }
   if (import.meta.env.DEV) {

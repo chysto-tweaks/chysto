@@ -58,6 +58,46 @@ button {
   overflow-y: auto;
 }
 
+/* Tools: one column, two from a wide window on; cleanup always spans the width. */
+.tools-grid {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 1400px;
+}
+@media (min-width: 1180px) {
+  .tools-grid {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+.tools-wide {
+  grid-column: 1 / -1;
+}
+
+/* Header: five pages fit as words from 1400 px; narrower, the wordmark and the
+   support label go; narrower still, each page is its icon (named in a tooltip). */
+.nav-icon {
+  display: none;
+}
+@media (max-width: 1399px) {
+  .header {
+    gap: 1.25rem;
+  }
+  .header-wide {
+    display: none;
+  }
+  .nav-tab {
+    padding-inline: 0.75rem;
+  }
+}
+@media (max-width: 1139px) {
+  .nav-icon {
+    display: block;
+  }
+  .nav-label {
+    display: none;
+  }
+}
+
 /* Scrollbars in the app's own shape: a thin square bar that turns lime under the pointer. */
 ::-webkit-scrollbar {
   width: 12px;

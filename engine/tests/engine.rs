@@ -1205,3 +1205,266 @@ fn a_real_run_is_measured_before_after_and_once_more_after_a_restart() {
     trial.apply(&[(id, false)]).unwrap();
     assert_eq!(trial.journal.sessions[0].usage_before, None, "a trial run is not measured");
 }
+
+// ---- Tools: startup items, DNS, the watch ----
+
+mod tools {
+    use super::*;
+    use chysto_engine::dns::DnsChoice;
+    use chysto_engine::model::{Family, NetInterface, StartupItem, StartupList};
+
+    fn app_with_tools() -> App<FakeBackend> {
+        let catalog = small_catalog();
+        let mut backend = FakeBackend::with_defaults(&catalog);
+        backend.startup = vec![
+            StartupItem { hive: Hive::Hkcu, list: StartupList::Run, name: "Steam".into(), command: "steam.exe -silent".into() },
+            StartupItem { hive: Hive::Hklm, list: StartupList::Folder, name: "Tool.lnk".into(), command: "Tool.lnk".into() },
+        ];
+        backend.interfaces = vec![NetInterface {
+            id: "{GUID-1}".into(),
+            name: "Ethernet".into(),
+            description: "Test adapter".into(),
+            families: vec![Family::V4, Family::V6],
+        }];
+        App { catalog, backend, journal: Journal::default(), trial: true, hardware: None }
+    }
+
+    #[test]
+    fn a_startup_item_is_switched_off_through_the_journal_and_comes_back() {
+        let mut app = app_with_tools();
+        assert!(app.startup().unwrap().iter().all(|view| view.enabled));
+
+        let recorded = app.set_startup(Hive::Hkcu, StartupList::Run, "Steam", false).unwrap();
+        let session = recorded.outcome.session.expect("the switch is journaled");
+        assert_eq!(recorded.journal[0].entries[0].tweak, "startup:Steam");
+        let views = app.startup().unwrap();
+        assert!(!views.iter().find(|v| v.item.name == "Steam").unwrap().enabled);
+        assert!(views.iter().find(|v| v.item.name == "Tool.lnk").unwrap().enabled);
+
+        // Switching to the state it is already in writes nothing.
+        assert_eq!(app.set_startup(Hive::Hkcu, StartupList::Run, "Steam", false).unwrap().outcome.session, None);
+
+        app.revert(session).unwrap();
+        assert!(app.startup().unwrap().iter().all(|view| view.enabled));
+    }
+
+    #[test]
+    fn only_a_startup_item_the_system_lists_can_be_switched() {
+        let mut app = app_with_tools();
+        assert!(app.set_startup(Hive::Hkcu, StartupList::Run, "Made up", false).is_err());
+        // Same name, wrong list.
+        assert!(app.set_startup(Hive::Hklm, StartupList::Run, "Steam", false).is_err());
+        assert!(app.journal.sessions.is_empty());
+    }
+
+    #[test]
+    fn dns_is_set_for_both_families_as_one_run_and_rolls_back_to_automatic() {
+        let mut app = app_with_tools();
+        assert_eq!(app.dns().unwrap()[0].choice, Some(DnsChoice::Automatic));
+
+        let recorded = app.set_dns(DnsChoice::Cloudflare).unwrap();
+        let session = recorded.outcome.session.unwrap();
+        assert_eq!(recorded.journal[0].entries.len(), 1);
+        assert_eq!(recorded.journal[0].entries[0].changes.len(), 2);
+        let view = &app.dns().unwrap()[0];
+        assert_eq!(view.choice, Some(DnsChoice::Cloudflare));
+        assert_eq!(view.servers[0].1.as_deref(), Some(&["1.1.1.1".to_string(), "1.0.0.1".to_string()][..]));
+
+        // Moving on to another provider is a second run; undoing it goes back to Cloudflare.
+        let second = app.set_dns(DnsChoice::Quad9).unwrap().outcome.session.unwrap();
+        app.revert(second).unwrap();
+        assert_eq!(app.dns().unwrap()[0].choice, Some(DnsChoice::Cloudflare));
+        app.revert(session).unwrap();
+        assert_eq!(app.dns().unwrap()[0].choice, Some(DnsChoice::Automatic));
+    }
+
+    #[test]
+    fn servers_set_by_hand_to_something_else_are_no_offered_choice() {
+        let mut app = app_with_tools();
+        let target = Target::Dns { interface: "{GUID-1}".into(), family: Family::V4 };
+        app.backend.state.insert(target, Value::Dns(Some(vec!["192.168.1.1".into()])));
+        assert_eq!(app.dns().unwrap()[0].choice, None);
+        // Choosing Automatic puts back what the network hands out, and can be undone to the hand-set server.
+        let session = app.set_dns(DnsChoice::Automatic).unwrap().outcome.session.unwrap();
+        assert_eq!(app.dns().unwrap()[0].choice, Some(DnsChoice::Automatic));
+        app.revert(session).unwrap();
+        assert_eq!(app.dns().unwrap()[0].servers[0].1, Some(vec!["192.168.1.1".to_string()]));
+    }
+
+    #[test]
+    fn the_watch_finds_a_tweak_windows_turned_back_and_not_one_rolled_back() {
+        let mut app = app_with_tools();
+        let wanted = vec![("pair".to_string(), true)];
+        let applied = app.apply(&wanted).unwrap();
+        assert!(applied.snapshot.drifted.is_empty());
+
+        // Windows puts one value back behind CHYSTO's back.
+        app.backend.write(&reg("First"), &dword(1)).unwrap();
+        assert_eq!(app.snapshot().drifted, vec!["pair".to_string()]);
+
+        // Applying again clears it.
+        app.apply(&wanted).unwrap();
+        assert!(app.snapshot().drifted.is_empty());
+
+        // A tweak the user rolled back is not expected to be on.
+        let ids: Vec<u64> = app.journal.sessions.iter().map(|s| s.id).collect();
+        for id in ids.into_iter().rev() {
+            app.revert(id).unwrap();
+        }
+        assert!(app.snapshot().drifted.is_empty());
+    }
+
+    #[test]
+    fn the_watch_ignores_a_tweak_turned_off_later() {
+        let mut app = app_with_tools();
+        app.apply(&[("pair".to_string(), true)]).unwrap();
+        app.apply(&[("pair".to_string(), false)]).unwrap();
+        assert!(app.snapshot().drifted.is_empty());
+    }
+}
+mod cleanup {
+    use chysto_engine::cleanup::{Cleaner, FolderCleaner, Spot};
+    use std::fs;
+
+    #[test]
+    fn cleanup_measures_and_empties_folders_and_keeps_what_it_was_not_asked_for() {
+        let root = std::env::temp_dir().join(format!("chysto-cleanup-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let (temp, thumbs) = (root.join("temp"), root.join("explorer"));
+        fs::create_dir_all(temp.join("deep")).unwrap();
+        fs::create_dir_all(&thumbs).unwrap();
+        fs::write(temp.join("a.tmp"), [0u8; 100]).unwrap();
+        fs::write(temp.join("deep").join("b.tmp"), [0u8; 50]).unwrap();
+        fs::write(thumbs.join("thumbcache_256.db"), [0u8; 30]).unwrap();
+        fs::write(thumbs.join("iconcache_16.db"), [0u8; 7]).unwrap();
+
+        let mut cleaner = FolderCleaner {
+            places: vec![
+                (Spot::Temp, vec![(temp.clone(), None)]),
+                (Spot::Thumbnails, vec![(thumbs.clone(), Some("thumbcache_"))]),
+            ],
+            min_age: std::time::Duration::ZERO,
+        };
+        let found = cleaner.scan();
+        assert_eq!((found[0].bytes, found[0].files), (150, 2));
+        assert_eq!((found[1].bytes, found[1].files), (30, 1));
+
+        let cleaned = cleaner.clean(&[Spot::Thumbnails]);
+        assert_eq!(cleaned.len(), 1);
+        assert_eq!(cleaned[0].freed, 30);
+        assert!(!thumbs.join("thumbcache_256.db").exists());
+        assert!(thumbs.join("iconcache_16.db").exists(), "only files with the given start are taken");
+        assert!(temp.join("a.tmp").exists(), "a spot not asked for is left alone");
+
+        let cleaned = cleaner.clean(&[Spot::Temp]);
+        assert_eq!((cleaned[0].freed, cleaned[0].skipped), (150, 0));
+        assert!(temp.exists(), "the folder itself stays");
+        assert_eq!(fs::read_dir(&temp).unwrap().count(), 0);
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn cleanup_never_follows_a_link_out_of_the_folder() {
+        let root = std::env::temp_dir().join(format!("chysto-cleanup-link-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let (temp, precious) = (root.join("temp"), root.join("precious"));
+        fs::create_dir_all(&temp).unwrap();
+        fs::create_dir_all(&precious).unwrap();
+        fs::write(precious.join("keep.txt"), b"mine").unwrap();
+        // A junction needs no special rights, unlike a symbolic link.
+        let made = std::process::Command::new("cmd")
+            .args(["/c", "mklink", "/J"])
+            .arg(temp.join("link"))
+            .arg(&precious)
+            .output()
+            .unwrap();
+        assert!(made.status.success());
+
+        let mut cleaner = FolderCleaner { places: vec![(Spot::Temp, vec![(temp.clone(), None)])], min_age: std::time::Duration::ZERO };
+        assert_eq!(cleaner.scan()[0].bytes, 0);
+        cleaner.clean(&[Spot::Temp]);
+        assert!(precious.join("keep.txt").exists());
+        let _ = fs::remove_dir(temp.join("link"));
+        fs::remove_dir_all(&root).unwrap();
+    }
+}
+#[test]
+fn cleanup_leaves_files_changed_today() {
+    use chysto_engine::cleanup::{Cleaner, FolderCleaner, Spot, MIN_AGE};
+    let root = std::env::temp_dir().join(format!("chysto-cleanup-fresh-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(&root).unwrap();
+    std::fs::write(root.join("installer.tmp"), [0u8; 10]).unwrap();
+    let mut cleaner = FolderCleaner { places: vec![(Spot::Temp, vec![(root.clone(), None)])], min_age: MIN_AGE };
+    assert_eq!(cleaner.scan()[0].bytes, 0);
+    cleaner.clean(&[Spot::Temp]);
+    assert!(root.join("installer.tmp").exists());
+    std::fs::remove_dir_all(&root).unwrap();
+}
+mod unattend {
+    use chysto_engine::unattend::{answer_file, check_user, first_logon_command, write, Options, Refusal, Region};
+    use std::fs;
+
+    fn options(user: &str, password: &str) -> Options {
+        Options { region: Region::Ukraine, user: user.into(), password: password.into(), apps: true }
+    }
+
+    /// Whether PowerShell's XML reader accepts the text.
+    fn parses(xml: &str) -> bool {
+        let file = std::env::temp_dir().join(format!("chysto-unattend-{}.xml", std::process::id()));
+        fs::write(&file, xml).unwrap();
+        let output = std::process::Command::new("powershell.exe")
+            .args(["-NoProfile", "-Command", "[xml](Get-Content -Raw -LiteralPath $env:F) | Out-Null"])
+            .env("F", &file)
+            .output()
+            .unwrap();
+        let _ = fs::remove_file(&file);
+        output.status.success()
+    }
+
+    #[test]
+    fn the_answer_file_makes_a_local_account_and_never_touches_disks() {
+        let xml = answer_file(&options("Олег", "p<&>\"'")).unwrap();
+        assert!(parses(&xml), "{xml}");
+        for needed in ["pass=\"windowsPE\"", "pass=\"oobeSystem\"", "<HideOnlineAccountScreens>true", "<Name>Олег</Name>", "<LogonCount>1</LogonCount>", "uk-UA"] {
+            assert!(xml.contains(needed), "missing {needed}");
+        }
+        assert!(xml.contains("p&lt;&amp;&gt;&quot;&apos;"), "the password is escaped");
+        for never in ["DiskConfiguration", "ProductKey", "<Key>", "WillWipeDisk"] {
+            assert!(!xml.contains(never), "{never} must not be there");
+        }
+    }
+
+    #[test]
+    fn the_first_sign_in_runs_chysto_from_the_drive_quietly() {
+        assert!(first_logon_command(true).contains("chysto\\CHYSTO-portable.exe apply %d:\\chysto\\profile.chysto --apps --quiet"));
+        assert!(!first_logon_command(false).contains("--apps"));
+    }
+
+    #[test]
+    fn account_names_windows_refuses_are_refused_here() {
+        assert_eq!(check_user("Oleh"), Ok(()));
+        assert_eq!(check_user(""), Err(Refusal::BadUser));
+        assert_eq!(check_user("a/b"), Err(Refusal::BadUser));
+        assert_eq!(check_user("..."), Err(Refusal::BadUser));
+        assert_eq!(check_user("abcdefghijklmnopqrstu"), Err(Refusal::BadUser));
+        assert_eq!(check_user("Administrator"), Err(Refusal::ReservedUser));
+        assert_eq!(answer_file(&options("guest", "")), Err(Refusal::ReservedUser));
+    }
+
+    #[test]
+    fn writing_the_drive_asks_before_replacing_an_answer_file() {
+        let root = std::env::temp_dir().join(format!("chysto-usb-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&root).unwrap();
+        let exe = root.join("source.exe");
+        fs::write(&exe, b"exe").unwrap();
+        write(&root, &options("Oleh", ""), "{}", &exe, false).unwrap().unwrap();
+        assert!(root.join("autounattend.xml").exists());
+        assert_eq!(fs::read(root.join("chysto").join("CHYSTO-portable.exe")).unwrap(), b"exe");
+        assert_eq!(fs::read_to_string(root.join("chysto").join("profile.chysto")).unwrap(), "{}");
+        assert_eq!(write(&root, &options("Oleh", ""), "{}", &exe, false).unwrap(), Err(Refusal::Exists));
+        write(&root, &options("Oleh", ""), "{}", &exe, true).unwrap().unwrap();
+        fs::remove_dir_all(&root).unwrap();
+    }
+}

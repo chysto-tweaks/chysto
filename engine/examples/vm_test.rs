@@ -8,18 +8,24 @@
 //!     vm_test <folder> snapshot             every target of the catalog and what it holds
 //!     vm_test <folder> apply <set|all|ids>  turns tweaks on one by one, each in its own journal session
 //!     vm_test <folder> revert               undoes every session of the journal
+//!     vm_test <folder> tools                startup items, DNS and what cleanup would free (reads only)
+//!     vm_test <folder> startup <hive> <list> <name> <on|off>
+//!     vm_test <folder> dns <automatic|cloudflare|quad9|adguard>
+//!     vm_test <folder> clean <spot,spot,...> deletes for good: no journal
 //!
 //! `apply` takes a set id (`gamer`), `all`, or tweak ids separated by commas.
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
+use chysto_engine::app::App;
 use chysto_engine::backend::SystemBackend;
 use chysto_engine::catalog::Catalog;
+use chysto_engine::cleanup::Cleaner;
 use chysto_engine::engine::{apply, detect, plan, revert_all, unavailable};
 use chysto_engine::journal::Journal;
 use chysto_engine::model::{Tweak, TweakState};
-use chysto_engine::windows::{inside_hyper_v_guest, WindowsBackend};
+use chysto_engine::windows::{inside_hyper_v_guest, WindowsBackend, WindowsCleaner};
 use serde_json::{json, Value as Json};
 
 const MARK: &str = "TEST-VM";
@@ -57,6 +63,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     if command == "snapshot" {
         println!("{}", serde_json::to_string_pretty(&snapshot(&catalog, &WindowsBackend::default()))?);
+        return Ok(());
+    }
+    if command == "tools" {
+        let app = App { catalog, backend: WindowsBackend::default(), journal: Journal::default(), trial: true, hardware: None };
+        let shown = json!({
+            "startup": app.startup().map_err(|e| e.to_string())?,
+            "dns": app.dns().map_err(|e| e.to_string())?,
+            "cleanup": WindowsCleaner.scan(),
+        });
+        println!("{}", serde_json::to_string_pretty(&shown)?);
         return Ok(());
     }
 
@@ -116,6 +132,36 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     Err(error) => json!({ "error": error.to_string() }),
                 })?
             );
+        }
+        "startup" | "dns" => {
+            let mut app = App { catalog, backend, journal, trial: false, hardware: None };
+            let recorded = if command == "startup" {
+                let mut word = || args.next().ok_or("startup needs <hive> <list> <name> <on|off>");
+                let hive = serde_json::from_value(json!(word()?))?;
+                let list = serde_json::from_value(json!(word()?))?;
+                let name = word()?;
+                let enabled = word()? == "on";
+                app.set_startup(hive, list, &name, enabled)
+            } else {
+                let choice = serde_json::from_value(json!(args.next().ok_or("dns needs a choice")?))?;
+                app.set_dns(choice)
+            };
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&match recorded {
+                    Ok(recorded) => json!({ "outcome": recorded.outcome }),
+                    Err(error) => json!({ "error": error.to_string() }),
+                })?
+            );
+        }
+        "clean" => {
+            let spots: Vec<_> = args
+                .next()
+                .ok_or("clean needs spots")?
+                .split(',')
+                .map(|spot| serde_json::from_value(json!(spot)))
+                .collect::<Result<_, _>>()?;
+            println!("{}", serde_json::to_string_pretty(&WindowsCleaner.clean(&spots))?);
         }
         other => return Err(format!("unknown command {other:?}").into()),
     }

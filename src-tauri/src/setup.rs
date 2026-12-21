@@ -77,7 +77,7 @@ pub struct Problem {
 }
 
 impl Problem {
-    fn new(code: &'static str, detail: impl ToString) -> Self {
+    pub fn new(code: &'static str, detail: impl ToString) -> Self {
         Problem { code, detail: detail.to_string() }
     }
 }
@@ -96,7 +96,8 @@ pub fn stage(layout: &Layout, exe: &Path, args: &[String]) -> Stage {
     if args.iter().any(|arg| arg == UNINSTALL_ARG) {
         return Stage::Uninstall;
     }
-    if same_file(exe, &layout.exe()) || layout.portable_mark.exists() {
+    // The watch at sign-in shows what came back, never the first-run screen.
+    if same_file(exe, &layout.exe()) || layout.portable_mark.exists() || args.iter().any(|arg| arg == "--watch") {
         return Stage::App;
     }
     Stage::Setup
@@ -203,7 +204,7 @@ fn shortcut(link: &Path, target: &Path, dir: &Path) -> windows::core::Result<()>
     }
 }
 
-fn register(layout: &Layout, version: &str) -> io::Result<()> {
+pub fn register(layout: &Layout, version: &str) -> io::Result<()> {
     let (key, _) = RegKey::predef(HKEY_CURRENT_USER).create_subkey(UNINSTALL_KEY)?;
     let exe = layout.exe();
     let size_kb = fs::metadata(&exe).map(|file| (file.len() / 1024) as u32).unwrap_or(0);
@@ -249,6 +250,8 @@ mod tests {
         // The downloaded copy still offers setup (as an update), and removal wins over both.
         assert_eq!(stage(&layout, &source, &[]), Stage::Setup);
         assert_eq!(stage(&layout, &layout.exe(), &[UNINSTALL_ARG.to_owned()]), Stage::Uninstall);
+        // The watch at sign-in goes straight to the app, installed or not.
+        assert_eq!(stage(&layout, &source, &["--watch".to_owned()]), Stage::App);
     }
 
     #[test]

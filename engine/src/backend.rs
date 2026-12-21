@@ -3,7 +3,7 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::catalog::Catalog;
-use crate::model::{Edition, Protection, RestorePoint, Target, Usage, Value, BALANCED_PLAN};
+use crate::model::{Edition, NetInterface, Protection, RestorePoint, StartupItem, Target, Usage, Value, BALANCED_PLAN};
 use crate::Error;
 
 pub trait SystemBackend {
@@ -30,6 +30,15 @@ pub trait SystemBackend {
     fn usage(&self) -> Option<Usage> {
         None
     }
+    /// The programs Windows starts at sign-in. Whether each may run is read
+    /// with [`SystemBackend::read`] on its target.
+    fn startup_items(&self) -> Vec<StartupItem> {
+        Vec::new()
+    }
+    /// The connected network adapters.
+    fn interfaces(&self) -> Vec<NetInterface> {
+        Vec::new()
+    }
 }
 
 /// The value a target has when nothing was ever written to it.
@@ -42,6 +51,8 @@ pub fn absent(target: &Target) -> Value {
         Target::Task { .. } => Value::Task(None),
         Target::PowerPlan => Value::PowerPlan(BALANCED_PLAN.to_string()),
         Target::Program { .. } => Value::Program(false),
+        Target::Startup { .. } => Value::Startup(true),
+        Target::Dns { .. } => Value::Dns(None),
     }
 }
 
@@ -60,6 +71,8 @@ pub struct FakeBackend {
     pub restore_points: u32,
     /// What the fake computer says it is using.
     pub usage: Option<Usage>,
+    pub startup: Vec<StartupItem>,
+    pub interfaces: Vec<NetInterface>,
 }
 
 impl FakeBackend {
@@ -124,6 +137,14 @@ impl SystemBackend for FakeBackend {
     fn usage(&self) -> Option<Usage> {
         self.usage
     }
+
+    fn startup_items(&self) -> Vec<StartupItem> {
+        self.startup.clone()
+    }
+
+    fn interfaces(&self) -> Vec<NetInterface> {
+        self.interfaces.clone()
+    }
 }
 
 /// Trial mode: reads come from the real system, writes stay in memory.
@@ -180,6 +201,14 @@ impl<B: SystemBackend> SystemBackend for Overlay<B> {
 
     fn usage(&self) -> Option<Usage> {
         self.base.usage()
+    }
+
+    fn startup_items(&self) -> Vec<StartupItem> {
+        self.base.startup_items()
+    }
+
+    fn interfaces(&self) -> Vec<NetInterface> {
+        self.base.interfaces()
     }
 }
 
@@ -245,6 +274,20 @@ impl<B: SystemBackend> SystemBackend for Mode<B> {
         match self {
             Mode::Real(backend) => backend.usage(),
             Mode::Trial(backend) => backend.usage(),
+        }
+    }
+
+    fn startup_items(&self) -> Vec<StartupItem> {
+        match self {
+            Mode::Real(backend) => backend.startup_items(),
+            Mode::Trial(backend) => backend.startup_items(),
+        }
+    }
+
+    fn interfaces(&self) -> Vec<NetInterface> {
+        match self {
+            Mode::Real(backend) => backend.interfaces(),
+            Mode::Trial(backend) => backend.interfaces(),
         }
     }
 }

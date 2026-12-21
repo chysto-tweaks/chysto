@@ -7,20 +7,28 @@
 //! real either way: they go through winget and the file dialogs. So is
 //! installing CHYSTO itself, which the `setup` module does for the current user.
 
+mod cli;
 mod elevation;
+mod logon;
+mod settings;
 mod setup;
+mod update;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 
-use chysto_engine::app::{App, Applied, Preview, RolledBack, Snapshot};
+use chysto_engine::app::{App, Applied, DnsView, Preview, Recorded, RolledBack, Snapshot, StartupView};
 use chysto_engine::apps::{install_all, InstallReport, PackageManager, Progress, Upgrade};
 use chysto_engine::backend::{Mode, Overlay};
 use chysto_engine::catalog::Catalog;
+use chysto_engine::cleanup::{Cleaned, Cleaner, Found, Spot};
+use chysto_engine::dns::DnsChoice;
 use chysto_engine::hardware::Hardware;
 use chysto_engine::journal::Journal;
+use chysto_engine::model::{Hive, StartupList};
 use chysto_engine::profile::{Loaded, MAX_BYTES};
-use chysto_engine::windows::{journal_path, WindowsBackend};
+use chysto_engine::unattend;
+use chysto_engine::windows::{journal_path, WindowsBackend, WindowsCleaner};
 use chysto_engine::winget::Winget;
 use chysto_engine::{Error, ProfileProblem};
 use serde::Serialize;
@@ -239,6 +247,158 @@ fn open_link(app: AppHandle, engine: State<Engine>, uri: String) -> Result<(), F
     app.opener().open_url(uri, None::<&str>).map_err(Fault::internal)
 }
 
+// ---- Tools ----
+
+#[tauri::command(async)]
+fn startup_items(engine: State<Engine>) -> Result<Vec<StartupView>, Fault> {
+    locked(&engine, |app| app.startup())
+}
+
+#[tauri::command(async)]
+fn set_startup(engine: State<Engine>, hive: Hive, list: StartupList, name: String, enabled: bool) -> Result<Recorded, Fault> {
+    locked(&engine, |app| app.set_startup(hive, list, &name, enabled))
+}
+
+#[tauri::command(async)]
+fn dns_state(engine: State<Engine>) -> Result<Vec<DnsView>, Fault> {
+    locked(&engine, |app| app.dns())
+}
+
+#[tauri::command(async)]
+fn set_dns(engine: State<Engine>, choice: DnsChoice) -> Result<Recorded, Fault> {
+    locked(&engine, |app| app.set_dns(choice))
+}
+
+/// How much each cleanup spot holds. Reads only; takes a few seconds.
+#[tauri::command(async)]
+fn cleanup_scan() -> Vec<Found> {
+    WindowsCleaner.scan()
+}
+
+/// Deletes the chosen spots for good. Refused in trial mode, which writes nothing.
+#[tauri::command(async)]
+fn cleanup_run(engine: State<Engine>, spots: Vec<Spot>) -> Result<Vec<Cleaned>, Fault> {
+    if engine.lock().map_err(Fault::internal)?.trial {
+        return Err(Fault::new("trial_only", ""));
+    }
+    Ok(WindowsCleaner.clean(&spots))
+}
+
+/// Writes a drive for a clean install of Windows: the answer file, this
+/// program and a profile of the given settings and programs. Asks for the
+/// drive unless `folder` names it. `None` when the dialog was cancelled.
+#[tauri::command(async)]
+#[allow(clippy::too_many_arguments)]
+fn make_usb(
+    window: WebviewWindow,
+    engine: State<Engine>,
+    name: String,
+    tweaks: Vec<String>,
+    apps: Vec<String>,
+    options: unattend::Options,
+    folder: Option<String>,
+    replace: bool,
+) -> Result<Option<String>, Fault> {
+    if let Err(refusal) = unattend::check_user(&options.user) {
+        return Err(Fault::new(refusal_code(refusal), ""));
+    }
+    let profile = locked(&engine, |app| app.profile(&name, &tweaks, &apps))?.to_json()?;
+    let root = match folder {
+        Some(folder) => std::path::PathBuf::from(folder),
+        None => {
+            let Some(chosen) = window.dialog().file().set_parent(&window).blocking_pick_folder() else { return Ok(None) };
+            chosen.into_path().map_err(Fault::internal)?
+        }
+    };
+    let exe = std::env::current_exe()?;
+    match unattend::write(&root, &options, &profile, &exe, replace)? {
+        Ok(()) => Ok(Some(root.display().to_string())),
+        Err(refusal) => Err(Fault::new(refusal_code(refusal), root.display())),
+    }
+}
+
+fn refusal_code(refusal: unattend::Refusal) -> &'static str {
+    match refusal {
+        unattend::Refusal::BadUser => "usb_bad_user",
+        unattend::Refusal::ReservedUser => "usb_reserved_user",
+        unattend::Refusal::Exists => "usb_exists",
+    }
+}
+
+// ---- About CHYSTO: version, updates, the watch at sign-in ----
+
+#[derive(Serialize)]
+struct About {
+    version: &'static str,
+    /// This copy is the installed one, so it can update itself.
+    installed: bool,
+    check_updates: bool,
+    /// Whether the watch runs at sign-in.
+    watch_at_logon: bool,
+}
+
+#[tauri::command(async)]
+fn about(app: AppHandle) -> Result<About, Fault> {
+    let layout = layout(&app)?;
+    Ok(About {
+        version: env!("CARGO_PKG_VERSION"),
+        installed: std::env::current_exe().is_ok_and(|exe| setup::same_file(&exe, &layout.exe())),
+        check_updates: settings::load().check_updates,
+        watch_at_logon: logon::exists(),
+    })
+}
+
+#[tauri::command]
+fn set_check_updates(on: bool) -> Result<(), Fault> {
+    Ok(settings::save(&settings::Settings { check_updates: on })?)
+}
+
+/// Turns the watch at sign-in on or off. It needs administrator rights.
+#[tauri::command(async)]
+fn set_watch_at_logon(engine: State<Engine>, on: bool) -> Result<(), Fault> {
+    if engine.lock().map_err(Fault::internal)?.trial {
+        return Err(Fault::new("trial_only", ""));
+    }
+    let exe = std::env::current_exe()?;
+    logon::set(on, &exe).map_err(|e| Fault::new("watch_task", e))
+}
+
+/// A newer release, if there is one and the user wants to know.
+#[tauri::command(async)]
+fn check_update(updates: State<Mutex<Option<update::Available>>>) -> Result<Option<update::Available>, Fault> {
+    if !settings::load().check_updates {
+        return Ok(None);
+    }
+    let found = update::check();
+    *updates.lock().map_err(Fault::internal)? = found.clone();
+    Ok(found)
+}
+
+/// Downloads the release found by `check_update`, checks its hash, puts it in
+/// place of the installed copy and starts it. A copy run without installing
+/// gets the release page instead.
+#[tauri::command(async)]
+fn install_update(app: AppHandle, updates: State<Mutex<Option<update::Available>>>) -> Result<(), Fault> {
+    let layout = layout(&app)?;
+    let installed = std::env::current_exe().is_ok_and(|exe| setup::same_file(&exe, &layout.exe()));
+    if !installed {
+        return app.opener().open_url(update::RELEASES_PAGE, None::<&str>).map_err(Fault::internal);
+    }
+    let Some(found) = updates.lock().map_err(Fault::internal)?.clone() else {
+        return Err(Fault::new("update_none", ""));
+    };
+    let folder = update_folder(&app)?;
+    let new = update::download(&found, &folder)?;
+    update::replace(&layout, &new, &found.version)?;
+    setup::launch(&layout).map_err(|e| Fault::new("setup_launch", e))?;
+    app.exit(0);
+    Ok(())
+}
+
+fn update_folder(app: &AppHandle) -> Result<std::path::PathBuf, Fault> {
+    Ok(app.path().local_data_dir().map_err(Fault::internal)?.join("Chysto").join("update"))
+}
+
 /// Where CHYSTO installs for this user: the same places Windows gives other per-user programs.
 fn layout(app: &AppHandle) -> Result<setup::Layout, Fault> {
     let path = app.path();
@@ -368,6 +528,7 @@ fn setup_install(app: AppHandle, desktop: bool, start_menu: bool) -> Result<(), 
 #[tauri::command(async)]
 fn setup_uninstall(app: AppHandle) -> Result<(), Fault> {
     let layout = layout(&app)?;
+    logon::remove_on_uninstall(elevation::is_elevated());
     setup::uninstall(&layout)?;
     setup::remove_files_after_exit(&layout)?;
     app.exit(0);
@@ -376,6 +537,9 @@ fn setup_uninstall(app: AppHandle) -> Result<(), Fault> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    if let Some(code) = cli::run_if_asked() {
+        std::process::exit(code);
+    }
     // Real writes need administrator rights and a journal that can be read:
     // without the record of what was changed there is no way back.
     let journal = if elevation::wants_trial() || !elevation::is_elevated() { None } else { Some(Journal::open(&journal_path())) };
@@ -391,13 +555,22 @@ pub fn run() {
         journal,
         hardware: Some(Hardware::detect()),
     };
+    // The run at sign-in opens the window only when Windows turned something back.
+    if std::env::args().any(|arg| arg == logon::WATCH_ARG) && app.snapshot().drifted.is_empty() {
+        std::process::exit(0);
+    }
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .manage(Mutex::new(app))
         .manage(Installing(AtomicBool::new(false)))
         .manage(JournalProblem(problem))
+        .manage(Mutex::new(None::<update::Available>))
         .setup(|app| {
+            // An update leaves the previous program file behind; it is no longer running.
+            if let (Ok(layout), Ok(folder)) = (layout(app.handle()), update_folder(app.handle())) {
+                update::tidy(&layout, &folder);
+            }
             // The window starts hidden so that it first appears in the right size.
             if let Some(window) = app.get_webview_window("main") {
                 if let Ok(layout) = layout(app.handle()) {
@@ -431,7 +604,19 @@ pub fn run() {
             setup_skip,
             elevate,
             setup_install,
-            setup_uninstall
+            setup_uninstall,
+            startup_items,
+            set_startup,
+            dns_state,
+            set_dns,
+            cleanup_scan,
+            cleanup_run,
+            make_usb,
+            about,
+            set_check_updates,
+            set_watch_at_logon,
+            check_update,
+            install_update
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

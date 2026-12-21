@@ -139,6 +139,54 @@ pub enum RestorePoint {
     Failed(String),
 }
 
+/// Which list a startup item comes from. Each list has its own key of
+/// approvals under `Explorer\StartupApproved`, the one Task Manager uses.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum StartupList {
+    /// The `Run` key of the hive.
+    Run,
+    /// The `Run` key 32-bit programs write to (`WOW6432Node`), machine-wide only.
+    Run32,
+    /// A shortcut in the Startup folder: the user's for HKCU, everyone's for HKLM.
+    Folder,
+}
+
+/// The two kinds of address a network adapter has DNS servers for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Family {
+    V4,
+    V6,
+}
+
+/// A program Windows starts at sign-in.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StartupItem {
+    pub hive: Hive,
+    pub list: StartupList,
+    /// The value name in the `Run` key, or the file name in the Startup folder.
+    pub name: String,
+    /// The command line, or the path of the shortcut.
+    pub command: String,
+}
+
+impl StartupItem {
+    pub fn target(&self) -> Target {
+        Target::Startup { hive: self.hive, list: self.list, name: self.name.clone() }
+    }
+}
+
+/// A network adapter that is connected, with the address families it uses.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NetInterface {
+    /// The adapter's GUID, such as `{4D36E972-...}`.
+    pub id: String,
+    pub name: String,
+    pub description: String,
+    pub families: Vec<Family>,
+}
+
 /// The power plan every Windows has, and the one a plan tweak falls back to.
 pub const BALANCED_PLAN: &str = "381b4222-f694-41f0-9685-ff5bb260df2e";
 
@@ -167,6 +215,10 @@ pub enum Target {
     /// A desktop program: `id` is its winget id, `key` the name of its entry
     /// under `...\CurrentVersion\Uninstall` in the registry.
     Program { id: String, key: String },
+    /// Whether a startup item may run at sign-in.
+    Startup { hive: Hive, list: StartupList, name: String },
+    /// The DNS servers of one adapter for one address family.
+    Dns { interface: String, family: Family },
 }
 
 impl fmt::Display for Target {
@@ -186,6 +238,11 @@ impl fmt::Display for Target {
             Target::Task { path } => write!(f, "task {path}"),
             Target::PowerPlan => write!(f, "power plan"),
             Target::Program { id, .. } => write!(f, "program {id}"),
+            Target::Startup { name, .. } => write!(f, "startup item {name}"),
+            Target::Dns { interface, family } => {
+                let family = if *family == Family::V4 { "IPv4" } else { "IPv6" };
+                write!(f, "{family} DNS of adapter {interface}")
+            }
         }
     }
 }
@@ -206,6 +263,11 @@ pub enum Value {
     PowerPlan(String),
     /// `true` when the program is installed.
     Program(bool),
+    /// `true` when the startup item may run. An item nobody switched off has
+    /// no approval value at all, and that counts as `true`.
+    Startup(bool),
+    /// The servers set by hand, in order. `None`: the network hands them out (DHCP).
+    Dns(Option<Vec<String>>),
 }
 
 impl Value {

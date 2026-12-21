@@ -6,6 +6,7 @@ import {
   Briefcase,
   Broom,
   Check,
+  ClockCounterClockwise,
   DownloadSimple,
   GameController,
   Heart,
@@ -14,9 +15,14 @@ import {
   Play,
   ShieldCheck,
   SlidersHorizontal,
+  SquaresFour,
   Star,
   UploadSimple,
+  Usb,
+  UserCircle,
+  Wrench,
   Warning,
+  X,
 } from "@phosphor-icons/react";
 import {
   connect,
@@ -34,9 +40,12 @@ import {
   type Target,
   type Tweak,
   type Upgrade,
+  type UpdateInfo,
+  type UsbOptions,
   type Value,
   type Wanted,
 } from "./api";
+import Tools from "./Tools";
 import { version } from "../package.json";
 import { CUSTOM_PRESET, TABS } from "./data";
 import {
@@ -59,7 +68,7 @@ import {
   WindowButtons,
 } from "./ui";
 
-type Page = "settings" | "apps" | "profiles" | "journal";
+type Page = "settings" | "apps" | "profiles" | "tools" | "journal";
 
 type AppStatus = "waiting" | Progress["status"];
 
@@ -71,7 +80,15 @@ interface InstallRun {
   done: boolean;
 }
 
-const PAGES: Page[] = ["settings", "apps", "profiles", "journal"];
+const PAGES: Page[] = ["settings", "apps", "profiles", "tools", "journal"];
+/** Shown in place of a page's name when the window is too narrow for all five. */
+const PAGE_ICONS: Record<Page, typeof Wrench> = {
+  settings: SlidersHorizontal,
+  apps: SquaresFour,
+  profiles: UserCircle,
+  tools: Wrench,
+  journal: ClockCounterClockwise,
+};
 const LANGS: { id: Lang; label: string }[] = [
   { id: "uk", label: "Укр" },
   { id: "en", label: "Eng" },
@@ -141,6 +158,10 @@ function targetText(t: I18n["t"], target: Target) {
   if ("task" in target) return t("target.task", { name: target.task.path });
   if ("program" in target)
     return t("target.program", { name: target.program.id });
+  if ("startup" in target)
+    return t("target.startup", { name: target.startup.name });
+  if ("dns" in target)
+    return t("target.dns", { family: target.dns.family === "v4" ? "IPv4" : "IPv6" });
   return t(target.appx.image ? "target.appxImage" : "target.appx", {
     name: target.appx.package,
   });
@@ -168,6 +189,10 @@ function valueText(t: I18n["t"], value: Value) {
       : value.power_plan;
   if ("program" in value)
     return value.program ? t("value.installed") : t("value.removed");
+  if ("startup" in value)
+    return t(value.startup ? "value.enabled" : "value.disabled");
+  if ("dns" in value)
+    return value.dns === null ? t("value.dhcp") : value.dns.join(", ");
   return value.appx ? t("value.installed") : t("value.removed");
 }
 
@@ -232,6 +257,15 @@ export default function App({
   const [loaded, setLoaded] = useState<LoadedProfile | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<number | undefined>(undefined);
+  /** A newer CHYSTO on GitHub, until the user closes the bar. */
+  const [newer, setNewer] = useState<UpdateInfo | null>(null);
+  const [updating, setUpdating] = useState(false);
+  /** The watch's bar, until applied again or closed. */
+  const [driftClosed, setDriftClosed] = useState(false);
+  const [usb, setUsb] = useState<UsbOptions | null>(null);
+  const [usbBusy, setUsbBusy] = useState(false);
+  /** The folder that already holds an answer file, while asking to replace it. */
+  const [usbReplace, setUsbReplace] = useState<string | null>(null);
 
   useEffect(() => rememberLang(lang), [lang]);
 
@@ -257,6 +291,7 @@ export default function App({
         setApi(connected);
         setSnap(await connected.snapshot());
         void refreshInstalled(connected);
+        connected.checkUpdate().then(setNewer, () => {});
       })
       .catch((error) => setFatal(error));
   }, []);
@@ -354,7 +389,71 @@ export default function App({
 
   const titleOf = (id: string) => {
     const found = byId.get(id);
-    return found ? loc(found.title) : id;
+    if (found) return loc(found.title);
+    // Switches made on the Tools page share the journal with tweaks.
+    if (id.startsWith("startup:"))
+      return t("journal.startupEntry", { name: id.slice(8).replace(/\.lnk$/i, "") });
+    if (id === "dns") return t("journal.dnsEntry");
+    return id;
+  };
+  /** A journal entry as one line: a startup switch says which way it went. */
+  const entryTitle = (entry: Step) =>
+    entry.tweak.startsWith("startup:")
+      ? t(entry.on ? "journal.startupOff" : "journal.startupOn", { name: entry.tweak.slice(8).replace(/\.lnk$/i, "") })
+      : titleOf(entry.tweak);
+
+  // The watch: put back what Windows turned back, as one more run in the journal.
+  const reapply = async () => {
+    if (!api || !snap) return;
+    setBusy(true);
+    try {
+      const result = await api.apply(snap.drifted.map((id): [string, boolean] => [id, true]));
+      setSnap(result.snapshot);
+      say(
+        result.outcome.failure
+          ? t("apply.stopped", { title: titleOf(result.outcome.failure.tweak), message: result.outcome.failure.message, n: result.outcome.applied.length })
+          : t("drift.done", { n: result.outcome.applied.length }),
+      );
+    } catch (error) {
+      say(t("apply.failed", { error: why(error) }));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const installUpdate = async () => {
+    if (!api) return;
+    setUpdating(true);
+    try {
+      await api.installUpdate();
+    } catch (error) {
+      say(t("update.failed", { error: why(error) }));
+    } finally {
+      setUpdating(false);
+    }
+  };
+
+  // The clean-install drive carries the same profile "Save profile" would write.
+  const makeUsb = async (folder: string | null, replace: boolean) => {
+    if (!api || !snap || !usb) return;
+    setUsbBusy(true);
+    setUsbReplace(null);
+    const name = profileName.trim() || t("profiles.defaultName");
+    const tweakIds = tweaks.filter(isOn).map((x) => x.id);
+    const appIds = snap.apps.filter((a) => apps.has(a.id) || isInstalled(a.id)).map((a) => a.id);
+    try {
+      const path = await api.makeUsb(name, tweakIds, appIds, usb, folder, replace);
+      if (path) {
+        setUsb(null);
+        say(t("usb.done", { path }));
+      }
+    } catch (error) {
+      const code = typeof error === "object" && error && "code" in error ? String((error as { code: unknown }).code) : "";
+      if (code === "usb_exists") setUsbReplace(String((error as { detail?: unknown }).detail ?? ""));
+      else say(t("usb.failed", { error: why(error) }));
+    } finally {
+      setUsbBusy(false);
+    }
   };
 
   const apply = async () => {
@@ -621,7 +720,7 @@ export default function App({
       )
       .finally(() => void refreshInstalled(api));
   };
-  const updating = updates?.phase === "running";
+  const updatingApps = updates?.phase === "running";
   const onApps = page === "apps";
 
   const status = onApps
@@ -665,7 +764,7 @@ export default function App({
       <div className="flex h-full flex-col">
         <header
           data-tauri-drag-region
-          className={`relative flex h-16 shrink-0 items-center gap-8 pl-8 ${api.mode === "browser" ? "pr-8" : "pr-[164px]"}`}
+          className={`header relative flex h-16 shrink-0 items-center gap-8 pl-8 ${api.mode === "browser" ? "pr-8" : "pr-[164px]"}`}
         >
           <div
             data-tauri-drag-region
@@ -674,7 +773,7 @@ export default function App({
             <Mark className="pointer-events-none h-8 w-8" />
             <span
               data-tauri-drag-region
-              className="display text-[22px] text-fg"
+              className="header-wide display text-[22px] text-fg"
             >
               Chysto
             </span>
@@ -683,20 +782,25 @@ export default function App({
             className="flex items-center gap-1.5"
             aria-label={t("nav.label")}
           >
-            {PAGES.map((id) => (
+            {PAGES.map((id) => {
+              const Icon = PAGE_ICONS[id];
+              return (
               <button
                 key={id}
                 type="button"
                 onClick={() => setPage(id)}
                 aria-current={page === id ? "page" : undefined}
-                className={`skew h-9 px-4 transition-colors ${
+                aria-label={t(`page.${id}`)}
+                title={t(`page.${id}`)}
+                className={`nav-tab skew h-9 px-4 transition-colors ${
                   page === id
                     ? "bg-lime text-onlime"
                     : "text-mute hover:text-fg"
                 }`}
               >
-                <span className="unskew display block text-[15px]">
-                  {t(`page.${id}`)}
+                <span className="unskew display flex items-center text-[15px]">
+                  <Icon size={19} weight="bold" className="nav-icon" />
+                  <span className="nav-label">{t(`page.${id}`)}</span>
                   {id === "journal" && snap.journal.length > 0 && (
                     <span className="ml-1.5 opacity-60">
                       {snap.journal.length}
@@ -707,7 +811,8 @@ export default function App({
                   )}
                 </span>
               </button>
-            ))}
+              );
+            })}
           </nav>
           <div className="ml-auto flex items-center gap-5">
             <div
@@ -735,12 +840,52 @@ export default function App({
               className="skew h-9 border border-lime/50 px-4 text-lime transition-colors hover:bg-lime hover:text-onlime"
             >
               <span className="unskew display inline-flex items-center gap-2 text-[13px]">
-                <Heart size={16} weight="fill" /> {t("support.button")}
+                <Heart size={16} weight="fill" /> <span className="header-wide">{t("support.button")}</span>
               </span>
             </button>
           </div>
           {api.mode !== "browser" && <WindowButtons />}
         </header>
+
+        {newer && (
+          <div className="flex shrink-0 items-center gap-4 bg-lime px-8 py-2.5 text-onlime">
+            <ArrowsClockwise size={18} weight="bold" />
+            <span className="display text-[14px]">{t("update.available", { version: newer.version })}</span>
+            {newer.notes && (
+              <span className="min-w-0 flex-1 truncate text-[13px] opacity-75" title={newer.notes}>
+                {newer.notes.split("\n").find((line) => line.trim() && !line.startsWith("#"))}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => void installUpdate()}
+              disabled={updating}
+              className="skew ml-auto h-8 bg-ink px-4 text-fg transition hover:brightness-125 disabled:opacity-50"
+            >
+              <span className="unskew display inline-flex text-[13px]">
+                {t(updating ? "update.working" : "update.install")}
+              </span>
+            </button>
+            <button type="button" aria-label={t("common.close")} onClick={() => setNewer(null)} className="opacity-70 hover:opacity-100">
+              <X size={18} weight="bold" />
+            </button>
+          </div>
+        )}
+        {snap.drifted.length > 0 && !driftClosed && (
+          <div className="flex shrink-0 items-center gap-4 border-b border-warn/40 bg-warn/10 px-8 py-2.5">
+            <Warning size={18} weight="fill" className="shrink-0 text-warn" />
+            <span className="min-w-0 flex-1 truncate text-[13px]">
+              <span className="font-medium text-warn">{t("drift.title", { n: snap.drifted.length })}</span>{" "}
+              <span className="text-mute">{snap.drifted.map(titleOf).join(", ")}</span>
+            </span>
+            <SkewButton onClick={() => void reapply()} disabled={busy}>
+              {t("drift.apply")}
+            </SkewButton>
+            <button type="button" aria-label={t("common.close")} onClick={() => setDriftClosed(true)} className="text-mute hover:text-fg">
+              <X size={18} weight="bold" />
+            </button>
+          </div>
+        )}
 
         {page === "settings" && (
           <div className="flex h-12 shrink-0 items-center gap-7 border-b border-line px-8">
@@ -1294,7 +1439,7 @@ export default function App({
               <p className="mb-6 max-w-[640px] text-[13px] leading-relaxed text-mute">
                 {t("profiles.intro")}
               </p>
-              <div className="mb-8 grid max-w-[760px] grid-cols-2 gap-3">
+              <div className="mb-3 grid max-w-[760px] grid-cols-2 gap-3">
                 <div className="bg-panel p-5">
                   <h2 className="display flex items-center gap-2.5 text-[16px]">
                     <DownloadSimple size={22} className="text-lime" />{" "}
@@ -1333,6 +1478,21 @@ export default function App({
                       {t("profiles.pick")}
                     </SkewButton>
                   </div>
+                </div>
+              </div>
+              <div className="mb-8 flex max-w-[760px] items-center gap-5 bg-panel p-5">
+                <Usb size={26} className="shrink-0 text-lime" />
+                <div className="min-w-0 flex-1">
+                  <h2 className="display text-[16px]">{t("usb.title")}</h2>
+                  <p className="mt-1 text-[13px] leading-relaxed text-mute">{t("usb.intro")}</p>
+                </div>
+                <div className="px-2">
+                  <SkewButton
+                    tone="ghost"
+                    onClick={() => setUsb({ region: lang === "uk" ? "ukraine" : "united_states", user: "", password: "", apps: true })}
+                  >
+                    {t("usb.open")}
+                  </SkewButton>
                 </div>
               </div>
 
@@ -1396,6 +1556,14 @@ export default function App({
               )}
             </section>
           )}
+          {page === "tools" && (
+            <Tools
+              api={api}
+              trial={snap.trial}
+              say={say}
+              onJournal={(journal) => setSnap((now) => now && { ...now, journal })}
+            />
+          )}
           {page === "journal" && (
             <section className="scroll-area flex-1 px-8 py-7">
               <h1 className="display mb-6 text-[26px]">{t("journal.title")}</h1>
@@ -1408,8 +1576,10 @@ export default function App({
                 </div>
               ) : (
                 snap.journal.map((s) => {
-                  const on = s.entries.filter((e) => e.on);
-                  const off = s.entries.filter((e) => !e.on);
+                  // Switches from the Tools page are counted apart from settings.
+                  const tools = s.entries.filter((e) => !byId.has(e.tweak));
+                  const on = s.entries.filter((e) => e.on && byId.has(e.tweak));
+                  const off = s.entries.filter((e) => !e.on && byId.has(e.tweak));
                   const writes = s.entries.reduce(
                     (n, e) => n + e.changes.length,
                     0,
@@ -1430,6 +1600,7 @@ export default function App({
                           {[
                             on.length && t("journal.on", { n: on.length }),
                             off.length && t("journal.off", { n: off.length }),
+                            tools.length && t("journal.tools", { n: tools.length }),
                             t("journal.writes", { n: writes }),
                             s.restore_point === "created" &&
                               t("journal.restorePoint"),
@@ -1441,7 +1612,7 @@ export default function App({
                             .join(" · ")}
                         </div>
                         <div className="truncate text-[13px] text-mute">
-                          {s.entries.map((e) => titleOf(e.tweak)).join(", ")}
+                          {s.entries.map(entryTitle).join(", ")}
                         </div>
                         {before && measured && (
                           <div className="mt-1 text-[12px] text-mute" title={t("journal.usageNote")}>
@@ -1667,7 +1838,7 @@ export default function App({
         <Modal
           open={updates !== null}
           title={t("updates.title")}
-          onClose={() => !updating && setUpdates(null)}
+          onClose={() => !updatingApps && setUpdates(null)}
           footer={
             updates?.phase === "list" && updates.items.length > 0 ? (
               <>
@@ -1679,8 +1850,8 @@ export default function App({
                 </SkewButton>
               </>
             ) : (
-              <SkewButton tone="ghost" disabled={updating} onClick={() => setUpdates(null)}>
-                {t(updating ? "install.wait" : "common.close")}
+              <SkewButton tone="ghost" disabled={updatingApps} onClick={() => setUpdates(null)}>
+                {t(updatingApps ? "install.wait" : "common.close")}
               </SkewButton>
             )
           }
@@ -1794,6 +1965,96 @@ export default function App({
           )}
         </Modal>
 
+        <Modal
+          open={usb !== null}
+          title={t("usb.title")}
+          onClose={() => !usbBusy && setUsb(null)}
+          footer={
+            <>
+              <button type="button" onClick={() => setUsb(null)} disabled={usbBusy} className="text-[13px] text-mute hover:text-fg">
+                {t("common.cancel")}
+              </button>
+              <SkewButton onClick={() => void makeUsb(null, false)} disabled={usbBusy || !usb?.user.trim()}>
+                <Usb size={16} weight="bold" /> {t(usbBusy ? "usb.writing" : "usb.write")}
+              </SkewButton>
+            </>
+          }
+        >
+          {usb && (
+            <div className="text-[13px]">
+              <ol className="mb-5 list-decimal space-y-1.5 pl-5 leading-relaxed text-mute">
+                <li>{t("usb.step1")}</li>
+                <li>{t("usb.step2")}</li>
+                <li>{t("usb.step3")}</li>
+              </ol>
+              <p className="mb-4 text-mute">
+                {t("usb.carries", { tweaks: tweaks.filter(isOn).length, apps: savedApps })}
+              </p>
+              <div className="mb-4 grid grid-cols-2 gap-2" role="radiogroup" aria-label={t("usb.region")}>
+                {(["ukraine", "united_states"] as const).map((region) => (
+                  <button
+                    key={region}
+                    type="button"
+                    role="radio"
+                    aria-checked={usb.region === region}
+                    onClick={() => setUsb({ ...usb, region })}
+                    className={`skew h-10 px-4 transition-colors ${usb.region === region ? "bg-lime text-onlime" : "bg-raised hover:bg-[#2a2a2a]"}`}
+                  >
+                    <span className="unskew display block text-[13px]">{t(`usb.region.${region}`)}</span>
+                  </button>
+                ))}
+              </div>
+              <label className="mb-1 block text-mute">{t("usb.user")}</label>
+              <label className="field field-ink mb-4 flex h-9 items-center px-3">
+                <input
+                  value={usb.user}
+                  onChange={(e) => setUsb({ ...usb, user: e.target.value })}
+                  maxLength={20}
+                  aria-label={t("usb.user")}
+                  className="w-full bg-transparent text-[14px] text-fg"
+                />
+              </label>
+              <label className="mb-1 block text-mute">{t("usb.password")}</label>
+              <label className="field field-ink flex h-9 items-center px-3">
+                <input
+                  type="password"
+                  value={usb.password}
+                  onChange={(e) => setUsb({ ...usb, password: e.target.value })}
+                  aria-label={t("usb.password")}
+                  autoComplete="new-password"
+                  className="w-full bg-transparent text-[14px] text-fg"
+                />
+              </label>
+              <p className="mt-2 flex gap-2 text-[12px] text-warn">
+                <Warning size={16} weight="fill" className="shrink-0" /> {t("usb.passwordNote")}
+              </p>
+              <label className="mt-4 flex items-center gap-3">
+                <input
+                  type="checkbox"
+                  checked={usb.apps}
+                  onChange={(e) => setUsb({ ...usb, apps: e.target.checked })}
+                  className="h-4 w-4 accent-[#C6F432]"
+                />
+                <span>{t("usb.apps")}</span>
+              </label>
+            </div>
+          )}
+        </Modal>
+        <Modal
+          open={usbReplace !== null}
+          title={t("usb.replaceTitle")}
+          onClose={() => setUsbReplace(null)}
+          footer={
+            <>
+              <button type="button" onClick={() => setUsbReplace(null)} className="text-[13px] text-mute hover:text-fg">
+                {t("common.cancel")}
+              </button>
+              <SkewButton onClick={() => void makeUsb(usbReplace, true)}>{t("usb.replace")}</SkewButton>
+            </>
+          }
+        >
+          <p className="text-[14px] leading-relaxed">{t("usb.replaceText", { path: usbReplace ?? "" })}</p>
+        </Modal>
         <Toast text={toast} />
       </div>
     </I18nProvider>

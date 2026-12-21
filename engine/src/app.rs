@@ -5,11 +5,16 @@ use serde::Serialize;
 
 use crate::backend::SystemBackend;
 use crate::catalog::Catalog;
-use crate::engine::{self, Outcome, Plan, Reverted, Summary};
+use crate::dns::DnsChoice;
+use crate::engine::{self, Outcome, Plan, Reverted, Step, Summary};
 use crate::journal::{Journal, Session};
 use crate::hardware::{recommend, Hardware, Recommendation};
-use crate::model::{AppEntry, Edition, Guide, Preset, Protection, Tweak, TweakState, Unavailable, Usage};
+use crate::model::{
+    AppEntry, Change, Edition, Family, Guide, Hive, NetInterface, Preset, Protection, StartupItem, StartupList, Target,
+    Tweak, TweakState, Unavailable, Usage, Value,
+};
 use crate::profile::{Loaded, Profile};
+use crate::watch;
 use crate::Error;
 
 pub struct App<B> {
@@ -54,7 +59,42 @@ pub struct Snapshot {
     pub guides: Vec<Guide>,
     /// Newest first.
     pub journal: Vec<Session>,
+    /// Tweaks the journal says are on that Windows has turned back.
+    pub drifted: Vec<String>,
 }
+
+/// A startup item and whether it may run at sign-in.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct StartupView {
+    #[serde(flatten)]
+    pub item: StartupItem,
+    pub enabled: bool,
+}
+
+/// An adapter's DNS servers, family by family, and which offered choice they are.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct DnsView {
+    pub interface: NetInterface,
+    pub servers: Vec<(Family, Option<Vec<String>>)>,
+    /// `None` when the servers were set by hand to something else.
+    pub choice: Option<DnsChoice>,
+}
+
+/// What a switch outside the catalog wrote, and the journal after it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Recorded {
+    pub outcome: Outcome,
+    /// Newest first.
+    pub journal: Vec<Session>,
+}
+
+/// The journal id of a startup item's switch.
+pub fn startup_entry(name: &str) -> String {
+    format!("startup:{name}")
+}
+
+/// The journal id of a change of DNS servers.
+pub const DNS_ENTRY: &str = "dns";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Preview {
@@ -85,7 +125,7 @@ impl<B: SystemBackend> App<B> {
     /// The state of every tweak, read from the system right now.
     pub fn snapshot(&self) -> Snapshot {
         let build = self.backend.windows_build();
-        let tweaks = self
+        let tweaks: Vec<TweakView> = self
             .catalog
             .tweaks
             .iter()
@@ -97,6 +137,13 @@ impl<B: SystemBackend> App<B> {
                 let unavailable = engine::unavailable(tweak, &self.backend);
                 TweakView { tweak: tweak.clone(), state, supported: unavailable.is_none(), unavailable, error }
             })
+            .collect();
+        let expected = watch::expected_on(&self.journal);
+        let drifted = tweaks
+            .iter()
+            .filter(|view| expected.contains(&view.tweak.id))
+            .filter(|view| view.supported && view.error.is_none() && view.state != TweakState::On)
+            .map(|view| view.tweak.id.clone())
             .collect();
         let recommended = self
             .hardware
@@ -115,7 +162,92 @@ impl<B: SystemBackend> App<B> {
             apps: self.catalog.apps.clone(),
             guides: self.catalog.guides.clone(),
             journal: self.journal.sessions.iter().rev().cloned().collect(),
+            drifted,
         }
+    }
+
+    /// The startup items and whether each may run.
+    pub fn startup(&self) -> Result<Vec<StartupView>, Error> {
+        self.backend
+            .startup_items()
+            .into_iter()
+            .map(|item| {
+                let enabled = self.backend.read(&item.target())? == Value::Startup(true);
+                Ok(StartupView { item, enabled })
+            })
+            .collect()
+    }
+
+    /// Lets a startup item run at sign-in or keeps it from running. Only an
+    /// item the system lists can be switched, and the switch goes into the
+    /// journal like any tweak.
+    pub fn set_startup(&mut self, hive: Hive, list: StartupList, name: &str, enabled: bool) -> Result<Recorded, Error> {
+        let item = self
+            .backend
+            .startup_items()
+            .into_iter()
+            .find(|item| item.hive == hive && item.list == list && item.name == name)
+            .ok_or_else(|| Error::Backend(format!("there is no startup item {name}")))?;
+        let target = item.target();
+        let before = self.backend.read(&target)?;
+        let after = Value::Startup(enabled);
+        let steps = if before == after {
+            Vec::new()
+        } else {
+            vec![Step { tweak: startup_entry(name), on: !enabled, changes: vec![Change { target, before, after }] }]
+        };
+        self.record(steps)
+    }
+
+    /// The DNS servers of every connected adapter.
+    pub fn dns(&self) -> Result<Vec<DnsView>, Error> {
+        self.backend
+            .interfaces()
+            .into_iter()
+            .map(|interface| {
+                let servers = interface
+                    .families
+                    .iter()
+                    .map(|family| {
+                        let target = Target::Dns { interface: interface.id.clone(), family: *family };
+                        match self.backend.read(&target)? {
+                            Value::Dns(servers) => Ok((*family, servers)),
+                            other => Err(Error::Backend(format!("{target} read as {other:?}"))),
+                        }
+                    })
+                    .collect::<Result<Vec<_>, Error>>()?;
+                let choice = DnsChoice::recognise(&servers);
+                Ok(DnsView { interface, servers, choice })
+            })
+            .collect()
+    }
+
+    /// Gives every connected adapter the chosen servers, as one journal run.
+    pub fn set_dns(&mut self, choice: DnsChoice) -> Result<Recorded, Error> {
+        let mut changes = Vec::new();
+        for view in self.dns()? {
+            for (family, before) in view.servers {
+                let after = choice.servers(family);
+                if before != after {
+                    let target = Target::Dns { interface: view.interface.id.clone(), family };
+                    changes.push(Change { target, before: Value::Dns(before), after: Value::Dns(after) });
+                }
+            }
+        }
+        let steps = if changes.is_empty() {
+            Vec::new()
+        } else {
+            vec![Step { tweak: DNS_ENTRY.to_string(), on: choice != DnsChoice::Automatic, changes }]
+        };
+        self.record(steps)
+    }
+
+    /// Writes steps that do not come from the catalog through the same
+    /// journal as tweaks, so they roll back the same way.
+    fn record(&mut self, steps: Vec<Step>) -> Result<Recorded, Error> {
+        let plan = Plan { steps, skipped: Vec::new() };
+        let outcome = engine::apply(&plan, &mut self.backend, &mut self.journal)?;
+        Ok(Recorded { outcome, journal: self.journal.sessions.iter().rev().cloned().collect() })
     }
 
     /// The dry run: what applying `wanted` would write.

@@ -9,12 +9,16 @@ pub mod app;
 pub mod apps;
 pub mod backend;
 pub mod catalog;
+pub mod cleanup;
+pub mod dns;
 mod embedded;
 pub mod engine;
 pub mod hardware;
 pub mod journal;
 pub mod model;
 pub mod profile;
+pub mod unattend;
+pub mod watch;
 #[cfg(windows)]
 pub mod windows;
 #[cfg(windows)]

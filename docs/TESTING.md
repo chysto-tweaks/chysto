@@ -123,3 +123,55 @@ above the taskbar; it now opens no larger than the screen's work area.
 Not covered: the effect a tweak has on what you see, a
 standard (non-administrator) account, where Windows asks for an
 administrator's password instead of "Yes".
+
+## Tools, watch and command line, 2026-12-21, Enterprise 26300
+
+`vm_test` also drives the tools: `tools` reads startup items, DNS and the
+cleanup sizes; `startup`, `dns` and `clean` write. The run went from the
+`ready` checkpoint, with the release exe copied in as `CHYSTO-portable.exe`.
+
+- **Startup.** A test item in HKCU Run that opens Notepad. Switched off: the
+  StartupApproved value became `03` and a time; after a restart Notepad did not
+  start. Rolled back from the journal: after the next restart it started again.
+- **DNS.** Cloudflare: `Resolve-DnsName` and `nslookup` went through 1.1.1.1;
+  rolled back to the address DHCP gives. The first run also set Cloudflare's
+  IPv6 servers on a network with no IPv6, and `nslookup` asked an address it
+  could not reach. IPv6 servers are now set only when the adapter holds a
+  global IPv6 address (2000::/3).
+- **Cleanup.** 298 MB of temporary files freed, nothing skipped. A file written
+  three days back was deleted; one written that minute was kept.
+- **Command line.** `help`, `status`, `apply` (6 settings on, the danger one in
+  the profile left off), `revert last` (11 changes put back; a second call says
+  "Nothing to roll back." with exit 1), a missing file (exit 1), `--quiet`.
+  Run plainly from PowerShell, a window program is not waited for and its exit
+  code is lost; piped (`| Out-Host`) or with `start /wait` it works. The help and
+  the README say so.
+- **Watch at sign-in.** The task registered as CHYSTO registers it. A restart
+  with nothing turned back: the task ran, ended with 0, no window. File
+  extensions turned back by hand, then a restart: the window opened with "Windows
+  turned 1 setting back: Show file extensions". The first run of this showed
+  the first-run setup screen from a copy that had never been opened; `--watch`
+  now always opens the app.
+
+Not covered here: a real update of the app from GitHub (the download, the hash
+check and the swap are covered by `cargo test` in `src-tauri`, over `file://`).
+
+## Clean-install drive, 2026-12-21, Windows 11 Pro 26300
+
+The drive's contents were written by CHYSTO itself (`autounattend.xml`,
+`chysto\CHYSTO-portable.exe`, `chysto\profile.chysto` with the Minimal preset)
+and given to a new VM as a DVD; Windows was laid on its disk from the ISO.
+
+- No account screens: a local `tester` account, an administrator, no Microsoft
+  account. Region uk-UA, Ukrainian and English keyboards.
+- Windows signed in on its own and ran `CHYSTO-portable.exe apply ... --quiet`
+  from the drive. The answer file Windows keeps in `Panther` has the password
+  removed, and none is left in the registry.
+- The sign-in happens on its own once more after the first restart (the
+  sign-in that ends setup does not count against `LogonCount`), then stops.
+- The first try stopped after 14 settings: Windows was still writing settings
+  of its own right after the first sign-in and changed one under CHYSTO. The
+  command line now plans what is left again and tries up to three times;
+  everything went on in the second try (journal runs 1 and 2).
+- What `apply` and `revert` say is kept in `%ProgramData%\Chysto\cli.log`,
+  since at the first sign-in there is no console to read.

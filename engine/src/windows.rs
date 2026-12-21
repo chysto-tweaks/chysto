@@ -14,13 +14,17 @@ use std::thread::sleep;
 use std::time::{Duration, Instant};
 
 use winreg::enums::{
-    HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, KEY_SET_VALUE, REG_DWORD, REG_EXPAND_SZ, REG_SZ,
+    HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, KEY_SET_VALUE, REG_BINARY, REG_DWORD, REG_EXPAND_SZ, REG_SZ,
 };
 use winreg::RegKey;
 
 use crate::apps::PackageManager;
 use crate::backend::SystemBackend;
-use crate::model::{Edition, Hive, Protection, RegValue, RestorePoint, StartType, Target, Usage, Value};
+use crate::cleanup::{Cleaned, Cleaner, FolderCleaner, Found, Places, Spot};
+use crate::model::{
+    Edition, Family, Hive, NetInterface, Protection, RegValue, RestorePoint, StartType, StartupItem, StartupList, Target,
+    Usage, Value,
+};
 use crate::winget::Winget;
 use crate::Error;
 
@@ -49,6 +53,40 @@ const TASK_ANSWER_LIFETIME: Duration = Duration::from_secs(15);
 const UNINSTALL_WAIT: Duration = Duration::from_secs(180);
 /// Where the firmware names the computer; a Hyper-V guest says so here.
 const BIOS: &str = r"HARDWARE\DESCRIPTION\System\BIOS";
+/// The programs started at sign-in, per hive.
+const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
+const RUN32: &str = r"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Run";
+/// Whether each startup item may run, as Task Manager switches it.
+const STARTUP_APPROVED: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved";
+/// Where an adapter keeps the DNS servers set by hand, one subkey per adapter GUID.
+const TCPIP_INTERFACES: [(Family, &str); 2] = [
+    (Family::V4, r"SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces"),
+    (Family::V6, r"SYSTEM\CurrentControlSet\Services\Tcpip6\Parameters\Interfaces"),
+];
+
+/// The connected physical adapters, one line each: GUID, name, description, IPv6 bound (True/False).
+/// Connected physical adapters. IPv6 counts only when the adapter holds a
+/// global address (2000::/3): public IPv6 DNS servers on a network without
+/// IPv6 would only make every lookup wait for a server it cannot reach.
+const INTERFACES: &str = "$ErrorActionPreference = 'Stop'; [Console]::OutputEncoding = [Text.Encoding]::UTF8; \
+    Get-NetAdapter -Physical | Where-Object Status -eq 'Up' | ForEach-Object { \
+    $bound = (Get-NetAdapterBinding -Name $_.Name -ComponentID ms_tcpip6 -ErrorAction SilentlyContinue).Enabled; \
+    $global = @(Get-NetIPAddress -InterfaceIndex $_.ifIndex -AddressFamily IPv6 -ErrorAction SilentlyContinue | \
+        Where-Object { $_.AddressState -eq 'Preferred' -and $_.IPAddress -match '^[23]' }).Count -gt 0; \
+    $v6 = $bound -and $global; \
+    \"{0}`t{1}`t{2}`t{3}\" -f $_.InterfaceGuid, $_.Name, $_.InterfaceDescription, [bool]$v6 }";
+
+/// Sets one address family's DNS servers of one adapter: by hand when
+/// CHYSTO_SERVERS lists them, otherwise back to what the network hands out.
+const SET_DNS: &str = "$ErrorActionPreference = 'Stop'; \
+    $adapter = Get-NetAdapter | Where-Object InterfaceGuid -eq $env:CHYSTO_GUID | Select-Object -First 1; \
+    if (-not $adapter) { throw \"no adapter $env:CHYSTO_GUID\" }; $index = $adapter.ifIndex; $family = $env:CHYSTO_FAMILY; \
+    $servers = @($env:CHYSTO_SERVERS -split ',' | Where-Object { $_ }); \
+    function Check { if ($LASTEXITCODE) { throw \"netsh failed with $LASTEXITCODE\" } }; \
+    if ($servers.Count -eq 0) { netsh interface $family set dnsservers name=$index source=dhcp | Out-Null; Check } \
+    else { netsh interface $family set dnsservers name=$index source=static address=$($servers[0]) register=primary validate=no | Out-Null; Check; \
+    for ($i = 1; $i -lt $servers.Count; $i++) { netsh interface $family add dnsservers name=$index address=$($servers[$i]) index=$($i + 1) validate=no | Out-Null; Check } }; \
+    Clear-DnsClientCache";
 
 #[derive(Debug, Default)]
 pub struct WindowsBackend {
@@ -282,6 +320,114 @@ impl WindowsBackend {
     }
 }
 
+/// The approvals key and the value's place in it for one startup item.
+fn approved_key(list: StartupList) -> String {
+    let name = match list {
+        StartupList::Run => "Run",
+        StartupList::Run32 => "Run32",
+        StartupList::Folder => "StartupFolder",
+    };
+    format!(r"{STARTUP_APPROVED}\{name}")
+}
+
+/// The Startup folder of a hive: the user's own for HKCU, everyone's for HKLM.
+fn startup_folder(hive: Hive) -> Option<std::path::PathBuf> {
+    let (variable, rest) = match hive {
+        Hive::Hkcu => ("APPDATA", r"Microsoft\Windows\Start Menu\Programs\Startup"),
+        Hive::Hklm => ("ProgramData", r"Microsoft\Windows\Start Menu\Programs\StartUp"),
+    };
+    std::env::var_os(variable).map(|root| std::path::Path::new(&root).join(rest))
+}
+
+/// Whether a startup item may run. The first byte of its approval is even
+/// when it may; no approval at all means nobody switched it off.
+fn read_startup(hive: Hive, list: StartupList, name: &str) -> Result<bool, Error> {
+    let Some(key) = open(hive, &approved_key(list))? else { return Ok(true) };
+    match key.get_raw_value(name) {
+        Ok(raw) => Ok(raw.bytes.first().is_none_or(|byte| byte % 2 == 0)),
+        Err(error) if error.kind() == ErrorKind::NotFound => Ok(true),
+        Err(error) => Err(error.into()),
+    }
+}
+
+/// Writes the approval as Task Manager does: 02 to let it run, 03 and the
+/// time of the change to keep it from running.
+fn write_startup(hive: Hive, list: StartupList, name: &str, enabled: bool) -> Result<(), Error> {
+    let mut bytes = vec![0u8; 12];
+    if enabled {
+        bytes[0] = 2;
+    } else {
+        bytes[0] = 3;
+        // A FILETIME: hundreds of nanoseconds since 1601.
+        let since_1601 = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_nanos() as u64 / 100)
+            + 116_444_736_000_000_000;
+        bytes[4..].copy_from_slice(&since_1601.to_le_bytes());
+    }
+    let (key, _) = root(hive).create_subkey(approved_key(list))?;
+    key.set_raw_value(name, &winreg::RegValue { bytes: bytes.into(), vtype: REG_BINARY })?;
+    Ok(())
+}
+
+/// Every startup item in the Run keys and the Startup folders.
+pub fn startup_items() -> Vec<StartupItem> {
+    let mut items = Vec::new();
+    for (hive, list, key) in [
+        (Hive::Hkcu, StartupList::Run, RUN),
+        (Hive::Hklm, StartupList::Run, RUN),
+        (Hive::Hklm, StartupList::Run32, RUN32),
+    ] {
+        let Ok(Some(run)) = open(hive, key) else { continue };
+        for name in run.enum_values().filter_map(Result::ok).map(|(name, _)| name) {
+            if let Ok(command) = run.get_value::<String, _>(&name) {
+                items.push(StartupItem { hive, list, name, command });
+            }
+        }
+    }
+    for hive in [Hive::Hkcu, Hive::Hklm] {
+        let Some(folder) = startup_folder(hive) else { continue };
+        let Ok(entries) = std::fs::read_dir(&folder) else { continue };
+        for entry in entries.filter_map(Result::ok) {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if name.eq_ignore_ascii_case("desktop.ini") || !entry.path().is_file() {
+                continue;
+            }
+            items.push(StartupItem { hive, list: StartupList::Folder, command: entry.path().display().to_string(), name });
+        }
+    }
+    items
+}
+
+/// The DNS servers an adapter has set by hand for one family; `None` when it
+/// takes them from the network.
+fn read_dns(interface: &str, family: Family) -> Result<Option<Vec<String>>, Error> {
+    let (_, key) = TCPIP_INTERFACES.iter().find(|(f, _)| *f == family).expect("both families are listed");
+    let servers = match read_registry(Hive::Hklm, &format!(r"{key}\{interface}"), "NameServer")? {
+        Some(RegValue::String(text)) => {
+            text.split([',', ' ']).filter(|server| !server.is_empty()).map(str::to_string).collect::<Vec<_>>()
+        }
+        _ => Vec::new(),
+    };
+    Ok((!servers.is_empty()).then_some(servers))
+}
+
+/// The connected physical network adapters.
+pub fn interfaces() -> Vec<NetInterface> {
+    let Ok(text) = powershell(INTERFACES, &[]) else { return Vec::new() };
+    text.lines()
+        .filter_map(|line| {
+            let mut parts = line.trim_end().split('\t');
+            let (id, name, description, v6) = (parts.next()?, parts.next()?, parts.next()?, parts.next()?);
+            let mut families = vec![Family::V4];
+            if v6.eq_ignore_ascii_case("true") {
+                families.push(Family::V6);
+            }
+            Some(NetInterface { id: id.to_string(), name: name.to_string(), description: description.to_string(), families })
+        })
+        .collect()
+}
+
 fn open(hive: Hive, key: &str) -> Result<Option<RegKey>, Error> {
     open_with(hive, key, KEY_READ)
 }
@@ -313,8 +459,18 @@ impl SystemBackend for WindowsBackend {
         usage()
     }
 
+    fn startup_items(&self) -> Vec<StartupItem> {
+        startup_items()
+    }
+
+    fn interfaces(&self) -> Vec<NetInterface> {
+        interfaces()
+    }
+
     fn read(&self, target: &Target) -> Result<Value, Error> {
         match target {
+            Target::Startup { hive, list, name } => Ok(Value::Startup(read_startup(*hive, *list, name)?)),
+            Target::Dns { interface, family } => Ok(Value::Dns(read_dns(interface, *family)?)),
             Target::Registry { hive, key, name } => Ok(Value::Reg(read_registry(*hive, key, name)?)),
             Target::Service { name } => {
                 let start = read_registry(Hive::Hklm, &format!(r"{SERVICES}\{name}"), "Start")?;
@@ -438,6 +594,15 @@ impl SystemBackend for WindowsBackend {
             }
             (Target::PowerPlan, Value::PowerPlan(plan)) => tool("powercfg.exe", &["/setactive", plan]).map(drop),
             (Target::Program { id, key }, Value::Program(installed)) => self.write_program(id, key, *installed),
+            (Target::Startup { hive, list, name }, Value::Startup(enabled)) => {
+                write_startup(*hive, *list, name, *enabled)
+            }
+            (Target::Dns { interface, family }, Value::Dns(servers)) => {
+                let family = if *family == Family::V4 { "ipv4" } else { "ipv6" };
+                let servers = servers.as_deref().unwrap_or_default().join(",");
+                powershell(SET_DNS, &[("CHYSTO_GUID", interface), ("CHYSTO_FAMILY", family), ("CHYSTO_SERVERS", &servers)])
+                    .map(drop)
+            }
             (target, value) => Err(Error::Backend(format!("{target} cannot hold {value:?}"))),
         }
     }
@@ -487,4 +652,118 @@ pub fn usage() -> Option<Usage> {
 /// Seconds since Windows started.
 pub fn uptime_secs() -> u64 {
     unsafe { windows_sys::Win32::System::SystemInformation::GetTickCount64() / 1000 }
+}
+
+/// Reads `%NAME%` from the environment as a path, or the fallback.
+fn env_path(name: &str, fallback: &str) -> std::path::PathBuf {
+    std::env::var_os(name).map_or_else(|| fallback.into(), Into::into)
+}
+
+/// The cleanup of the real Windows.
+#[derive(Debug, Default)]
+pub struct WindowsCleaner;
+
+impl WindowsCleaner {
+    fn folders() -> FolderCleaner {
+        let windows = env_path("SystemRoot", r"C:\Windows");
+        let local = env_path("LOCALAPPDATA", "");
+        let data = env_path("ProgramData", r"C:\ProgramData");
+        let wer = data.join(r"Microsoft\Windows\WER");
+        let places: Vec<(Spot, Places)> = vec![
+            (Spot::Temp, vec![(std::env::temp_dir(), None), (windows.join("Temp"), None)]),
+            (Spot::UpdateCache, vec![(windows.join(r"SoftwareDistribution\Download"), None)]),
+            (Spot::Thumbnails, vec![(local.join(r"Microsoft\Windows\Explorer"), Some("thumbcache_"))]),
+            (
+                Spot::CrashReports,
+                vec![
+                    (wer.join("ReportArchive"), None),
+                    (wer.join("ReportQueue"), None),
+                    (local.join("CrashDumps"), None),
+                    (windows.join("Minidump"), None),
+                ],
+            ),
+        ];
+        FolderCleaner { places, min_age: crate::cleanup::MIN_AGE }
+    }
+
+    fn windows_old() -> std::path::PathBuf {
+        let drive = std::env::var("SystemDrive").unwrap_or_else(|_| "C:".to_string());
+        std::path::PathBuf::from(format!(r"{drive}\Windows.old"))
+    }
+}
+
+fn recycle_bin() -> Option<(u64, u64)> {
+    use windows_sys::Win32::UI::Shell::{SHQueryRecycleBinW, SHQUERYRBINFO};
+    let mut info: SHQUERYRBINFO = unsafe { std::mem::zeroed() };
+    info.cbSize = std::mem::size_of::<SHQUERYRBINFO>() as u32;
+    (unsafe { SHQueryRecycleBinW(std::ptr::null(), &mut info) } >= 0).then(|| (info.i64Size.max(0) as u64, info.i64NumItems.max(0) as u64))
+}
+
+fn empty_recycle_bin() -> Result<(), String> {
+    use windows_sys::Win32::UI::Shell::{SHEmptyRecycleBinW, SHERB_NOCONFIRMATION, SHERB_NOPROGRESSUI, SHERB_NOSOUND};
+    let result = unsafe {
+        SHEmptyRecycleBinW(std::ptr::null_mut(), std::ptr::null(), SHERB_NOCONFIRMATION | SHERB_NOPROGRESSUI | SHERB_NOSOUND)
+    };
+    // An empty bin answers with an error code of its own; that is no failure.
+    if result >= 0 || result == 0x8000FFFFu32 as i32 { Ok(()) } else { Err(format!("Windows answered 0x{result:08X}")) }
+}
+
+fn delivery_optimization_size() -> u64 {
+    powershell("(Get-DeliveryOptimizationPerfSnap).CacheSizeBytes", &[]).ok().and_then(|text| text.trim().parse().ok()).unwrap_or(0)
+}
+
+impl Cleaner for WindowsCleaner {
+    fn scan(&self) -> Vec<Found> {
+        let mut found = Self::folders().scan();
+        found.push(Found { spot: Spot::DeliveryOptimization, bytes: delivery_optimization_size(), files: 0 });
+        let (bytes, files) = recycle_bin().unwrap_or((0, 0));
+        found.push(Found { spot: Spot::RecycleBin, bytes, files });
+        let old = Self::windows_old();
+        if old.exists() {
+            let (bytes, files) = crate::cleanup::measure(&old, None, std::time::Duration::ZERO);
+            found.push(Found { spot: Spot::WindowsOld, bytes, files });
+        }
+        found
+    }
+
+    fn clean(&mut self, spots: &[Spot]) -> Vec<Cleaned> {
+        let mut done = Self::folders().clean(spots);
+        let failed = |spot, error: String| Cleaned { spot, freed: 0, skipped: 0, error: Some(error) };
+        if spots.contains(&Spot::DeliveryOptimization) {
+            let before = delivery_optimization_size();
+            done.push(match powershell("Delete-DeliveryOptimizationCache -Force", &[]) {
+                Ok(_) => Cleaned {
+                    spot: Spot::DeliveryOptimization,
+                    freed: before.saturating_sub(delivery_optimization_size()),
+                    skipped: 0,
+                    error: None,
+                },
+                Err(error) => failed(Spot::DeliveryOptimization, error.to_string()),
+            });
+        }
+        if spots.contains(&Spot::RecycleBin) {
+            let (bytes, _) = recycle_bin().unwrap_or((0, 0));
+            done.push(match empty_recycle_bin() {
+                Ok(()) => Cleaned { spot: Spot::RecycleBin, freed: bytes, skipped: 0, error: None },
+                Err(error) => failed(Spot::RecycleBin, error),
+            });
+        }
+        let old = Self::windows_old();
+        if spots.contains(&Spot::WindowsOld) && old.exists() {
+            // Windows.old belongs to the system and TrustedInstaller: take it
+            // over for the Administrators group first, then delete it.
+            let path = old.display().to_string();
+            let taken = tool("takeown.exe", &["/F", &path, "/R", "/A", "/D", "Y"])
+                .and_then(|_| tool("icacls.exe", &[&path, "/grant", "*S-1-5-32-544:F", "/T", "/C", "/Q"]));
+            done.push(match taken {
+                Ok(_) => {
+                    let (freed, skipped) = crate::cleanup::empty(&old, None, std::time::Duration::ZERO);
+                    let _ = std::fs::remove_dir(&old);
+                    Cleaned { spot: Spot::WindowsOld, freed, skipped, error: None }
+                }
+                Err(error) => failed(Spot::WindowsOld, error.to_string()),
+            });
+        }
+        done
+    }
 }

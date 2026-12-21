@@ -4,7 +4,7 @@
 // planning, journal values and rollback rules live in the Rust engine.
 // Programs are never installed and profiles never reach a file here.
 
-import type { Action, Api, Change, InstallReport, LoadedProfile, Preview, Session, Snapshot, Target, Value, Wanted } from "../api";
+import type { Action, Api, Change, DnsChoice, Found, InstallReport, LoadedProfile, Preview, Recorded, Session, Snapshot, StartupItem, Target, Value, Wanted } from "../api";
 import raw from "./snapshot.json";
 
 function target(a: Action): Target {
@@ -37,6 +37,38 @@ export function mockApi(): Api {
   let lastId = 0;
   const present = new Set(["7zip.7zip", "git.git", "valve.steam"]);
   let saved: { name: string; tweaks: string[]; apps: string[] } | null = null;
+  // The browser preview shows the banners when asked: ?update, ?drift.
+  const ask = new URLSearchParams(window.location.search);
+  if (ask.has("drift")) snap.drifted = snap.tweaks.filter((t) => t.risk === "safe").slice(0, 3).map((t) => t.id);
+  const startup: StartupItem[] = [
+    { hive: "HKCU", list: "run", name: "Steam", command: '"C:\\Program Files (x86)\\Steam\\steam.exe" -silent', enabled: true },
+    { hive: "HKCU", list: "run", name: "Discord", command: "C:\\Users\\demo\\AppData\\Local\\Discord\\Update.exe --processStart Discord.exe", enabled: true },
+    { hive: "HKCU", list: "run", name: "OneDrive", command: '"C:\\Users\\demo\\AppData\\Local\\Microsoft\\OneDrive\\OneDrive.exe" /background', enabled: false },
+    { hive: "HKLM", list: "run", name: "RtkAudUService", command: "C:\\Windows\\System32\\RtkAudUService64.exe -background", enabled: true },
+    { hive: "HKLM", list: "run32", name: "Adobe Updater", command: "C:\\Program Files (x86)\\Common Files\\Adobe\\ARM\\AdobeARM.exe", enabled: true },
+    { hive: "HKCU", list: "folder", name: "Ollama.lnk", command: "C:\\Users\\demo\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\Ollama.lnk", enabled: true },
+  ];
+  let dns: DnsChoice = "automatic";
+  const DNS_SERVERS: Record<DnsChoice, string[] | null> = {
+    automatic: null,
+    cloudflare: ["1.1.1.1", "1.0.0.1"],
+    quad9: ["9.9.9.9", "149.112.112.112"],
+    adguard: ["94.140.14.14", "94.140.15.15"],
+  };
+  let found: Found[] = [
+    { spot: "temp", bytes: 3_214_000_000, files: 18412 },
+    { spot: "update_cache", bytes: 1_048_000_000, files: 37 },
+    { spot: "delivery_optimization", bytes: 1_975_000_000, files: 0 },
+    { spot: "thumbnails", bytes: 152_000_000, files: 15 },
+    { spot: "crash_reports", bytes: 372_000_000, files: 13 },
+    { spot: "recycle_bin", bytes: 845_000_000, files: 41 },
+  ];
+  /** Puts a switch from the Tools page into the demo journal. */
+  const record = (tweak: string, on: boolean, changes: Change[]): Recorded => {
+    const session = ++lastId;
+    snap.journal.unshift({ id: session, time: Math.floor(Date.now() / 1000), reverted: false, restore_point: "trial", entries: [{ tweak, on, changes }] });
+    return { outcome: { session, restore_point: "trial", applied: [tweak], failure: null }, journal: structuredClone(snap.journal) };
+  };
 
   const plan = (wanted: Wanted): Preview => {
     const result: Preview = {
@@ -98,6 +130,17 @@ export function mockApi(): Api {
       if (!session.reverted) {
         for (const entry of session.entries) {
           setState(entry.tweak, !entry.on);
+          for (const change of entry.changes) {
+            if (typeof change.target === "object" && "startup" in change.target && "startup" in change.before) {
+              const { name } = change.target.startup;
+              const item = startup.find((s) => s.name === name);
+              if (item) item.enabled = change.before.startup;
+            }
+            if ("dns" in change.before) {
+              const servers = JSON.stringify(change.before.dns);
+              dns = (Object.keys(DNS_SERVERS) as DnsChoice[]).find((c) => JSON.stringify(DNS_SERVERS[c]) === servers) ?? "automatic";
+            }
+          }
           restored += entry.changes.length;
         }
         session.reverted = true;
@@ -174,6 +217,57 @@ export function mockApi(): Api {
     openLink: async (uri) => {
       const listed = snap.guides.some((g) => g.step.some((s) => s.link?.uri === uri));
       if (!listed) throw new Error(`${uri} is not a link from a guide`);
+    },
+    startupItems: async () => {
+      await wait(300);
+      return structuredClone(startup);
+    },
+    setStartup: async (item, enabled) => {
+      const found = startup.find((s) => s.name === item.name && s.hive === item.hive && s.list === item.list);
+      if (!found) throw new Error(`there is no startup item ${item.name}`);
+      const target: Target = { startup: { hive: item.hive, list: item.list, name: item.name } };
+      const recorded = record(`startup:${item.name}`, !enabled, [{ target, before: { startup: found.enabled }, after: { startup: enabled } }]);
+      found.enabled = enabled;
+      return recorded;
+    },
+    dnsState: async () => {
+      await wait(300);
+      const servers = DNS_SERVERS[dns];
+      return [
+        {
+          interface: { id: "{demo}", name: "Ethernet", description: "Realtek PCIe GbE Family Controller", families: ["v4"] },
+          servers: [["v4", servers]],
+          choice: dns,
+        },
+      ];
+    },
+    setDns: async (choice) => {
+      const target: Target = { dns: { interface: "{demo}", family: "v4" } };
+      const recorded = record("dns", choice !== "automatic", [{ target, before: { dns: DNS_SERVERS[dns] }, after: { dns: DNS_SERVERS[choice] } }]);
+      dns = choice;
+      return recorded;
+    },
+    cleanupScan: async () => {
+      await wait(800);
+      return structuredClone(found);
+    },
+    cleanupRun: async () => {
+      throw { code: "trial_only", detail: "" };
+    },
+    makeUsb: async (_name, _tweaks, _apps, options, folder) => {
+      await wait(500);
+      if (!options.user.trim()) throw { code: "usb_bad_user", detail: "" };
+      return folder ?? "E:\\";
+    },
+    about: async () => ({ version: "0.1.0", installed: true, check_updates: true, watch_at_logon: false }),
+    setCheckUpdates: async () => {},
+    setWatchAtLogon: async () => {
+      throw { code: "trial_only", detail: "" };
+    },
+    checkUpdate: async () =>
+      ask.has("update") ? { version: "0.2.0", notes: "Демо: нова версія з виправленнями." } : null,
+    installUpdate: async () => {
+      throw { code: "update_demo", detail: "" };
     },
   };
 }

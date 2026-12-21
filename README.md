@@ -2,7 +2,7 @@
 
 **A clean Windows on day one.** CHYSTO removes the junk that ships with Windows 11, turns off tracking and ads, installs your apps in one go, and keeps it all in a profile file that moves with you to the next installation.
 
-[Українською](README.uk.md)
+[Українською](README.uk.md) · [Website](https://chysto-tweaks.voloshyn.space)
 
 ![The CHYSTO window](docs/screenshot-en.png)
 
@@ -40,6 +40,8 @@ Version 0.1.0 is a preview, and it is honest about what it does:
 - **Updates.** CHYSTO checks GitHub for a new version at start. An installed copy downloads it, checks its SHA-256 and replaces itself; a portable copy opens the download page. The check can be turned off.
 
 Every setting says in plain words what it changes and how it can be undone: an exact rollback, a reinstall, or no way back.
+
+![The Tools tab: startup programs, DNS, disk cleanup](docs/screenshot-tools-en.png)
 
 ## What it will never do
 

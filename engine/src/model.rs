@@ -219,6 +219,8 @@ pub enum Target {
     Startup { hive: Hive, list: StartupList, name: String },
     /// The DNS servers of one adapter for one address family.
     Dns { interface: String, family: Family },
+    /// What Windows knows about encrypting DNS (DNS over HTTPS) to one server address.
+    Doh { server: String },
 }
 
 impl fmt::Display for Target {
@@ -243,6 +245,7 @@ impl fmt::Display for Target {
                 let family = if *family == Family::V4 { "IPv4" } else { "IPv6" };
                 write!(f, "{family} DNS of adapter {interface}")
             }
+            Target::Doh { server } => write!(f, "DNS over HTTPS for {server}"),
         }
     }
 }
@@ -268,6 +271,18 @@ pub enum Value {
     Startup(bool),
     /// The servers set by hand, in order. `None`: the network hands them out (DHCP).
     Dns(Option<Vec<String>>),
+    /// `None`: Windows has no DNS over HTTPS entry for the server.
+    Doh(Option<DohServer>),
+}
+
+/// A DNS over HTTPS entry, as `Get-DnsClientDohServerAddress` lists it.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct DohServer {
+    pub template: String,
+    /// Windows encrypts every lookup sent to this server when an adapter uses it.
+    pub auto_upgrade: bool,
+    /// When encrypting fails, Windows asks the server unencrypted instead of failing.
+    pub fallback: bool,
 }
 
 impl Value {

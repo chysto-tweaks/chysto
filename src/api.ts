@@ -27,6 +27,7 @@ export type Target =
   | { program: { id: string; key: string } }
   | { startup: { hive: Hive; list: StartupList; name: string } }
   | { dns: { interface: string; family: Family } }
+  | { doh: { server: string } }
   | "power_plan";
 
 /** `null` means the value, service or task does not exist. */
@@ -44,7 +45,9 @@ export type Value =
   /** `true` when the startup item may run at sign-in. */
   | { startup: boolean }
   /** Servers set by hand; `null` means the network hands them out. */
-  | { dns: string[] | null };
+  | { dns: string[] | null }
+  /** `null` when Windows has no DNS over HTTPS entry for the server. */
+  | { doh: { template: string; auto_upgrade: boolean; fallback: boolean } | null };
 
 /** Which list a startup item comes from. */
 export type StartupList = "run" | "run32" | "folder";
@@ -67,6 +70,14 @@ export interface DnsView {
   servers: [Family, string[] | null][];
   /** `null` when set by hand to servers CHYSTO does not offer. */
   choice: DnsChoice | null;
+  /** Windows sends the lookups to these servers over HTTPS. */
+  encrypted: boolean;
+}
+
+/** The DNS a profile carries. */
+export interface ProfileDns {
+  choice: DnsChoice;
+  encrypted: boolean;
 }
 
 /** A place the cleanup can empty. */
@@ -92,6 +103,38 @@ export interface Cleaned {
   error: string | null;
 }
 
+/** How the computer is doing. Read only. */
+export interface Health {
+  battery: { name: string; design_mwh: number; full_mwh: number; cycles: number | null; health_pct: number } | null;
+  disks: Disk[];
+  devices: { name: string; class: string; code: number; no_driver: boolean }[];
+}
+
+export interface Disk {
+  name: string;
+  kind: "ssd" | "hdd" | "unknown";
+  bus: string;
+  size_gb: number;
+  health: "healthy" | "warning" | "unhealthy" | "unknown";
+  /** Read with administrator rights only. */
+  wear_pct: number | null;
+  temperature_c: number | null;
+  hours: number | null;
+}
+
+/** Where a program registered its uninstaller. */
+export type ProgramRoot = "user" | "machine" | "machine32";
+
+/** A program on this computer, as Settings lists it under Installed apps. */
+export interface InstalledProgram {
+  root: ProgramRoot;
+  key: string;
+  name: string;
+  publisher: string | null;
+  version: string | null;
+  size_kb: number | null;
+}
+
 /** What a switch outside the catalog wrote, and the journal after it. */
 export interface Recorded {
   outcome: Applied["outcome"];
@@ -103,8 +146,12 @@ export interface About {
   version: string;
   /** The installed copy, which can update itself. */
   installed: boolean;
+  /** Installed for the whole computer from the MSI package; the administrator updates it. */
+  managed: boolean;
   check_updates: boolean;
   watch_at_logon: boolean;
+  /** The safe spots are emptied every week. */
+  cleanup_weekly: boolean;
 }
 
 /** A newer release on GitHub. */
@@ -238,6 +285,9 @@ export interface LoadedProfile {
   unknown_tweaks: string[];
   apps: string[];
   unknown_apps: string[];
+  dns: ProfileDns | null;
+  /** Startup items to switch off where this computer has them. */
+  startup_off: string[];
 }
 
 export interface Hardware {
@@ -362,7 +412,15 @@ export interface Api {
   startupItems(): Promise<StartupItem[]>;
   setStartup(item: StartupItem, enabled: boolean): Promise<Recorded>;
   dnsState(): Promise<DnsView[]>;
-  setDns(choice: DnsChoice): Promise<Recorded>;
+  setDns(choice: DnsChoice, encrypted: boolean): Promise<Recorded>;
+  /** Sets a profile's DNS and switches off its startup items, as one journal run. */
+  applyProfileExtras(dns: ProfileDns | null, startupOff: string[]): Promise<Recorded>;
+  /** Battery, disks and problem devices. Reads only; takes a few seconds. */
+  pcHealth(): Promise<Health>;
+  /** The programs a person can remove. Reads only. */
+  installedPrograms(): Promise<InstalledProgram[]>;
+  /** Runs the program's own uninstaller. Cannot be undone; refused in trial mode. */
+  uninstallProgram(program: InstalledProgram): Promise<void>;
   /** How much each place holds. Reads only; takes a few seconds. */
   cleanupScan(): Promise<Found[]>;
   /** Deletes for good. Refused in trial mode. */
@@ -382,6 +440,7 @@ export interface Api {
   about(): Promise<About>;
   setCheckUpdates(on: boolean): Promise<void>;
   setWatchAtLogon(on: boolean): Promise<void>;
+  setCleanupWeekly(on: boolean): Promise<void>;
   /** A newer release, or `null`. Never fails loudly: no network means nothing new. */
   checkUpdate(): Promise<UpdateInfo | null>;
   /** Updates the installed copy and restarts it; a portable copy opens the release page. */
@@ -417,7 +476,11 @@ export async function connect(): Promise<Api> {
       setStartup: (item, enabled) =>
         invoke("set_startup", { hive: item.hive, list: item.list, name: item.name, enabled }),
       dnsState: () => invoke("dns_state"),
-      setDns: (choice) => invoke("set_dns", { choice }),
+      setDns: (choice, encrypted) => invoke("set_dns", { choice, encrypted }),
+      applyProfileExtras: (dns, startupOff) => invoke("apply_profile_extras", { dns, startupOff }),
+      pcHealth: () => invoke("pc_health"),
+      installedPrograms: () => invoke("installed_programs"),
+      uninstallProgram: (program) => invoke("uninstall_program", { root: program.root, key: program.key }),
       cleanupScan: () => invoke("cleanup_scan"),
       cleanupRun: (spots) => invoke("cleanup_run", { spots }),
       makeUsb: (name, tweaks, apps, options, folder, replace) =>
@@ -425,6 +488,7 @@ export async function connect(): Promise<Api> {
       about: () => invoke("about"),
       setCheckUpdates: (on) => invoke("set_check_updates", { on }),
       setWatchAtLogon: (on) => invoke("set_watch_at_logon", { on }),
+      setCleanupWeekly: (on) => invoke("set_cleanup_weekly", { on }),
       checkUpdate: () => invoke("check_update"),
       installUpdate: () => invoke("install_update"),
     };

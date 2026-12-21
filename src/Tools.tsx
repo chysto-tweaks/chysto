@@ -6,10 +6,14 @@ import { useEffect, useState } from "react";
 import {
   ArrowsClockwise,
   Broom,
+  CalendarCheck,
   Eye,
   Globe,
   Info,
+  LockKey,
+  MagnifyingGlass,
   RocketLaunch,
+  Trash,
   Warning,
 } from "@phosphor-icons/react";
 import type {
@@ -19,6 +23,7 @@ import type {
   DnsChoice,
   DnsView,
   Found,
+  InstalledProgram,
   Session,
   Spot,
   StartupItem,
@@ -72,6 +77,7 @@ export default function Tools({
           <AboutPanel api={api} trial={trial} say={say} />
         </div>
         <Cleanup api={api} trial={trial} say={say} />
+        <Programs api={api} trial={trial} say={say} />
       </div>
     </section>
   );
@@ -252,15 +258,33 @@ function Dns({
   // Every adapter gets the same servers, so one shared choice is shown.
   const choices = new Set(views?.map((v) => v.choice));
   const current = choices.size === 1 ? [...choices][0] : null;
+  const encrypted = !!views?.length && views.every((v) => v.encrypted);
+  const canEncrypt = current !== null && current !== "automatic";
 
   const choose = async (choice: DnsChoice) => {
     if (choice === current) return;
     setBusy(true);
     try {
-      const recorded = await api.setDns(choice);
+      // A new provider keeps the encryption as it was.
+      const recorded = await api.setDns(choice, choice !== "automatic" && encrypted);
       onJournal(recorded.journal);
       await load();
       say(t("dns.done", { name: t(`dns.${choice}`) }));
+    } catch (e) {
+      say(t("dns.failed", { error: why(e) }));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const encrypt = async (on: boolean) => {
+    if (!current) return;
+    setBusy(true);
+    try {
+      const recorded = await api.setDns(current, on);
+      onJournal(recorded.journal);
+      await load();
+      say(t(on ? "dns.encryptOn" : "dns.encryptOff"));
     } catch (e) {
       say(t("dns.failed", { error: why(e) }));
     } finally {
@@ -307,6 +331,21 @@ function Dns({
           );
         })}
       </div>
+      <div className="mt-3 flex items-start gap-4 border-t border-line pt-3">
+        <LockKey size={20} className={`mt-0.5 shrink-0 ${encrypted ? "text-lime" : "text-mute"}`} />
+        <div className="min-w-0 flex-1">
+          <div className="text-[14px] font-medium">{t("dns.encrypt")}</div>
+          <div className="text-[12px] leading-relaxed text-mute">
+            {t(canEncrypt ? "dns.encryptNote" : "dns.encryptNeedsChoice")}
+          </div>
+        </div>
+        <Toggle
+          on={encrypted}
+          disabled={busy || !canEncrypt}
+          onChange={(on) => void encrypt(on)}
+          label={t("dns.encrypt")}
+        />
+      </div>
       {views && current === null && views.length > 0 && (
         <p className="mt-3 text-[12px] text-warn">
           {t("dns.custom", {
@@ -338,6 +377,21 @@ function Cleanup({
   const [confirm, setConfirm] = useState(false);
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<Cleaned[] | null>(null);
+  const [weekly, setWeekly] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    api.about().then((about) => setWeekly(about.cleanup_weekly), () => {});
+  }, [api]);
+
+  const setWeeklyOn = async (on: boolean) => {
+    try {
+      await api.setCleanupWeekly(on);
+      setWeekly(on);
+      say(t(on ? "cleanup.weeklyOn" : "cleanup.weeklyOff"));
+    } catch (e) {
+      say(t("cleanup.weeklyFailed", { error: why(e) }));
+    }
+  };
 
   const scan = async () => {
     setScanning(true);
@@ -452,6 +506,21 @@ function Cleanup({
           </div>
         </>
       )}
+      <div className="mt-4 flex items-start gap-4 border-t border-line pt-4">
+        <CalendarCheck size={20} className={`mt-0.5 shrink-0 ${weekly ? "text-lime" : "text-mute"}`} />
+        <div className="min-w-0 flex-1">
+          <div className="text-[14px] font-medium">{t("cleanup.weekly")}</div>
+          <div className="text-[12px] leading-relaxed text-mute">
+            {t(trial ? "cleanup.weeklyTrial" : "cleanup.weeklyNote")}
+          </div>
+        </div>
+        <Toggle
+          on={weekly ?? false}
+          disabled={weekly === null || trial}
+          onChange={(on) => void setWeeklyOn(on)}
+          label={t("cleanup.weekly")}
+        />
+      </div>
       <Modal
         open={confirm}
         danger
@@ -487,6 +556,135 @@ function Cleanup({
             {t("cleanup.windowsOldWarning")}
           </p>
         )}
+      </Modal>
+    </Panel>
+  );
+}
+
+function Programs({
+  api,
+  trial,
+  say,
+}: {
+  api: Api;
+  trial: boolean;
+  say: (text: string) => void;
+}) {
+  const { t, why } = useI18n();
+  const [list, setList] = useState<InstalledProgram[] | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const [query, setQuery] = useState("");
+  const [confirm, setConfirm] = useState<InstalledProgram | null>(null);
+  const [removing, setRemoving] = useState<string | null>(null);
+
+  const load = () =>
+    api.installedPrograms().then(
+      (found) => {
+        setList(found);
+        setError(null);
+      },
+      (e) => setError(e),
+    );
+  useEffect(() => {
+    void load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [api]);
+
+  const remove = async (program: InstalledProgram) => {
+    setConfirm(null);
+    setRemoving(program.key);
+    try {
+      await api.uninstallProgram(program);
+      say(t("programs.removed", { name: program.name }));
+    } catch (e) {
+      say(t("programs.failed", { name: program.name, error: why(e) }));
+    } finally {
+      setRemoving(null);
+      void load();
+    }
+  };
+
+  const needle = query.trim().toLowerCase();
+  const shown = (list ?? []).filter(
+    (p) => !needle || p.name.toLowerCase().includes(needle) || (p.publisher ?? "").toLowerCase().includes(needle),
+  );
+  return (
+    <Panel
+      icon={Trash}
+      title={t("programs.title")}
+      sub={
+        list
+          ? t("programs.count", { n: list.length })
+          : error
+            ? t("programs.loadFailed", { error: why(error) })
+            : t("common.loading")
+      }
+      wide
+      aside={
+        <label className="field skew h-8 w-56 px-3">
+          <span className="unskew flex h-full items-center gap-2">
+            <MagnifyingGlass size={15} />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t("programs.search")}
+              className="w-full bg-transparent text-[13px] text-fg placeholder:text-mute"
+            />
+          </span>
+        </label>
+      }
+    >
+      <p className="mb-3 text-[12px] leading-relaxed text-mute">
+        {trial ? (
+          <span className="flex items-center gap-2 text-warn">
+            <Warning size={16} weight="fill" /> {t("programs.trial")}
+          </span>
+        ) : (
+          t("programs.note")
+        )}
+      </p>
+      <ul className="scroll-area grid max-h-[460px] gap-x-8 pr-2 md:grid-cols-2">
+        {shown.map((program) => (
+          <li key={`${program.root}/${program.key}`} className="flex items-center gap-3 border-t border-line py-2.5">
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-[14px] font-medium" title={program.name}>
+                {program.name}
+              </div>
+              <div className="truncate text-[12px] text-mute">
+                {[program.publisher, program.version, program.size_kb ? size(t, program.size_kb * 1024) : null]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setConfirm(program)}
+              disabled={trial || removing !== null}
+              className="shrink-0 px-2 text-[13px] text-mute transition-colors hover:text-danger disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:text-mute"
+            >
+              {removing === program.key ? t("programs.removing") : t("programs.remove")}
+            </button>
+          </li>
+        ))}
+      </ul>
+      {list && shown.length === 0 && <p className="text-[13px] text-mute">{t("search.empty")}</p>}
+      <Modal
+        open={confirm !== null}
+        danger
+        title={t("programs.confirmTitle", { name: confirm?.name ?? "" })}
+        onClose={() => setConfirm(null)}
+        footer={
+          <>
+            <button type="button" onClick={() => setConfirm(null)} className="text-[13px] text-mute hover:text-fg">
+              {t("common.cancel")}
+            </button>
+            <SkewButton tone="danger" onClick={() => confirm && void remove(confirm)}>
+              {t("programs.confirm")}
+            </SkewButton>
+          </>
+        }
+      >
+        <p className="text-[14px] leading-relaxed">{t("programs.confirmText")}</p>
       </Modal>
     </Panel>
   );
@@ -537,7 +735,7 @@ function AboutPanel({
         <div className="min-w-0 flex-1">
           <div className="text-[14px] font-medium">{t("about.updates")}</div>
           <div className="text-[12px] leading-relaxed text-mute">
-            {t(about?.installed === false ? "about.updatesPortable" : "about.updatesNote")}
+            {t(about?.managed ? "about.updatesManaged" : about?.installed === false ? "about.updatesPortable" : "about.updatesNote")}
           </div>
         </div>
         <Toggle

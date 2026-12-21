@@ -9,6 +9,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 
 use crate::catalog::Catalog;
+use crate::dns::DnsChoice;
 use crate::model::{Edition, Risk};
 use crate::{Error, ProfileProblem};
 
@@ -28,6 +29,19 @@ pub struct Profile {
     pub tweaks: Vec<String>,
     /// Winget ids of the programs.
     pub apps: Vec<String>,
+    /// The DNS servers to set; absent in profiles of CHYSTO 0.1.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dns: Option<ProfileDns>,
+    /// Names of the startup items to switch off, where this computer has them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub startup_off: Vec<String>,
+}
+
+/// The DNS a profile carries: one of the offered choices, never an address.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ProfileDns {
+    pub choice: DnsChoice,
+    pub encrypted: bool,
 }
 
 /// A profile sorted against the catalog and this Windows build.
@@ -45,6 +59,8 @@ pub struct Loaded {
     pub unknown_tweaks: Vec<String>,
     pub apps: Vec<String>,
     pub unknown_apps: Vec<String>,
+    pub dns: Option<ProfileDns>,
+    pub startup_off: Vec<String>,
 }
 
 impl Profile {
@@ -57,6 +73,8 @@ impl Profile {
             created: SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0),
             tweaks: Vec::new(),
             apps: Vec::new(),
+            dns: None,
+            startup_off: Vec::new(),
         };
         // Catalog order, so two profiles with the same content are the same file.
         for tweak in &catalog.tweaks {
@@ -108,6 +126,9 @@ impl Profile {
             unknown_tweaks: Vec::new(),
             apps: Vec::new(),
             unknown_apps: Vec::new(),
+            dns: self.dns,
+            // A file from someone else may hold anything: only names of a sane length.
+            startup_off: self.startup_off.iter().filter(|name| !name.trim().is_empty() && name.len() <= 260).take(200).cloned().collect(),
         };
         for id in &self.tweaks {
             let list = match catalog.get(id) {

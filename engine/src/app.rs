@@ -10,10 +10,10 @@ use crate::engine::{self, Outcome, Plan, Reverted, Step, Summary};
 use crate::journal::{Journal, Session};
 use crate::hardware::{recommend, Hardware, Recommendation};
 use crate::model::{
-    AppEntry, Change, Edition, Family, Guide, Hive, NetInterface, Preset, Protection, StartupItem, StartupList, Target,
+    AppEntry, Change, DohServer, Edition, Family, Guide, Hive, NetInterface, Preset, Protection, StartupItem, StartupList, Target,
     Tweak, TweakState, Unavailable, Usage, Value,
 };
-use crate::profile::{Loaded, Profile};
+use crate::profile::{Loaded, Profile, ProfileDns};
 use crate::watch;
 use crate::Error;
 
@@ -78,6 +78,8 @@ pub struct DnsView {
     pub servers: Vec<(Family, Option<Vec<String>>)>,
     /// `None` when the servers were set by hand to something else.
     pub choice: Option<DnsChoice>,
+    /// Windows encrypts the lookups to the chosen servers (DNS over HTTPS).
+    pub encrypted: bool,
 }
 
 /// What a switch outside the catalog wrote, and the journal after it.
@@ -188,14 +190,7 @@ impl<B: SystemBackend> App<B> {
             .into_iter()
             .find(|item| item.hive == hive && item.list == list && item.name == name)
             .ok_or_else(|| Error::Backend(format!("there is no startup item {name}")))?;
-        let target = item.target();
-        let before = self.backend.read(&target)?;
-        let after = Value::Startup(enabled);
-        let steps = if before == after {
-            Vec::new()
-        } else {
-            vec![Step { tweak: startup_entry(name), on: !enabled, changes: vec![Change { target, before, after }] }]
-        };
+        let steps = self.startup_step(&item, enabled)?.into_iter().collect();
         self.record(steps)
     }
 
@@ -217,14 +212,73 @@ impl<B: SystemBackend> App<B> {
                     })
                     .collect::<Result<Vec<_>, Error>>()?;
                 let choice = DnsChoice::recognise(&servers);
-                Ok(DnsView { interface, servers, choice })
+                Ok(DnsView { interface, servers, choice, encrypted: false })
             })
-            .collect()
+            .collect::<Result<Vec<_>, Error>>()
+            .and_then(|mut views| {
+                // DNS over HTTPS is set per server address, not per adapter, so each choice is read once.
+                let mut known: Vec<(DnsChoice, bool)> = Vec::new();
+                for view in &mut views {
+                    let Some(choice) = view.choice else { continue };
+                    let encrypted = match known.iter().find(|(c, _)| *c == choice) {
+                        Some((_, encrypted)) => *encrypted,
+                        None => {
+                            let encrypted = self.encrypted(choice)?;
+                            known.push((choice, encrypted));
+                            encrypted
+                        }
+                    };
+                    view.encrypted = encrypted;
+                }
+                Ok(views)
+            })
+    }
+
+    /// Whether Windows encrypts the lookups to every server of a choice.
+    fn encrypted(&self, choice: DnsChoice) -> Result<bool, Error> {
+        if choice == DnsChoice::Automatic {
+            return Ok(false);
+        }
+        for server in choice.addresses() {
+            match self.backend.read(&Target::Doh { server })? {
+                Value::Doh(Some(entry)) if entry.auto_upgrade => {}
+                _ => return Ok(false),
+            }
+        }
+        Ok(true)
     }
 
     /// Gives every connected adapter the chosen servers, as one journal run.
-    pub fn set_dns(&mut self, choice: DnsChoice) -> Result<Recorded, Error> {
+    /// With `encrypted`, Windows also sends every lookup to them over HTTPS.
+    pub fn set_dns(&mut self, choice: DnsChoice, encrypted: bool) -> Result<Recorded, Error> {
+        let steps = self.dns_steps(choice, encrypted)?;
+        self.record(steps)
+    }
+
+    fn dns_steps(&self, choice: DnsChoice, encrypted: bool) -> Result<Vec<Step>, Error> {
         let mut changes = Vec::new();
+        // The encryption first, so the first lookup to the new servers is already encrypted.
+        if let Some(template) = choice.template() {
+            for server in choice.addresses() {
+                let target = Target::Doh { server };
+                let Value::Doh(before) = self.backend.read(&target)? else {
+                    return Err(Error::Backend(format!("{target} read as something else")));
+                };
+                let after = if encrypted {
+                    Some(DohServer {
+                        template: before.as_ref().map_or_else(|| template.to_string(), |entry| entry.template.clone()),
+                        auto_upgrade: true,
+                        // A network that blocks the encrypted port still resolves names.
+                        fallback: true,
+                    })
+                } else {
+                    before.clone().map(|entry| DohServer { auto_upgrade: false, ..entry })
+                };
+                if before != after {
+                    changes.push(Change { target, before: Value::Doh(before), after: Value::Doh(after) });
+                }
+            }
+        }
         for view in self.dns()? {
             for (family, before) in view.servers {
                 let after = choice.servers(family);
@@ -234,11 +288,37 @@ impl<B: SystemBackend> App<B> {
                 }
             }
         }
-        let steps = if changes.is_empty() {
+        Ok(if changes.is_empty() {
             Vec::new()
         } else {
             vec![Step { tweak: DNS_ENTRY.to_string(), on: choice != DnsChoice::Automatic, changes }]
-        };
+        })
+    }
+
+    /// The step that switches one startup item, if it is not as wanted already.
+    fn startup_step(&self, item: &StartupItem, enabled: bool) -> Result<Option<Step>, Error> {
+        let target = item.target();
+        let before = self.backend.read(&target)?;
+        let after = Value::Startup(enabled);
+        Ok((before != after).then(|| Step {
+            tweak: startup_entry(&item.name),
+            on: !enabled,
+            changes: vec![Change { target, before, after }],
+        }))
+    }
+
+    /// The DNS servers and the startup items a profile carries, applied as
+    /// one journal run. A startup item this computer does not have is skipped.
+    pub fn apply_profile_extras(&mut self, dns: Option<ProfileDns>, startup_off: &[String]) -> Result<Recorded, Error> {
+        let mut steps = Vec::new();
+        if let Some(dns) = dns {
+            steps.extend(self.dns_steps(dns.choice, dns.encrypted)?);
+        }
+        for item in self.backend.startup_items() {
+            if startup_off.iter().any(|name| name.eq_ignore_ascii_case(&item.name)) {
+                steps.extend(self.startup_step(&item, false)?);
+            }
+        }
         self.record(steps)
     }
 
@@ -308,8 +388,25 @@ impl<B: SystemBackend> App<B> {
     }
 
     /// A profile of the given tweaks and programs, ready to be written to a file.
+    /// A profile of the given tweaks and programs, with the DNS servers and the
+    /// startup items switched off on this computer now. What cannot be read is left out.
     pub fn profile(&self, name: &str, tweaks: &[String], apps: &[String]) -> Result<Profile, Error> {
-        Profile::new(&self.catalog, name, tweaks, apps)
+        let mut profile = Profile::new(&self.catalog, name, tweaks, apps)?;
+        if let Ok(views) = self.dns() {
+            let mut choices = views.iter().map(|view| (view.choice, view.encrypted));
+            if let Some((Some(choice), encrypted)) = choices.next() {
+                if choice != DnsChoice::Automatic && choices.all(|other| other == (Some(choice), encrypted)) {
+                    profile.dns = Some(ProfileDns { choice, encrypted });
+                }
+            }
+        }
+        if let Ok(items) = self.startup() {
+            let mut off: Vec<String> = items.into_iter().filter(|view| !view.enabled).map(|view| view.item.name).collect();
+            off.sort();
+            off.dedup();
+            profile.startup_off = off;
+        }
+        Ok(profile)
     }
 
     /// Reads a profile file and sorts it into what this system can use.

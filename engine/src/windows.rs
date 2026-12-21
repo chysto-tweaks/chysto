@@ -22,9 +22,11 @@ use crate::apps::PackageManager;
 use crate::backend::SystemBackend;
 use crate::cleanup::{Cleaned, Cleaner, FolderCleaner, Found, Places, Spot};
 use crate::model::{
-    Edition, Family, Hive, NetInterface, Protection, RegValue, RestorePoint, StartType, StartupItem, StartupList, Target,
+    DohServer, Edition, Family, Hive, NetInterface, Protection, RegValue, RestorePoint, StartType, StartupItem, StartupList, Target,
     Usage, Value,
 };
+use crate::health::{self, Health};
+use crate::programs::{self, Entry as ProgramEntry, InstalledProgram, Root};
 use crate::winget::Winget;
 use crate::Error;
 
@@ -87,6 +89,55 @@ const SET_DNS: &str = "$ErrorActionPreference = 'Stop'; \
     else { netsh interface $family set dnsservers name=$index source=static address=$($servers[0]) register=primary validate=no | Out-Null; Check; \
     for ($i = 1; $i -lt $servers.Count; $i++) { netsh interface $family add dnsservers name=$index address=$($servers[$i]) index=$($i + 1) validate=no | Out-Null; Check } }; \
     Clear-DnsClientCache";
+
+/// One server's DNS over HTTPS entry as `template<TAB>AutoUpgrade<TAB>AllowFallbackToUdp`,
+/// or nothing when Windows has none.
+const READ_DOH: &str = r#"$ErrorActionPreference = 'Stop'; [Console]::OutputEncoding = [Text.Encoding]::UTF8
+$e = Get-DnsClientDohServerAddress -ServerAddress $env:CHYSTO_SERVER -ErrorAction SilentlyContinue
+if ($e) { "{0}`t{1}`t{2}" -f $e.DohTemplate, $e.AutoUpgrade, $e.AllowFallbackToUdp }"#;
+
+/// Adds, changes or (with an empty CHYSTO_TEMPLATE) removes one server's
+/// DNS over HTTPS entry.
+const WRITE_DOH: &str = r#"$ErrorActionPreference = 'Stop'
+$s = $env:CHYSTO_SERVER; $template = $env:CHYSTO_TEMPLATE
+$e = Get-DnsClientDohServerAddress -ServerAddress $s -ErrorAction SilentlyContinue
+if (-not $template) { if ($e) { Remove-DnsClientDohServerAddress -ServerAddress $s -Confirm:$false } }
+else {
+  $up = $env:CHYSTO_UPGRADE -eq '1'; $fallback = $env:CHYSTO_FALLBACK -eq '1'
+  if ($e) { Set-DnsClientDohServerAddress -ServerAddress $s -DohTemplate $template -AutoUpgrade $up -AllowFallbackToUdp $fallback | Out-Null }
+  else { Add-DnsClientDohServerAddress -ServerAddress $s -DohTemplate $template -AutoUpgrade $up -AllowFallbackToUdp $fallback | Out-Null }
+}
+Clear-DnsClientCache"#;
+
+fn read_doh(server: &str) -> Result<Option<DohServer>, Error> {
+    let text = powershell(READ_DOH, &[("CHYSTO_SERVER", server)])?;
+    let line = text.trim();
+    if line.is_empty() {
+        return Ok(None);
+    }
+    let parts: Vec<&str> = line.split('\t').collect();
+    match parts.as_slice() {
+        [template, upgrade, fallback] => Ok(Some(DohServer {
+            template: template.to_string(),
+            auto_upgrade: upgrade.eq_ignore_ascii_case("true"),
+            fallback: fallback.eq_ignore_ascii_case("true"),
+        })),
+        _ => Err(Error::Backend(format!("unexpected DNS over HTTPS entry for {server}: {line}"))),
+    }
+}
+
+fn write_doh(server: &str, entry: Option<&DohServer>) -> Result<(), Error> {
+    let flag = |on: bool| if on { "1" } else { "0" };
+    let (template, upgrade, fallback) = match entry {
+        Some(entry) => (entry.template.as_str(), flag(entry.auto_upgrade), flag(entry.fallback)),
+        None => ("", "0", "0"),
+    };
+    powershell(
+        WRITE_DOH,
+        &[("CHYSTO_SERVER", server), ("CHYSTO_TEMPLATE", template), ("CHYSTO_UPGRADE", upgrade), ("CHYSTO_FALLBACK", fallback)],
+    )
+    .map(drop)
+}
 
 #[derive(Debug, Default)]
 pub struct WindowsBackend {
@@ -222,6 +273,99 @@ fn uninstall_command(key: &str) -> Result<Option<String>, Error> {
         }
     }
     Ok(None)
+}
+
+/// Battery, disks and problem devices as JSON for [`health::parse`]. Reads
+/// only; the battery report is written to a temporary file and deleted.
+const HEALTH: &str = r#"$ErrorActionPreference = 'SilentlyContinue'; [Console]::OutputEncoding = [Text.Encoding]::UTF8
+$out = [ordered]@{ battery = $null; disks = @(); devices = @() }
+$x = Join-Path $env:TEMP ("chysto-battery-" + [guid]::NewGuid().ToString() + ".xml")
+powercfg /batteryreport /xml /output $x | Out-Null
+if (Test-Path $x) {
+  [xml]$report = Get-Content $x -Raw; Remove-Item $x -Force
+  $b = @($report.BatteryReport.Batteries.Battery)[0]
+  if ($b) { $out.battery = [ordered]@{ name = "$($b.Manufacturer) $($b.Id)"; design = [long]$b.DesignCapacity; full = [long]$b.FullChargeCapacity; cycles = [long]$b.CycleCount } }
+}
+$out.disks = @(Get-PhysicalDisk | ForEach-Object {
+  $r = $_ | Get-StorageReliabilityCounter
+  [ordered]@{ name = $_.FriendlyName; media = "$($_.MediaType)"; bus = "$($_.BusType)"; size = [long]$_.Size; health = "$($_.HealthStatus)"; wear = $r.Wear; temperature = $r.Temperature; hours = $r.PowerOnHours }
+})
+$out.devices = @(Get-PnpDevice -PresentOnly | Where-Object { [int]$_.ConfigManagerErrorCode -ne 0 } | ForEach-Object {
+  [ordered]@{ name = $_.FriendlyName; class = $_.Class; code = [int]$_.ConfigManagerErrorCode }
+})
+$out | ConvertTo-Json -Depth 4 -Compress"#;
+
+/// How the computer is doing. Takes a few seconds.
+pub fn health() -> Result<Health, Error> {
+    health::parse(&powershell(HEALTH, &[])?)
+}
+
+/// The values of an uninstall entry that say what it is.
+const PROGRAM_VALUES: [&str; 9] = [
+    "DisplayName",
+    "UninstallString",
+    "QuietUninstallString",
+    "SystemComponent",
+    "ParentKeyName",
+    "ReleaseType",
+    "Publisher",
+    "DisplayVersion",
+    "EstimatedSize",
+];
+
+fn program_entry(root: Root, key: &str) -> Result<Option<ProgramEntry>, Error> {
+    let path = format!(r"{}\{key}", root.key());
+    if open(root.hive(), &path)?.is_none() {
+        return Ok(None);
+    }
+    let mut entry = ProgramEntry { key: key.to_string(), values: HashMap::new() };
+    for name in PROGRAM_VALUES {
+        let text = match read_registry(root.hive(), &path, name) {
+            Ok(Some(RegValue::String(text))) => text,
+            Ok(Some(RegValue::Dword(number))) => number.to_string(),
+            _ => continue,
+        };
+        entry.values.insert(name.to_string(), text);
+    }
+    Ok(Some(entry))
+}
+
+/// The programs on this computer a person can remove, as Settings lists them.
+pub fn installed_programs() -> Vec<InstalledProgram> {
+    let mut entries = Vec::new();
+    for root in Root::ALL {
+        let Ok(Some(uninstall)) = open(root.hive(), root.key()) else { continue };
+        for key in uninstall.enum_keys().filter_map(Result::ok) {
+            if let Ok(Some(entry)) = program_entry(root, &key) {
+                entries.push((root, entry));
+            }
+        }
+    }
+    programs::listed(entries)
+}
+
+/// Runs a listed program's own uninstaller and waits until its entry is gone.
+/// Only a program [`installed_programs`] lists can be removed.
+pub fn uninstall_program(root: Root, key: &str) -> Result<(), Error> {
+    let listed = installed_programs().into_iter().any(|program| program.root == root && program.key == key);
+    let entry = program_entry(root, key)?.filter(|_| listed);
+    let Some(entry) = entry else { return Err(Error::Backend(format!("there is no program {key} to remove"))) };
+    let Some(command) = programs::uninstall_command(&entry) else {
+        return Err(Error::Backend(format!("{key} registered no uninstaller")));
+    };
+    // The registered command is a whole command line, so it goes to cmd as it is.
+    let mut cmd = Command::new("cmd.exe");
+    cmd.raw_arg(format!("/d /s /c \"{command}\""));
+    // Only cmd's own console stays hidden: an uninstaller that asks questions still shows its window.
+    cmd.creation_flags(CREATE_NO_WINDOW).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).status()?;
+    let started = Instant::now();
+    while program_entry(root, key)?.is_some() {
+        if started.elapsed() > UNINSTALL_WAIT {
+            return Err(Error::Backend(format!("{key}: the uninstaller ran but the program is still registered")));
+        }
+        sleep(Duration::from_secs(2));
+    }
+    Ok(())
 }
 
 /// Whether a package with this name is among the subkeys of `key`.
@@ -471,6 +615,7 @@ impl SystemBackend for WindowsBackend {
         match target {
             Target::Startup { hive, list, name } => Ok(Value::Startup(read_startup(*hive, *list, name)?)),
             Target::Dns { interface, family } => Ok(Value::Dns(read_dns(interface, *family)?)),
+            Target::Doh { server } => Ok(Value::Doh(read_doh(server)?)),
             Target::Registry { hive, key, name } => Ok(Value::Reg(read_registry(*hive, key, name)?)),
             Target::Service { name } => {
                 let start = read_registry(Hive::Hklm, &format!(r"{SERVICES}\{name}"), "Start")?;
@@ -603,6 +748,7 @@ impl SystemBackend for WindowsBackend {
                 powershell(SET_DNS, &[("CHYSTO_GUID", interface), ("CHYSTO_FAMILY", family), ("CHYSTO_SERVERS", &servers)])
                     .map(drop)
             }
+            (Target::Doh { server }, Value::Doh(entry)) => write_doh(server, entry.as_ref()),
             (target, value) => Err(Error::Backend(format!("{target} cannot hold {value:?}"))),
         }
     }

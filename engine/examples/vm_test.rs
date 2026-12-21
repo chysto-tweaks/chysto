@@ -10,7 +10,10 @@
 //!     vm_test <folder> revert               undoes every session of the journal
 //!     vm_test <folder> tools                startup items, DNS and what cleanup would free (reads only)
 //!     vm_test <folder> startup <hive> <list> <name> <on|off>
-//!     vm_test <folder> dns <automatic|cloudflare|quad9|adguard>
+//!     vm_test <folder> dns <automatic|cloudflare|quad9|adguard> [encrypted]
+//!     vm_test <folder> health               battery, disks, problem devices (reads only)
+//!     vm_test <folder> programs             the programs Settings lists (reads only)
+//!     vm_test <folder> uninstall <root> <key> runs a program's own uninstaller
 //!     vm_test <folder> clean <spot,spot,...> deletes for good: no journal
 //!
 //! `apply` takes a set id (`gamer`), `all`, or tweak ids separated by commas.
@@ -73,6 +76,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "cleanup": WindowsCleaner.scan(),
         });
         println!("{}", serde_json::to_string_pretty(&shown)?);
+        return Ok(());
+    }
+
+    if command == "health" {
+        println!("{}", serde_json::to_string_pretty(&chysto_engine::windows::health().map_err(|e| e.to_string())?)?);
+        return Ok(());
+    }
+    if command == "programs" {
+        println!("{}", serde_json::to_string_pretty(&chysto_engine::windows::installed_programs())?);
         return Ok(());
     }
 
@@ -144,7 +156,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 app.set_startup(hive, list, &name, enabled)
             } else {
                 let choice = serde_json::from_value(json!(args.next().ok_or("dns needs a choice")?))?;
-                app.set_dns(choice)
+                app.set_dns(choice, args.next().as_deref() == Some("encrypted"))
             };
             println!(
                 "{}",
@@ -162,6 +174,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .map(|spot| serde_json::from_value(json!(spot)))
                 .collect::<Result<_, _>>()?;
             println!("{}", serde_json::to_string_pretty(&WindowsCleaner.clean(&spots))?);
+        }
+        "uninstall" => {
+            let root = serde_json::from_value(json!(args.next().ok_or("uninstall needs <root> <key>")?))?;
+            let key = args.next().ok_or("uninstall needs <root> <key>")?;
+            let result = chysto_engine::windows::uninstall_program(root, &key);
+            println!("{}", json!({ "ok": result.is_ok(), "error": result.err().map(|e| e.to_string()) }));
         }
         other => return Err(format!("unknown command {other:?}").into()),
     }

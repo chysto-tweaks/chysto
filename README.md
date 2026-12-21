@@ -13,10 +13,11 @@ Version 0.1.0 is a preview, and it is honest about what it does:
 | Part | State |
 | --- | --- |
 | Reading the state of Windows | Works. Every setting shows what the system has right now. |
-| Settings (109 of them) | Work when CHYSTO runs as administrator: it writes the registry values, services, scheduled tasks and apps, keeps a journal in `%ProgramData%\Chysto` and rolls back from it. Without the rights it stays in **trial mode**: the same flow, but the writes stay in memory. |
+| Settings (120 of them) | Work when CHYSTO runs as administrator: it writes the registry values, services, scheduled tasks and apps, keeps a journal in `%ProgramData%\Chysto` and rolls back from it. Without the rights it stays in **trial mode**: the same flow, but the writes stay in memory. |
 | Installing apps (112 in the catalog) | Works, through `winget`. |
 | Profiles (`.chysto` files) | Work: save, open, move to another PC. |
-| Tools: startup, DNS, disk cleanup | Work. Startup and DNS changes go through the journal; cleanup is the one action with no rollback, and it says so. |
+| Tools: startup, DNS, disk cleanup, removing programs | Work. Startup and DNS changes go through the journal; cleanup and removing a program are the actions with no rollback, and they say so. |
+| PC health | Works. Reads only. |
 | Watch, updates, command line, clean-install drive | Work. See below. |
 
 103 of the settings are marked `verified = true`: each was applied, survived a restart and was rolled back on a clean Windows 11 26H2 in a virtual machine, on Home, Pro and Enterprise ([how](docs/TESTING.md)). The rest could not be tested: those apps are not in the current Windows images, or a VM has no High performance plan, or Windows deletes the app for good.
@@ -27,17 +28,21 @@ Version 0.1.0 is a preview, and it is honest about what it does:
 - **Junk.** Removes built-in apps (Copilot, Clipchamp, News, Solitaire and others), ads and tips in Start, Settings and on the lock screen.
 - **Privacy.** Telemetry, advertising ID, activity history, Recall, Bing in Start search.
 - **Interface.** Classic context menu, taskbar, File Explorer, dark theme.
+- **Context menu.** Takes out "Ask Copilot", "Edit with Clipchamp", "Edit with Photos", "Edit with Paint", "Edit in Notepad", "Share", "Give access to" and other items you never use, each on its own and each rolled back from the journal.
 - **Performance.** Game recording, visual effects, background services.
 - **Expert.** Update deferral and other settings that weaken protection. They are never part of a preset and each one asks for confirmation.
 - **Apps.** Pick from 112 programs and install them all at once through winget. "Update all" lists every program winget can update and updates them in one go. The open-source Craft suite (WordCraft, PhotoCraft and the rest) has a section of its own.
-- **Profiles.** One `.chysto` file holds your settings and app list. A profile from someone else never turns on danger settings and never installs anything outside the catalog.
+- **Profiles.** One `.chysto` file holds your settings and app list, plus your DNS and the startup programs you switched off; every catalog app already installed goes in by itself. A profile from someone else never turns on danger settings and never installs anything outside the catalog.
 - **Journal.** Every run is recorded with the values before and after, and can be rolled back.
 - **Watch.** Big Windows updates like to turn settings back. Each time CHYSTO opens it checks the journal against the system and offers to apply what came back. Turn on "Watch at sign-in" and a task does the same quietly after every sign-in, opening CHYSTO only when something was turned back.
 - **Startup.** Every program that starts with Windows, switched on and off the way Task Manager does it: nothing is deleted, and every switch is in the journal.
-- **DNS.** Automatic, Cloudflare, Quad9 or AdGuard (blocks ads) for every connected adapter in one click, rolled back from the journal.
-- **Disk cleanup.** Temporary files, the Windows Update and Delivery Optimization caches, thumbnails, crash reports, the Recycle Bin and Windows.old, each with its size and its own checkbox. Files changed in the last day and files in use are left alone. This is the one thing CHYSTO cannot undo, and the button says so.
+- **DNS.** Automatic, Cloudflare, Quad9 or AdGuard (blocks ads) for every connected adapter in one click, rolled back from the journal. One switch encrypts the lookups (DNS over HTTPS), so your internet provider and the owner of the Wi-Fi no longer see which sites you look up.
+- **Disk cleanup.** Temporary files, the Windows Update and Delivery Optimization caches, thumbnails, crash reports, the Recycle Bin and Windows.old, each with its size and its own checkbox. Files changed in the last day and files in use are left alone. This cannot be undone, and the button says so. "Clean up every week" does the safe part (never the Recycle Bin or Windows.old) on Sunday at noon.
+- **Programs on this PC.** Every program Settings lists under Installed apps, with a search and a Remove button that runs the program's own uninstaller. What the uninstaller leaves behind is left alone.
+- **PC health.** Battery wear and charge cycles, disk health, SSD wear and temperature, and devices that have no driver. It only reads.
 - **Clean-install drive.** Adds an answer file and your profile to a Windows 11 install USB: Windows installs with a local account and no Microsoft account screens, and CHYSTO applies the profile at the first sign-in. It never touches disk partitions.
 - **Updates.** CHYSTO checks GitHub for a new version at start. An installed copy downloads it, checks its SHA-256 and replaces itself; a portable copy opens the download page. The check can be turned off.
+- **For companies.** An MSI package installs CHYSTO for the whole computer, silently and through Intune or any other deployment tool. See below.
 
 Every setting says in plain words what it changes and how it can be undone: an exact rollback, a reinstall, or no way back.
 
@@ -57,6 +62,17 @@ Each release has the same exe under two names: `CHYSTO-portable.exe`, which the 
 
 The one file is its own installer: on the first run it offers to install for your account (no administrator rights, removal through the Windows apps list) or to run without installing. To change Windows the app then asks for administrator rights; say no and it opens in trial mode, which shows everything and writes nothing. Windows 11 only; WebView2, which the window is drawn with, is already part of it.
 
+## For companies: the MSI package
+
+Each release also has `CHYSTO-vX.Y.Z-x64.msi`. It installs CHYSTO for every account on the computer into `Program Files`, puts it in the Start menu and lists it in Installed apps. A copy installed this way never installs or updates itself: whoever manages the computer deploys the next MSI over it.
+
+```powershell
+msiexec /i CHYSTO-v0.2.0-x64.msi /qn          # silent install
+msiexec /x CHYSTO-v0.2.0-x64.msi /qn          # silent removal
+```
+
+For Intune, add it as a line-of-business app; the MSI's product code serves as the detection rule. Settings are then applied with `chysto apply <profile.chysto>` from a script that runs as administrator.
+
 ## Command line
 
 The same exe works from a console run as administrator, for scripts and fresh installs:
@@ -66,6 +82,7 @@ chysto apply <profile.chysto> [--apps] [--quiet]   apply a profile; --apps also 
 chysto revert <id|last>                            roll back a run from the journal
 chysto status                                      Windows build, settings on, journal
 chysto list                                        every setting with its id and state
+chysto clean                                       empty temporary files and caches (never the Recycle Bin or Windows.old)
 ```
 
 It follows the same rules as the window: danger settings in a profile are never turned on, and every run goes into the journal. Exit codes: 0 success, 1 failure, 2 needs administrator rights. CHYSTO is a window program, so a shell does not wait for it on its own: in PowerShell pipe it (`chysto status | Out-Host`), in cmd use `start /wait chysto status`. What `apply` and `revert` print is also kept in `%ProgramData%\Chysto\cli.log`.
@@ -78,6 +95,7 @@ You need Windows 11, a current LTS release of [Node.js](https://nodejs.org) and 
 npm install
 npm run tauri dev                    # the app, with live reload
 npm run tauri build -- --no-bundle   # src-tauri\target\release\chysto.exe
+npm run tauri build -- --bundles msi # also the MSI package; Tauri downloads the WiX Toolset 3 the first time
 ```
 
 Checks:

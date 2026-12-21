@@ -33,6 +33,21 @@ impl DnsChoice {
         Some(list.iter().map(|server| server.to_string()).collect())
     }
 
+    /// Where the provider answers DNS over HTTPS. `None` for Automatic.
+    pub fn template(self) -> Option<&'static str> {
+        match self {
+            DnsChoice::Automatic => None,
+            DnsChoice::Cloudflare => Some("https://cloudflare-dns.com/dns-query"),
+            DnsChoice::Quad9 => Some("https://dns.quad9.net/dns-query"),
+            DnsChoice::Adguard => Some("https://dns.adguard-dns.com/dns-query"),
+        }
+    }
+
+    /// Every server address of the choice, both families.
+    pub fn addresses(self) -> Vec<String> {
+        [Family::V4, Family::V6].into_iter().flat_map(|family| self.servers(family).unwrap_or_default()).collect()
+    }
+
     /// Which choice these servers are, if any: `servers` holds what each
     /// family of one adapter has now.
     pub fn recognise(servers: &[(Family, Option<Vec<String>>)]) -> Option<DnsChoice> {

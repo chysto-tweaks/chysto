@@ -38,6 +38,10 @@ pub const SPOTS: [Spot; 7] = [
     Spot::WindowsOld,
 ];
 
+/// What the weekly cleanup empties: never the Recycle Bin or Windows.old,
+/// where a person may still want something back.
+pub const SCHEDULED: [Spot; 5] = [Spot::Temp, Spot::UpdateCache, Spot::DeliveryOptimization, Spot::Thumbnails, Spot::CrashReports];
+
 /// What one spot holds right now.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub struct Found {

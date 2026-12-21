@@ -90,6 +90,17 @@ pub fn same_file(a: &Path, b: &Path) -> bool {
     }
 }
 
+/// A copy the MSI package installed for the whole computer, in Program Files.
+/// Whoever installed it keeps it up to date: it does not install or update itself.
+pub fn managed(exe: &Path) -> bool {
+    let Ok(exe) = fs::canonicalize(exe) else { return false };
+    ["ProgramW6432", "ProgramFiles", "ProgramFiles(x86)"]
+        .into_iter()
+        .filter_map(std::env::var_os)
+        .filter_map(|dir| fs::canonicalize(dir).ok())
+        .any(|dir| exe.starts_with(dir))
+}
+
 /// The screen to open with: removal when asked for, the app when this is the
 /// installed copy or the user chose to run without installing, otherwise setup.
 pub fn stage(layout: &Layout, exe: &Path, args: &[String]) -> Stage {
@@ -97,7 +108,11 @@ pub fn stage(layout: &Layout, exe: &Path, args: &[String]) -> Stage {
         return Stage::Uninstall;
     }
     // The watch at sign-in shows what came back, never the first-run screen.
-    if same_file(exe, &layout.exe()) || layout.portable_mark.exists() || args.iter().any(|arg| arg == "--watch") {
+    if same_file(exe, &layout.exe())
+        || managed(exe)
+        || layout.portable_mark.exists()
+        || args.iter().any(|arg| arg == "--watch")
+    {
         return Stage::App;
     }
     Stage::Setup

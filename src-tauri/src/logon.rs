@@ -1,4 +1,6 @@
-//! The watch at sign-in: a task in Task Scheduler that starts
+//! CHYSTO's tasks in Task Scheduler, all under `\CHYSTO\`.
+//!
+//! The watch at sign-in: a task that starts
 //! `CHYSTO.exe --watch` when this user signs in. That run only reads; it
 //! opens the window only when Windows has turned back something CHYSTO set.
 
@@ -24,22 +26,45 @@ fn quiet(program: &str, args: &[&str]) -> std::io::Result<std::process::Output> 
 }
 
 pub fn exists() -> bool {
-    quiet("schtasks.exe", &["/query", "/tn", TASK]).is_ok_and(|output| output.status.success())
+    task_exists(TASK)
 }
 
-/// Turns the watch at sign-in on for `exe`, or off.
-pub fn set(on: bool, exe: &std::path::Path) -> Result<(), String> {
+fn task_exists(task: &str) -> bool {
+    quiet("schtasks.exe", &["/query", "/tn", task]).is_ok_and(|output| output.status.success())
+}
+
+/// The weekly cleanup: `CHYSTO.exe clean --scheduled` on Sunday at noon, or
+/// at the next start of the computer when it was off then. Not on battery.
+const CLEANUP_TASK: &str = r"\CHYSTO\Cleanup";
+const REGISTER_CLEANUP: &str = "$ErrorActionPreference = 'Stop'; \
+    $user = \"$env:USERDOMAIN\\$env:USERNAME\"; \
+    $action = New-ScheduledTaskAction -Execute $env:CHYSTO_EXE -Argument 'clean --scheduled'; \
+    $trigger = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Sunday -At 12:00; \
+    $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Highest; \
+    $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Hours 1); \
+    Register-ScheduledTask -TaskPath '\\CHYSTO\\' -TaskName 'Cleanup' -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force | Out-Null";
+
+pub fn cleanup_exists() -> bool {
+    task_exists(CLEANUP_TASK)
+}
+
+/// Turns the weekly cleanup for `exe` on, or off.
+pub fn set_cleanup(on: bool, exe: &std::path::Path) -> Result<(), String> {
+    register_or_delete(on, exe, REGISTER_CLEANUP, CLEANUP_TASK)
+}
+
+fn register_or_delete(on: bool, exe: &std::path::Path, register: &str, task: &str) -> Result<(), String> {
     let output = if on {
         Command::new("powershell.exe")
-            .args(["-NoProfile", "-NonInteractive", "-Command", REGISTER])
+            .args(["-NoProfile", "-NonInteractive", "-Command", register])
             .env("CHYSTO_EXE", exe)
             .creation_flags(CREATE_NO_WINDOW)
             .output()
     } else {
-        if !exists() {
+        if !task_exists(task) {
             return Ok(());
         }
-        quiet("schtasks.exe", &["/delete", "/tn", TASK, "/f"])
+        quiet("schtasks.exe", &["/delete", "/tn", task, "/f"])
     }
     .map_err(|e| e.to_string())?;
     if output.status.success() {
@@ -49,25 +74,35 @@ pub fn set(on: bool, exe: &std::path::Path) -> Result<(), String> {
     }
 }
 
+/// Turns the watch at sign-in on for `exe`, or off.
+pub fn set(on: bool, exe: &std::path::Path) -> Result<(), String> {
+    register_or_delete(on, exe, REGISTER, TASK)
+}
+
 /// Removes the task while CHYSTO is being uninstalled. Without administrator
 /// rights Windows asks for them for this one command.
 pub fn remove_on_uninstall(elevated: bool) {
-    if !exists() {
+    let tasks: Vec<&str> = [TASK, CLEANUP_TASK].into_iter().filter(|task| task_exists(task)).collect();
+    if tasks.is_empty() {
         return;
     }
     if elevated {
-        let _ = set(false, std::path::Path::new(""));
+        for task in tasks {
+            let _ = quiet("schtasks.exe", &["/delete", "/tn", task, "/f"]);
+        }
         return;
     }
     use windows::core::HSTRING;
     use windows::Win32::UI::Shell::ShellExecuteW;
     use windows::Win32::UI::WindowsAndMessaging::SW_HIDE;
+    // One prompt for rights: the whole folder of tasks goes in one command.
+    let command = tasks.iter().map(|task| format!("schtasks /delete /tn {task} /f")).collect::<Vec<_>>().join(" & ");
     unsafe {
         ShellExecuteW(
             None,
             &HSTRING::from("runas"),
-            &HSTRING::from("schtasks.exe"),
-            &HSTRING::from(format!("/delete /tn {TASK} /f")),
+            &HSTRING::from("cmd.exe"),
+            &HSTRING::from(format!("/c {command}")),
             windows::core::PCWSTR::null(),
             SW_HIDE,
         );

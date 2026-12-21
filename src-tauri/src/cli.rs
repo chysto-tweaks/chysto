@@ -6,6 +6,7 @@
 //! CHYSTO.exe revert <session id | last>
 //! CHYSTO.exe status
 //! CHYSTO.exe list
+//! CHYSTO.exe clean [--scheduled]
 //! ```
 //!
 //! It writes to the console it was started from. Windows does not wait for a
@@ -66,7 +67,7 @@ fn keep_log(args: &[String], code: i32) {
 pub fn run_if_asked() -> Option<i32> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let command = args.first()?.to_lowercase();
-    if !matches!(command.as_str(), "apply" | "revert" | "status" | "list" | "help" | "--help" | "/?") {
+    if !matches!(command.as_str(), "apply" | "revert" | "status" | "list" | "clean" | "help" | "--help" | "/?") {
         return None;
     }
     attach_console();
@@ -77,10 +78,11 @@ pub fn run_if_asked() -> Option<i32> {
         "revert" => revert(rest),
         "status" => status(),
         "list" => list(),
+        "clean" => clean(),
         _ => help(),
     };
     let _ = std::io::stdout().flush();
-    if matches!(command.as_str(), "apply" | "revert") {
+    if matches!(command.as_str(), "apply" | "revert" | "clean") {
         keep_log(&args, code);
     }
     Some(code)
@@ -98,6 +100,7 @@ fn help() -> i32 {
     say!("  revert <session id | last>               roll back one run from the journal");
     say!("  status                                   what is on, and what Windows turned back");
     say!("  list                                     every setting and its state");
+    say!("  clean                                    empty temporary files and caches (not the Recycle Bin or Windows.old)");
     say!("Exit codes: 0 done, 1 something failed, 2 administrator rights needed.");
     say!("CHYSTO is a window program, so a shell does not wait for it on its own:");
     say!("  PowerShell: chysto status | Out-Host        cmd: start /wait chysto status");
@@ -208,6 +211,18 @@ fn apply(args: &[String]) -> i32 {
             std::thread::sleep(std::time::Duration::from_secs(5));
         }
     }
+    if loaded.dns.is_some() || !loaded.startup_off.is_empty() {
+        match app.apply_profile_extras(loaded.dns, &loaded.startup_off) {
+            Ok(recorded) => match recorded.outcome.session {
+                Some(id) => say!("DNS and startup items set (journal run {id})."),
+                None => say!("DNS and startup items were already as in the profile."),
+            },
+            Err(error) => {
+                say!("Could not set DNS and startup items: {error}");
+                code = FAILED;
+            }
+        }
+    }
     if with_apps && !loaded.apps.is_empty() {
         say!("Installing {} programs...", loaded.apps.len());
         let report = install_all(&app.catalog, &mut Winget, &loaded.apps, |progress| {
@@ -285,6 +300,30 @@ fn status() -> i32 {
         say!("Windows turned back: {}", snapshot.drifted.join(", "));
     }
     OK
+}
+
+/// Empties the spots the weekly cleanup is for. It cannot be undone, so it
+/// never touches the Recycle Bin or Windows.old.
+fn clean() -> i32 {
+    use chysto_engine::cleanup::{Cleaner, SCHEDULED};
+    if !elevation::is_elevated() {
+        say!("This needs administrator rights. Run it from a terminal opened as administrator.");
+        return NEEDS_ADMIN;
+    }
+    let cleaned = chysto_engine::windows::WindowsCleaner.clean(&SCHEDULED);
+    let freed: u64 = cleaned.iter().map(|spot| spot.freed).sum();
+    let mut code = OK;
+    for spot in &cleaned {
+        match &spot.error {
+            Some(error) => {
+                say!("  {:?}: {error}", spot.spot);
+                code = FAILED;
+            }
+            None => say!("  {:?}: {} MB, {} files left in use", spot.spot, spot.freed / (1024 * 1024), spot.skipped),
+        }
+    }
+    say!("Freed {} MB.", freed / (1024 * 1024));
+    code
 }
 
 fn list() -> i32 {

@@ -1211,7 +1211,8 @@ fn a_real_run_is_measured_before_after_and_once_more_after_a_restart() {
 mod tools {
     use super::*;
     use chysto_engine::dns::DnsChoice;
-    use chysto_engine::model::{Family, NetInterface, StartupItem, StartupList};
+    use chysto_engine::model::{DohServer, Family, NetInterface, StartupItem, StartupList};
+    use chysto_engine::profile::ProfileDns;
 
     fn app_with_tools() -> App<FakeBackend> {
         let catalog = small_catalog();
@@ -1262,7 +1263,7 @@ mod tools {
         let mut app = app_with_tools();
         assert_eq!(app.dns().unwrap()[0].choice, Some(DnsChoice::Automatic));
 
-        let recorded = app.set_dns(DnsChoice::Cloudflare).unwrap();
+        let recorded = app.set_dns(DnsChoice::Cloudflare, false).unwrap();
         let session = recorded.outcome.session.unwrap();
         assert_eq!(recorded.journal[0].entries.len(), 1);
         assert_eq!(recorded.journal[0].entries[0].changes.len(), 2);
@@ -1271,7 +1272,7 @@ mod tools {
         assert_eq!(view.servers[0].1.as_deref(), Some(&["1.1.1.1".to_string(), "1.0.0.1".to_string()][..]));
 
         // Moving on to another provider is a second run; undoing it goes back to Cloudflare.
-        let second = app.set_dns(DnsChoice::Quad9).unwrap().outcome.session.unwrap();
+        let second = app.set_dns(DnsChoice::Quad9, false).unwrap().outcome.session.unwrap();
         app.revert(second).unwrap();
         assert_eq!(app.dns().unwrap()[0].choice, Some(DnsChoice::Cloudflare));
         app.revert(session).unwrap();
@@ -1285,12 +1286,88 @@ mod tools {
         app.backend.state.insert(target, Value::Dns(Some(vec!["192.168.1.1".into()])));
         assert_eq!(app.dns().unwrap()[0].choice, None);
         // Choosing Automatic puts back what the network hands out, and can be undone to the hand-set server.
-        let session = app.set_dns(DnsChoice::Automatic).unwrap().outcome.session.unwrap();
+        let session = app.set_dns(DnsChoice::Automatic, false).unwrap().outcome.session.unwrap();
         assert_eq!(app.dns().unwrap()[0].choice, Some(DnsChoice::Automatic));
         app.revert(session).unwrap();
         assert_eq!(app.dns().unwrap()[0].servers[0].1, Some(vec!["192.168.1.1".to_string()]));
     }
 
+    #[test]
+    fn encrypted_dns_adds_entries_for_every_server_and_rolls_back_to_none() {
+        let mut app = app_with_tools();
+        let recorded = app.set_dns(DnsChoice::Adguard, true).unwrap();
+        let session = recorded.outcome.session.unwrap();
+        // Four DNS over HTTPS entries and two families of servers, in one run.
+        assert_eq!(recorded.journal[0].entries[0].changes.len(), 6);
+        let view = &app.dns().unwrap()[0];
+        assert_eq!(view.choice, Some(DnsChoice::Adguard));
+        assert!(view.encrypted);
+        let entry = app.backend.read(&Target::Doh { server: "94.140.14.14".into() }).unwrap();
+        assert_eq!(
+            entry,
+            Value::Doh(Some(DohServer {
+                template: "https://dns.adguard-dns.com/dns-query".into(),
+                auto_upgrade: true,
+                fallback: true
+            }))
+        );
+
+        app.revert(session).unwrap();
+        assert_eq!(app.backend.read(&Target::Doh { server: "94.140.14.14".into() }).unwrap(), Value::Doh(None));
+        assert!(!app.dns().unwrap()[0].encrypted);
+    }
+
+    #[test]
+    fn a_built_in_entry_is_upgraded_and_put_back_as_it_was() {
+        let mut app = app_with_tools();
+        // Windows ships entries for Cloudflare that it does not upgrade by itself.
+        for server in DnsChoice::Cloudflare.addresses() {
+            let entry = DohServer { template: "https://cloudflare-dns.com/dns-query".into(), auto_upgrade: false, fallback: false };
+            app.backend.state.insert(Target::Doh { server }, Value::Doh(Some(entry)));
+        }
+        let plain = app.set_dns(DnsChoice::Cloudflare, false).unwrap();
+        assert_eq!(plain.journal[0].entries[0].changes.len(), 2, "without encryption only the servers change");
+        assert!(!app.dns().unwrap()[0].encrypted);
+
+        let session = app.set_dns(DnsChoice::Cloudflare, true).unwrap().outcome.session.unwrap();
+        assert!(app.dns().unwrap()[0].encrypted);
+        app.revert(session).unwrap();
+        let back = app.backend.read(&Target::Doh { server: "1.1.1.1".into() }).unwrap();
+        assert!(matches!(back, Value::Doh(Some(DohServer { auto_upgrade: false, .. }))));
+        assert_eq!(app.dns().unwrap()[0].choice, Some(DnsChoice::Cloudflare));
+    }
+
+    #[test]
+    fn a_profile_carries_dns_and_startup_and_applies_them_as_one_run() {
+        let mut source = app_with_tools();
+        source.set_dns(DnsChoice::Quad9, true).unwrap();
+        source.set_startup(Hive::Hkcu, StartupList::Run, "Steam", false).unwrap();
+        let profile = source.profile("home", &[], &[]).unwrap();
+        assert_eq!(profile.dns, Some(ProfileDns { choice: DnsChoice::Quad9, encrypted: true }));
+        assert_eq!(profile.startup_off, vec!["Steam".to_string()]);
+
+        let mut target = app_with_tools();
+        let mut loaded = target.load_profile(&profile.to_json().unwrap()).unwrap();
+        loaded.startup_off.push("Not on this computer".into());
+        let recorded = target.apply_profile_extras(loaded.dns, &loaded.startup_off).unwrap();
+        assert!(recorded.outcome.session.is_some());
+        assert_eq!(target.journal.sessions.len(), 1, "one run for DNS and startup together");
+        assert_eq!(target.dns().unwrap()[0].choice, Some(DnsChoice::Quad9));
+        assert!(target.dns().unwrap()[0].encrypted);
+        assert!(!target.startup().unwrap().iter().find(|v| v.item.name == "Steam").unwrap().enabled);
+    }
+
+    #[test]
+    fn a_profile_of_version_0_1_has_no_dns_or_startup_and_saves_without_them() {
+        let app = app_with_tools();
+        let old = r#"{"format":"chysto-profile","version":1,"name":"old","created":1,"tweaks":[],"apps":[]}"#;
+        let loaded = app.load_profile(old).unwrap();
+        assert_eq!(loaded.dns, None);
+        assert!(loaded.startup_off.is_empty());
+        // A profile without them is written as CHYSTO 0.1 wrote it, so 0.1 still reads it.
+        let json = app.profile("plain", &[], &[]).unwrap().to_json().unwrap();
+        assert!(!json.contains("dns") && !json.contains("startup_off"));
+    }
     #[test]
     fn the_watch_finds_a_tweak_windows_turned_back_and_not_one_rolled_back() {
         let mut app = app_with_tools();
@@ -1469,5 +1546,77 @@ mod unattend {
         assert_eq!(write(&root, &options("Oleh", ""), "{}", &exe, false).unwrap(), Err(Refusal::Exists));
         write(&root, &options("Oleh", ""), "{}", &exe, true).unwrap().unwrap();
         fs::remove_dir_all(&root).unwrap();
+    }
+}
+// ---- Installed programs ----
+
+mod programs {
+    use chysto_engine::programs::{listed, uninstall_command, Entry, Root};
+
+    fn entry(key: &str, values: &[(&str, &str)]) -> Entry {
+        Entry { key: key.into(), values: values.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect() }
+    }
+
+    #[test]
+    fn only_programs_a_person_would_remove_are_listed() {
+        let entries = vec![
+            (Root::Machine, entry("7-Zip", &[("DisplayName", "7-Zip 26.02"), ("UninstallString", "\"C:\\7z\\Uninstall.exe\""), ("EstimatedSize", "5767")])),
+            (Root::Machine, entry("{KB1}", &[("DisplayName", "Security Update"), ("UninstallString", "x"), ("ReleaseType", "Security Update")])),
+            (Root::Machine, entry("part", &[("DisplayName", "Runtime part"), ("UninstallString", "x"), ("SystemComponent", "1")])),
+            (Root::Machine, entry("child", &[("DisplayName", "Plugin"), ("UninstallString", "x"), ("ParentKeyName", "Office")])),
+            (Root::User, entry("noname", &[("UninstallString", "x")])),
+            (Root::User, entry("nocommand", &[("DisplayName", "Nothing to run")])),
+            (Root::User, entry("Chysto", &[("DisplayName", "CHYSTO"), ("UninstallString", "x")])),
+            (Root::Machine32, entry("{GUID}", &[("DisplayName", "7-Zip 26.02"), ("UninstallString", "MsiExec.exe /I{GUID}")])),
+            (Root::User, entry("app", &[("DisplayName", "app lowercase"), ("QuietUninstallString", "x /S")])),
+        ];
+        let names: Vec<String> = listed(entries).into_iter().map(|p| p.name).collect();
+        assert_eq!(names, vec!["7-Zip 26.02".to_string(), "app lowercase".to_string()]);
+    }
+
+    #[test]
+    fn the_quiet_command_wins_and_msi_repair_becomes_removal() {
+        let quiet = entry("a", &[("UninstallString", "u.exe"), ("QuietUninstallString", "u.exe /S")]);
+        assert_eq!(uninstall_command(&quiet).as_deref(), Some("u.exe /S"));
+        let msi = entry("b", &[("UninstallString", "MsiExec.exe /I{1234-5678}")]);
+        assert_eq!(uninstall_command(&msi).as_deref(), Some("MsiExec.exe /X{1234-5678}"));
+        assert_eq!(uninstall_command(&entry("c", &[])), None);
+    }
+}
+// ---- PC health ----
+
+mod health {
+    use chysto_engine::health::{parse, DiskHealth, DiskKind};
+
+    #[test]
+    fn the_script_output_is_tidied() {
+        let json = r#"{"battery":{"name":"BYD L24B4PC0","design":80000,"full":64000,"cycles":22},
+            "disks":[{"name":"KIOXIA SSD","media":"SSD","bus":"NVMe","size":2000398934016,"health":"Healthy","wear":3,"temperature":33,"hours":null},
+                     {"name":"Old","media":"Unspecified","bus":"SATA","size":500107862016,"health":"Warning","wear":null,"temperature":0,"hours":41000}],
+            "devices":[{"name":"High precision event timer","class":"System","code":22},
+                       {"name":"Unknown device","class":null,"code":28},
+                       {"name":"Camera","class":"Camera","code":10}]}"#;
+        let health = parse(json).unwrap();
+        let battery = health.battery.unwrap();
+        assert_eq!(battery.health_pct, 80);
+        assert_eq!(battery.cycles, Some(22));
+        assert_eq!(health.disks[0].kind, DiskKind::Ssd);
+        assert_eq!(health.disks[0].size_gb, 1863);
+        assert_eq!(health.disks[0].wear_pct, Some(3));
+        assert_eq!(health.disks[1].health, DiskHealth::Warning);
+        assert_eq!(health.disks[1].temperature_c, None, "0 °C means the sensor did not answer");
+        // A switched-off device is not a problem; one without a driver comes first.
+        let names: Vec<&str> = health.devices.iter().map(|d| d.name.as_str()).collect();
+        assert_eq!(names, vec!["Unknown device", "Camera"]);
+        assert!(health.devices[0].no_driver);
+    }
+
+    #[test]
+    fn a_desktop_has_no_battery_and_a_new_battery_is_not_above_100() {
+        let desktop = parse(r#"{"battery":null,"disks":[],"devices":[]}"#).unwrap();
+        assert_eq!(desktop.battery, None);
+        let new = parse(r#"{"battery":{"name":"X","design":80000,"full":82790,"cycles":0},"disks":[],"devices":[]}"#).unwrap();
+        assert_eq!(new.battery.as_ref().unwrap().health_pct, 100);
+        assert_eq!(new.battery.unwrap().cycles, None);
     }
 }

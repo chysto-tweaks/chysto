@@ -218,3 +218,25 @@ the same commit with the version raised.
   administrator prompt), and the new copy tidied up: no `CHYSTO.old.exe`, no
   update folder, the apps list says 0.1.1, and the banner is gone.
 - The refusal is a toast that lasts about three seconds.
+
+## v0.2 features, 2026-12-21, Enterprise 26300
+
+One profile with the 11 context-menu settings, `dns = { choice = "quad9", encrypted = true }` and `startup_off = ["OneDrive"]`, applied with `CHYSTO.exe apply` from a fresh `ready` snapshot.
+
+- **Profile extras.** The 11 settings went into journal run 1, DNS and startup into run 2. `revert last` put back the 6 changes of run 2; `revert 1` put back the 11 values of run 1. Both exit 0.
+- **Encrypted DNS.** Before: the built-in Quad9 entries had AutoUpgrade and fallback off, the adapter took DNS from DHCP. After: the adapter used 9.9.9.9 and 149.112.112.112, both entries had AutoUpgrade and fallback on, and after a lookup there was an established TCP connection to 149.112.112.112:443, so lookups went over HTTPS. After the rollback the entries and the adapter were as before.
+- **Startup.** OneDrive was off after the apply and on again after the rollback.
+- **Context menu.** The 11 values were written to `Shell Extensions\Blocked` and all removed by the rollback. Whether each item leaves the menu was not checked on screen: the Evaluation image has neither Copilot nor Clipchamp, and the menu did not open in the screenshot. These settings stay `verified = false`.
+- **`clean --scheduled`** freed 523 MB (temporary files, Delivery Optimization, thumbnails) and left the Recycle Bin and Windows.old alone; `cli.log` has the run.
+- **Weekly task.** The script from `logon.rs` registered `\CHYSTO\Cleanup`: Sunday 12:00, `CHYSTO.exe clean --scheduled`, highest rights, runs when missed. Started by hand, it ran and finished with 0; deleting it left nothing behind.
+- **Removing a program.** A test entry under the user's Uninstall key was listed and removed by its own uninstall command; a second try, and a key that is not listed, were refused with "there is no program to remove". The uninstaller's console stays hidden.
+- **PC health** in a VM: Hyper-V's virtual battery and virtual disk, no problem devices. On the host it read the real battery (22 cycles), two NVMe SSDs with their wear and temperature.
+
+## The MSI package, 2026-12-21, Enterprise 26300
+
+`CHYSTO_0.2.0_x64_en-US.msi`, built locally with `npm run tauri build -- --bundles msi` (WiX Toolset 3.14), on a fresh `ready` snapshot.
+
+- `msiexec /i chysto.msi /qn` finished with 0: `chysto.exe` in `C:\Program Files\CHYSTO`, a shortcut in the Start menu for all users, "CHYSTO 0.2.0 by CHYSTO" in Installed apps.
+- Started from there, CHYSTO opened straight into the app with writing on: no offer to install for one account, no copy in `%LOCALAPPDATA%\Programs`, no per-user uninstall entry.
+- With both tasks registered the way the app registers them (`\CHYSTO\Watch`, `\CHYSTO\Cleanup`), `msiexec /x chysto.msi /qn` finished with 0 and left nothing: no folder, no Installed apps entry, no shortcut, no scheduled task, no `HKLM\Software\CHYSTO`. The tasks are removed by two custom actions in `src-tauri/windows/fragments/tasks.wxs`, which skip upgrades.
+- Not tested yet: an upgrade from one MSI version to the next.

@@ -217,3 +217,135 @@ verified = true
 title = { uk = "Прибрати макети над кнопкою «Розгорнути»", en = "Remove snap layouts on hover" }
 description = { uk = "Панель макетів вікон не вискакуватиме, коли наводиш на кнопку «Розгорнути». Win+Z працює далі.", en = "The snap layouts panel no longer pops up when you hover over Maximize. Win+Z keeps working." }
 action = [{ type = "registry", hive = "HKCU", key = 'Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', name = "EnableSnapAssistFlyout", on = { dword = 0 }, off = { dword = 1 } }]
+
+[[tweak]]
+id = "menu-ask-copilot"
+category = "ui"
+group = "context-menu"
+risk = "safe"
+reversibility = "reversible"
+verified = false
+reboot = true
+title = { uk = "Прибрати «Запитати Copilot»", en = "Remove \"Ask Copilot\"" }
+description = { uk = "Пункт, що надсилає файл у Copilot, зникне з меню правого кліку.", en = "The item that sends a file to Copilot leaves the right-click menu." }
+action = [{ type = "registry", hive = "HKCU", key = 'Software\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked', name = "{CB3B0003-8088-4EDE-8769-8B354AB2FF8C}", on = { string = "" } }]
+
+[[tweak]]
+id = "menu-clipchamp"
+category = "ui"
+group = "context-menu"
+risk = "safe"
+reversibility = "reversible"
+verified = false
+reboot = true
+title = { uk = "Прибрати «Редагувати в Clipchamp»", en = "Remove \"Edit with Clipchamp\"" }
+description = { uk = "Зникне пункт для відео, навіть якщо Clipchamp лишається встановленим.", en = "The video item goes away, even while Clipchamp stays installed." }
+action = [{ type = "registry", hive = "HKCU", key = 'Software\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked', name = "{8AB635F8-9A67-4698-AB99-784AD929F3B4}", on = { string = "" } }]
+
+[[tweak]]
+id = "menu-photos"
+category = "ui"
+group = "context-menu"
+risk = "safe"
+reversibility = "reversible"
+verified = false
+reboot = true
+title = { uk = "Прибрати «Редагувати у Фотографіях»", en = "Remove \"Edit with Photos\"" }
+description = { uk = "Пункт для картинок зникне; відкривати їх у Фотографіях можна, як і раніше.", en = "The picture item goes away; Photos still opens them as before." }
+action = [{ type = "registry", hive = "HKCU", key = 'Software\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked', name = "{BFE0E2A4-C70C-4AD7-AC3D-10D1ECEBB5B4}", on = { string = "" } }]
+
+[[tweak]]
+id = "menu-paint"
+category = "ui"
+group = "context-menu"
+risk = "safe"
+reversibility = "reversible"
+verified = false
+reboot = true
+title = { uk = "Прибрати «Редагувати в Paint»", en = "Remove \"Edit with Paint\"" }
+description = { uk = "Пункт для картинок зникне; сам Paint лишається.", en = "The picture item goes away; Paint itself stays." }
+action = [{ type = "registry", hive = "HKCU", key = 'Software\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked', name = "{2430F218-B743-4FD6-97BF-5C76541B4AE9}", on = { string = "" } }]
+
+[[tweak]]
+id = "menu-notepad"
+category = "ui"
+group = "context-menu"
+risk = "safe"
+reversibility = "reversible"
+verified = false
+reboot = true
+title = { uk = "Прибрати «Редагувати в Блокноті»", en = "Remove \"Edit in Notepad\"" }
+description = { uk = "Пункт зникне з меню будь-якого файлу; Блокнот лишається.", en = "The item leaves the menu of every file; Notepad stays." }
+action = [{ type = "registry", hive = "HKCU", key = 'Software\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked', name = "{CA6CC9F1-867A-481E-951E-A28C5E4F01EA}", on = { string = "" } }]
+
+[[tweak]]
+id = "menu-share"
+category = "ui"
+group = "context-menu"
+risk = "safe"
+reversibility = "reversible"
+verified = false
+reboot = true
+title = { uk = "Прибрати «Поділитися»", en = "Remove \"Share\"" }
+description = { uk = "Пункт надсилання через вікно спільного доступу Windows зникне.", en = "The item that opens the Windows share window goes away." }
+action = [{ type = "registry", hive = "HKCU", key = 'Software\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked', name = "{e2bf9676-5f8f-435c-97eb-11607a5bedf7}", on = { string = "" } }]
+
+[[tweak]]
+id = "menu-give-access"
+category = "ui"
+group = "context-menu"
+risk = "safe"
+reversibility = "reversible"
+verified = false
+reboot = true
+title = { uk = "Прибрати «Надати доступ»", en = "Remove \"Give access to\"" }
+description = { uk = "Пункт для спільного доступу в локальній мережі зникне. Загальні папки, що вже є, працюють далі.", en = "The item for sharing on the local network goes away. Folders already shared keep working." }
+action = [{ type = "registry", hive = "HKCU", key = 'Software\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked', name = "{f81e9010-6ea4-11ce-a7ff-00aa003ca9f6}", on = { string = "" } }]
+
+[[tweak]]
+id = "menu-include-library"
+category = "ui"
+group = "context-menu"
+risk = "safe"
+reversibility = "reversible"
+verified = false
+reboot = true
+title = { uk = "Прибрати «Додати до бібліотеки»", en = "Remove \"Include in library\"" }
+description = { uk = "Пункт для папок, яким мало хто користується з часів Windows 7.", en = "A folder item few people have used since Windows 7." }
+action = [{ type = "registry", hive = "HKCU", key = 'Software\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked', name = "{3dad6c5d-2167-4cae-9914-f99e41c12cfa}", on = { string = "" } }]
+
+[[tweak]]
+id = "menu-previous-versions"
+category = "ui"
+group = "context-menu"
+risk = "safe"
+reversibility = "reversible"
+verified = false
+reboot = true
+title = { uk = "Прибрати «Відновити попередню версію»", en = "Remove \"Restore previous versions\"" }
+description = { uk = "Пункт і однойменна вкладка у властивостях зникнуть. Самі копії файлів не видаляються.", en = "The item and the tab of the same name in Properties go away. The copies of files are not deleted." }
+action = [{ type = "registry", hive = "HKCU", key = 'Software\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked', name = "{596AB062-B4D2-4215-9F74-E9109B0A8153}", on = { string = "" } }]
+
+[[tweak]]
+id = "menu-cast"
+category = "ui"
+group = "context-menu"
+risk = "safe"
+reversibility = "reversible"
+verified = false
+reboot = true
+title = { uk = "Прибрати «Передати на пристрій»", en = "Remove \"Cast to device\"" }
+description = { uk = "Пункт трансляції відео й музики на телевізор чи колонку зникне.", en = "The item that casts video and music to a TV or speaker goes away." }
+action = [{ type = "registry", hive = "HKCU", key = 'Software\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked', name = "{7AD84985-87B4-4a16-BE58-8B72A5B390F7}", on = { string = "" } }]
+
+[[tweak]]
+id = "menu-compatibility"
+category = "ui"
+group = "context-menu"
+risk = "safe"
+reversibility = "reversible"
+verified = false
+reboot = true
+title = { uk = "Прибрати «Виправлення проблем із сумісністю»", en = "Remove \"Troubleshoot compatibility\"" }
+description = { uk = "Пункт для exe зникне. Вкладка «Сумісність» у властивостях лишається.", en = "The exe item goes away. The Compatibility tab in Properties stays." }
+action = [{ type = "registry", hive = "HKCU", key = 'Software\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked', name = "{1d27f844-3a1f-4410-85ac-14651078412d}", on = { string = "" } }]

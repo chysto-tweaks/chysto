@@ -23,6 +23,7 @@ import {
   Wrench,
   Warning,
   X,
+  Heartbeat,
 } from "@phosphor-icons/react";
 import {
   connect,
@@ -46,6 +47,7 @@ import {
   type Wanted,
 } from "./api";
 import Tools from "./Tools";
+import Health from "./Health";
 import { version } from "../package.json";
 import { CUSTOM_PRESET, TABS } from "./data";
 import {
@@ -68,7 +70,7 @@ import {
   WindowButtons,
 } from "./ui";
 
-type Page = "settings" | "apps" | "profiles" | "tools" | "journal";
+type Page = "settings" | "apps" | "profiles" | "tools" | "health" | "journal";
 
 type AppStatus = "waiting" | Progress["status"];
 
@@ -80,13 +82,14 @@ interface InstallRun {
   done: boolean;
 }
 
-const PAGES: Page[] = ["settings", "apps", "profiles", "tools", "journal"];
+const PAGES: Page[] = ["settings", "apps", "profiles", "tools", "health", "journal"];
 /** Shown in place of a page's name when the window is too narrow for all five. */
 const PAGE_ICONS: Record<Page, typeof Wrench> = {
   settings: SlidersHorizontal,
   apps: SquaresFour,
   profiles: UserCircle,
   tools: Wrench,
+  health: Heartbeat,
   journal: ClockCounterClockwise,
 };
 const LANGS: { id: Lang; label: string }[] = [
@@ -162,6 +165,7 @@ function targetText(t: I18n["t"], target: Target) {
     return t("target.startup", { name: target.startup.name });
   if ("dns" in target)
     return t("target.dns", { family: target.dns.family === "v4" ? "IPv4" : "IPv6" });
+  if ("doh" in target) return t("target.doh", { server: target.doh.server });
   return t(target.appx.image ? "target.appxImage" : "target.appx", {
     name: target.appx.package,
   });
@@ -193,6 +197,10 @@ function valueText(t: I18n["t"], value: Value) {
     return t(value.startup ? "value.enabled" : "value.disabled");
   if ("dns" in value)
     return value.dns === null ? t("value.dhcp") : value.dns.join(", ");
+  if ("doh" in value)
+    return value.doh === null
+      ? t("value.none")
+      : t(value.doh.auto_upgrade ? "value.encrypted" : "value.notEncrypted");
   return value.appx ? t("value.installed") : t("value.removed");
 }
 
@@ -259,6 +267,8 @@ export default function App({
   const toastTimer = useRef<number | undefined>(undefined);
   /** A newer CHYSTO on GitHub, until the user closes the bar. */
   const [newer, setNewer] = useState<UpdateInfo | null>(null);
+  /** Why the last try to update failed: it stays in the banner until the next try. */
+  const [updateError, setUpdateError] = useState<string | null>(null);
   const [updating, setUpdating] = useState(false);
   /** The watch's bar, until applied again or closed. */
   const [driftClosed, setDriftClosed] = useState(false);
@@ -424,10 +434,11 @@ export default function App({
   const installUpdate = async () => {
     if (!api) return;
     setUpdating(true);
+    setUpdateError(null);
     try {
       await api.installUpdate();
     } catch (error) {
-      say(t("update.failed", { error: why(error) }));
+      setUpdateError(t("update.failed", { error: why(error) }));
     } finally {
       setUpdating(false);
     }
@@ -575,8 +586,19 @@ export default function App({
     }
   };
 
-  // Puts a profile into the selection. Nothing is applied or installed yet.
+  // Puts a profile's settings and programs into the selection: nothing is
+  // applied or installed yet. Its DNS and startup items are set at once,
+  // through the journal, since they have no switches on the settings page.
   const takeProfile = (profile: LoadedProfile) => {
+    if (api && (profile.dns || profile.startup_off.length > 0)) {
+      api.applyProfileExtras(profile.dns, profile.startup_off).then(
+        (recorded) => {
+          setSnap((now) => now && { ...now, journal: recorded.journal });
+          if (recorded.outcome.session !== null) say(t("profiles.extrasApplied"));
+        },
+        (error) => say(t("profiles.extrasFailed", { error: why(error) })),
+      );
+    }
     setChoice(new Map(profile.tweaks.map((id) => [id, true])));
     const missing = profile.apps.filter((id) => !isInstalled(id));
     setApps(new Set(missing));
@@ -686,9 +708,11 @@ export default function App({
     snap.apps.find((a) => a.id === id)?.name ?? id;
   const picked = snap.apps.filter((a) => apps.has(a.id));
   const installedHere = snap.apps.filter((a) => isInstalled(a.id)).length;
-  const savedApps = snap.apps.filter(
+  const savedAppList = snap.apps.filter(
     (a) => apps.has(a.id) || isInstalled(a.id),
-  ).length;
+  );
+  const savedApps = savedAppList.length;
+  const savedAppNames = savedAppList.map((a) => a.name);
   const shownApps = (() => {
     const q = appQuery.trim().toLowerCase();
     return q
@@ -851,7 +875,12 @@ export default function App({
           <div className="flex shrink-0 items-center gap-4 bg-lime px-8 py-2.5 text-onlime">
             <ArrowsClockwise size={18} weight="bold" />
             <span className="display text-[14px]">{t("update.available", { version: newer.version })}</span>
-            {newer.notes && (
+            {updateError ? (
+              <span className="flex min-w-0 flex-1 items-center gap-2 text-[13px] font-medium" role="alert" title={updateError}>
+                <Warning size={16} weight="fill" className="shrink-0" />
+                <span className="truncate">{updateError}</span>
+              </span>
+            ) : newer.notes && (
               <span className="min-w-0 flex-1 truncate text-[13px] opacity-75" title={newer.notes}>
                 {newer.notes.split("\n").find((line) => line.trim() && !line.startsWith("#"))}
               </span>
@@ -866,7 +895,7 @@ export default function App({
                 {t(updating ? "update.working" : "update.install")}
               </span>
             </button>
-            <button type="button" aria-label={t("common.close")} onClick={() => setNewer(null)} className="opacity-70 hover:opacity-100">
+            <button type="button" aria-label={t("common.close")} onClick={() => { setNewer(null); setUpdateError(null); }} className="opacity-70 hover:opacity-100">
               <X size={18} weight="bold" />
             </button>
           </div>
@@ -1450,6 +1479,12 @@ export default function App({
                     {t("profiles.apps", { n: savedApps })}{" "}
                     {t("profiles.appsNote")}
                   </p>
+                  {savedApps > 0 && (
+                    <p className="mt-1 line-clamp-2 text-[12px] text-mute" title={savedAppNames.join(", ")}>
+                      {savedAppNames.join(", ")}
+                    </p>
+                  )}
+                  <p className="mt-1 text-[12px] text-mute">{t("profiles.extrasNote")}</p>
                   <label className="field field-ink mt-4 flex h-9 items-center px-3">
                     <input
                       value={profileName}
@@ -1512,6 +1547,20 @@ export default function App({
                       {loaded.apps.map(appName).join(", ")}
                     </p>
                   )}
+                  {loaded.dns && (
+                    <p className="mt-3 text-[13px] text-mute">
+                      {t(loaded.dns.encrypted ? "profiles.dnsEncrypted" : "profiles.dns", {
+                        name: t(`dns.${loaded.dns.choice}`),
+                      })}
+                    </p>
+                  )}
+                  {loaded.startup_off.length > 0 && (
+                    <p className="mt-3 text-[13px] text-mute">
+                      {t("profiles.startupOff", {
+                        list: loaded.startup_off.map((name) => name.replace(/\.lnk$/i, "")).join(", "),
+                      })}
+                    </p>
+                  )}
                   {loaded.danger.length > 0 && (
                     <p className="mt-3 flex gap-2 text-[13px] text-danger">
                       <Warning size={18} weight="fill" className="shrink-0" />
@@ -1564,6 +1613,7 @@ export default function App({
               onJournal={(journal) => setSnap((now) => now && { ...now, journal })}
             />
           )}
+          {page === "health" && <Health api={api} />}
           {page === "journal" && (
             <section className="scroll-area flex-1 px-8 py-7">
               <h1 className="display mb-6 text-[26px]">{t("journal.title")}</h1>

@@ -53,6 +53,7 @@ pub fn absent(target: &Target) -> Value {
         Target::Program { .. } => Value::Program(false),
         Target::Startup { .. } => Value::Startup(true),
         Target::Dns { .. } => Value::Dns(None),
+        Target::Doh { .. } => Value::Doh(None),
     }
 }
 

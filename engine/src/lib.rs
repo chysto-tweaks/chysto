@@ -14,9 +14,11 @@ pub mod dns;
 mod embedded;
 pub mod engine;
 pub mod hardware;
+pub mod health;
 pub mod journal;
 pub mod model;
 pub mod profile;
+pub mod programs;
 pub mod unattend;
 pub mod watch;
 #[cfg(windows)]

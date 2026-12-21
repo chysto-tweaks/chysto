@@ -1,6 +1,6 @@
 name: release
 
-# Builds the portable exe for a version tag and opens a draft release.
+# Builds the portable exe and the MSI package for a version tag and opens a draft release.
 # Publishing the draft stays a manual step.
 on:
   push:
@@ -33,7 +33,7 @@ jobs:
       - name: Build
         run: |
           npm ci
-          npm run tauri build -- --no-bundle
+          npm run tauri build -- --bundles msi
 
       # The versioned file is for people; CHYSTO-portable.exe keeps one name in
       # every release, so the landing page can link to
@@ -44,7 +44,10 @@ jobs:
           $name = "CHYSTO-$env:GITHUB_REF_NAME-portable.exe"
           Copy-Item src-tauri/target/release/chysto.exe $name
           Copy-Item src-tauri/target/release/chysto.exe CHYSTO-portable.exe
-          foreach ($file in $name, 'CHYSTO-portable.exe') {
+          # The MSI installs for the whole computer, for companies (msiexec /i ... /qn, Intune).
+          $msi = "CHYSTO-$env:GITHUB_REF_NAME-x64.msi"
+          Copy-Item (Get-ChildItem src-tauri/target/release/bundle/msi/*.msi | Select-Object -First 1).FullName $msi
+          foreach ($file in $name, 'CHYSTO-portable.exe', $msi) {
             "$((Get-FileHash $file -Algorithm SHA256).Hash.ToLower())  $file" | Set-Content "$file.sha256"
           }
 
@@ -57,4 +60,5 @@ jobs:
           # Hand-written notes for the version if there are any, else GitHub's own list.
           $notes = "docs/release-notes/$env:GITHUB_REF_NAME.md"
           $text = if (Test-Path $notes) { @('--notes-file', $notes) } else { @('--generate-notes') }
-          gh release create $env:GITHUB_REF_NAME $name "$name.sha256" CHYSTO-portable.exe CHYSTO-portable.exe.sha256 --draft @text --title "CHYSTO $env:GITHUB_REF_NAME"
+          $msi = "CHYSTO-$env:GITHUB_REF_NAME-x64.msi"
+          gh release create $env:GITHUB_REF_NAME $name "$name.sha256" CHYSTO-portable.exe CHYSTO-portable.exe.sha256 $msi "$msi.sha256" --draft @text --title "CHYSTO $env:GITHUB_REF_NAME"

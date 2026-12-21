@@ -4,7 +4,7 @@
 // planning, journal values and rollback rules live in the Rust engine.
 // Programs are never installed and profiles never reach a file here.
 
-import type { Action, Api, Change, DnsChoice, Found, InstallReport, LoadedProfile, Preview, Recorded, Session, Snapshot, StartupItem, Target, Value, Wanted } from "../api";
+import type { Action, Api, Change, DnsChoice, ProfileDns, Found, InstallReport, LoadedProfile, Preview, Recorded, Session, Snapshot, StartupItem, Target, Value, Wanted } from "../api";
 import raw from "./snapshot.json";
 
 function target(a: Action): Target {
@@ -36,7 +36,7 @@ export function mockApi(): Api {
   const snap = structuredClone(raw) as unknown as Snapshot;
   let lastId = 0;
   const present = new Set(["7zip.7zip", "git.git", "valve.steam"]);
-  let saved: { name: string; tweaks: string[]; apps: string[] } | null = null;
+  let saved: { name: string; tweaks: string[]; apps: string[]; dns: ProfileDns | null; startup_off: string[] } | null = null;
   // The browser preview shows the banners when asked: ?update, ?drift.
   const ask = new URLSearchParams(window.location.search);
   if (ask.has("drift")) snap.drifted = snap.tweaks.filter((t) => t.risk === "safe").slice(0, 3).map((t) => t.id);
@@ -49,6 +49,7 @@ export function mockApi(): Api {
     { hive: "HKCU", list: "folder", name: "Ollama.lnk", command: "C:\\Users\\demo\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\Ollama.lnk", enabled: true },
   ];
   let dns: DnsChoice = "automatic";
+  let encrypted = false;
   const DNS_SERVERS: Record<DnsChoice, string[] | null> = {
     automatic: null,
     cloudflare: ["1.1.1.1", "1.0.0.1"],
@@ -190,7 +191,13 @@ export function mockApi(): Api {
       return "демо: нічого не оновлено, це лише показ";
     },
     saveProfile: async (name, tweaks, apps) => {
-      saved = { name, tweaks, apps };
+      saved = {
+        name,
+        tweaks,
+        apps,
+        dns: dns === "automatic" ? null : { choice: dns, encrypted },
+        startup_off: startup.filter((s) => !s.enabled).map((s) => s.name),
+      };
       return `демо: «${name}» лишився в пам'яті сторінки`;
     },
     openProfile: async (): Promise<LoadedProfile> => {
@@ -209,6 +216,8 @@ export function mockApi(): Api {
         unknown_tweaks: saved ? [] : ["from-a-newer-version"],
         apps: profile.apps,
         unknown_apps: saved ? [] : ["Some.Unknown"],
+        dns: saved ? saved.dns : { choice: "cloudflare", encrypted: true },
+        startup_off: saved ? saved.startup_off : ["OneDrive"],
       };
     },
     openSupport: async () => {
@@ -238,14 +247,53 @@ export function mockApi(): Api {
           interface: { id: "{demo}", name: "Ethernet", description: "Realtek PCIe GbE Family Controller", families: ["v4"] },
           servers: [["v4", servers]],
           choice: dns,
+          encrypted: dns !== "automatic" && encrypted,
         },
       ];
     },
-    setDns: async (choice) => {
+    setDns: async (choice, encrypt) => {
       const target: Target = { dns: { interface: "{demo}", family: "v4" } };
       const recorded = record("dns", choice !== "automatic", [{ target, before: { dns: DNS_SERVERS[dns] }, after: { dns: DNS_SERVERS[choice] } }]);
       dns = choice;
+      encrypted = encrypt;
       return recorded;
+    },
+    applyProfileExtras: async (profileDns, startupOff) => {
+      const changes: Change[] = [];
+      if (profileDns) {
+        changes.push({ target: { dns: { interface: "{demo}", family: "v4" } }, before: { dns: DNS_SERVERS[dns] }, after: { dns: DNS_SERVERS[profileDns.choice] } });
+        dns = profileDns.choice;
+        encrypted = profileDns.encrypted;
+      }
+      for (const item of startup.filter((s) => s.enabled && startupOff.includes(s.name))) {
+        changes.push({ target: { startup: { hive: item.hive, list: item.list, name: item.name } }, before: { startup: true }, after: { startup: false } });
+        item.enabled = false;
+      }
+      return record("profile", true, changes);
+    },
+    pcHealth: async () => {
+      await wait(600);
+      return {
+        battery: { name: "BYD L24B4PC0", design_mwh: 80000, full_mwh: 69120, cycles: 214, health_pct: 86 },
+        disks: [
+          { name: "KIOXIA-EXCERIA PLUS G3 SSD", kind: "ssd", bus: "NVMe", size_gb: 1863, health: "healthy", wear_pct: 4, temperature_c: 38, hours: 3120 },
+          { name: "ST1000DM010-2EP102", kind: "hdd", bus: "SATA", size_gb: 931, health: "warning", wear_pct: null, temperature_c: 41, hours: 28400 },
+        ],
+        devices: [{ name: "PCI Data Acquisition and Signal Processing Controller", class: "", code: 28, no_driver: true }],
+      };
+    },
+    installedPrograms: async () => {
+      await wait(300);
+      return [
+        { root: "machine", key: "7-Zip", name: "7-Zip 26.02 (x64)", publisher: "Igor Pavlov", version: "26.02", size_kb: 5767 },
+        { root: "machine", key: "{AVAST-VPN}", name: "Avast VPN", publisher: "Avast Software", version: "26.12", size_kb: 286720 },
+        { root: "user", key: "Discord", name: "Discord", publisher: "Discord Inc.", version: "1.0.9200", size_kb: 412000 },
+        { root: "machine", key: "Steam", name: "Steam", publisher: "Valve Corporation", version: "2.10.91.91", size_kb: null },
+        { root: "machine32", key: "{WINRAR}", name: "WinRAR 7.12 (32-bit)", publisher: "win.rar GmbH", version: "7.12.0", size_kb: 7310 },
+      ];
+    },
+    uninstallProgram: async () => {
+      throw { code: "trial_only", detail: "" };
     },
     cleanupScan: async () => {
       await wait(800);
@@ -259,9 +307,12 @@ export function mockApi(): Api {
       if (!options.user.trim()) throw { code: "usb_bad_user", detail: "" };
       return folder ?? "E:\\";
     },
-    about: async () => ({ version: "0.1.0", installed: true, check_updates: true, watch_at_logon: false }),
+    about: async () => ({ version: "0.2.0", installed: true, managed: false, check_updates: true, watch_at_logon: false, cleanup_weekly: false }),
     setCheckUpdates: async () => {},
     setWatchAtLogon: async () => {
+      throw { code: "trial_only", detail: "" };
+    },
+    setCleanupWeekly: async () => {
       throw { code: "trial_only", detail: "" };
     },
     checkUpdate: async () =>

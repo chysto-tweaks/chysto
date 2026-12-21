@@ -26,7 +26,8 @@ use chysto_engine::dns::DnsChoice;
 use chysto_engine::hardware::Hardware;
 use chysto_engine::journal::Journal;
 use chysto_engine::model::{Hive, StartupList};
-use chysto_engine::profile::{Loaded, MAX_BYTES};
+use chysto_engine::profile::{Loaded, ProfileDns, MAX_BYTES};
+use chysto_engine::programs::{InstalledProgram, Root};
 use chysto_engine::unattend;
 use chysto_engine::windows::{journal_path, WindowsBackend, WindowsCleaner};
 use chysto_engine::winget::Winget;
@@ -265,8 +266,41 @@ fn dns_state(engine: State<Engine>) -> Result<Vec<DnsView>, Fault> {
 }
 
 #[tauri::command(async)]
-fn set_dns(engine: State<Engine>, choice: DnsChoice) -> Result<Recorded, Fault> {
-    locked(&engine, |app| app.set_dns(choice))
+fn set_dns(engine: State<Engine>, choice: DnsChoice, encrypted: bool) -> Result<Recorded, Fault> {
+    locked(&engine, |app| app.set_dns(choice, encrypted))
+}
+
+/// The DNS servers and startup items of a profile, as one journal run.
+#[tauri::command(async)]
+fn apply_profile_extras(engine: State<Engine>, dns: Option<ProfileDns>, startup_off: Vec<String>) -> Result<Recorded, Fault> {
+    locked(&engine, |app| app.apply_profile_extras(dns, &startup_off))
+}
+
+/// Battery, disks and problem devices. Reads only; takes a few seconds.
+#[tauri::command(async)]
+fn pc_health() -> Result<chysto_engine::health::Health, Fault> {
+    Ok(chysto_engine::windows::health()?)
+}
+
+/// The programs a person can remove, as Settings lists them. Reads only.
+#[tauri::command(async)]
+fn installed_programs() -> Vec<InstalledProgram> {
+    chysto_engine::windows::installed_programs()
+}
+
+/// Runs a listed program's own uninstaller and waits until it is gone. Cannot
+/// be undone, so it is refused in trial mode, which writes nothing.
+#[tauri::command(async)]
+fn uninstall_program(engine: State<Engine>, installing: State<Installing>, root: Root, key: String) -> Result<(), Fault> {
+    if engine.lock().map_err(Fault::internal)?.trial {
+        return Err(Fault::new("trial_only", ""));
+    }
+    if installing.0.swap(true, Ordering::SeqCst) {
+        return Err(Fault::new("busy", ""));
+    }
+    let result = chysto_engine::windows::uninstall_program(root, &key);
+    installing.0.store(false, Ordering::SeqCst);
+    Ok(result?)
 }
 
 /// How much each cleanup spot holds. Reads only; takes a few seconds.
@@ -332,9 +366,13 @@ struct About {
     version: &'static str,
     /// This copy is the installed one, so it can update itself.
     installed: bool,
+    /// Installed for the whole computer from the MSI package; updated by whoever installed it.
+    managed: bool,
     check_updates: bool,
     /// Whether the watch runs at sign-in.
     watch_at_logon: bool,
+    /// Whether the weekly cleanup is scheduled.
+    cleanup_weekly: bool,
 }
 
 #[tauri::command(async)]
@@ -343,8 +381,10 @@ fn about(app: AppHandle) -> Result<About, Fault> {
     Ok(About {
         version: env!("CARGO_PKG_VERSION"),
         installed: std::env::current_exe().is_ok_and(|exe| setup::same_file(&exe, &layout.exe())),
+        managed: std::env::current_exe().is_ok_and(|exe| setup::managed(&exe)),
         check_updates: settings::load().check_updates,
         watch_at_logon: logon::exists(),
+        cleanup_weekly: logon::cleanup_exists(),
     })
 }
 
@@ -361,6 +401,16 @@ fn set_watch_at_logon(engine: State<Engine>, on: bool) -> Result<(), Fault> {
     }
     let exe = std::env::current_exe()?;
     logon::set(on, &exe).map_err(|e| Fault::new("watch_task", e))
+}
+
+/// Turns the weekly cleanup of the safe spots on or off. It needs administrator rights.
+#[tauri::command(async)]
+fn set_cleanup_weekly(engine: State<Engine>, on: bool) -> Result<(), Fault> {
+    if engine.lock().map_err(Fault::internal)?.trial {
+        return Err(Fault::new("trial_only", ""));
+    }
+    let exe = std::env::current_exe()?;
+    logon::set_cleanup(on, &exe).map_err(|e| Fault::new("cleanup_task", e))
 }
 
 /// A newer release, if there is one and the user wants to know.
@@ -474,7 +524,7 @@ fn setup_state(app: AppHandle, journal: State<JournalProblem>) -> Result<SetupSt
         stage: opening_stage(&layout),
         dir: layout.dir.display().to_string(),
         installed: layout.exe().exists(),
-        portable: !own && !cfg!(debug_assertions),
+        portable: !own && !cfg!(debug_assertions) && !std::env::current_exe().is_ok_and(|exe| setup::managed(&exe)),
         journal_problem: journal.0.clone(),
     })
 }
@@ -621,12 +671,17 @@ pub fn run() {
             set_startup,
             dns_state,
             set_dns,
+            apply_profile_extras,
+            pc_health,
+            installed_programs,
+            uninstall_program,
             cleanup_scan,
             cleanup_run,
             make_usb,
             about,
             set_check_updates,
             set_watch_at_logon,
+            set_cleanup_weekly,
             check_update,
             install_update
         ])

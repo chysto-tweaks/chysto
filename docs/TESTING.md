@@ -200,3 +200,21 @@ desktop.
   show a message in both languages and close the app before anything is
   written: no journal, no files in `tester`'s profile. The command line refuses
   in the same case.
+
+## Self-update, 2026-12-21, Enterprise 26300
+
+The published v0.1.0 exe, against a stand-in for GitHub inside the VM: the
+hosts file sends `api.github.com` and `github.com` to a local HTTPS server
+whose certificate only the VM trusts. It serves a release `v0.1.1` built from
+the same commit with the version raised.
+
+- Installed the way a user does it: double-click, Install, "Yes" on the
+  administrator prompt.
+- On start v0.1.0 asked for the latest release and showed "Version 0.1.1 is
+  out" with the release notes.
+- With a wrong `.sha256` it downloaded both files, refused ("the checksum did
+  not match, the file was deleted"), deleted the download and stayed 0.1.0.
+- With the right one it replaced `CHYSTO.exe`, started the new copy (one more
+  administrator prompt), and the new copy tidied up: no `CHYSTO.old.exe`, no
+  update folder, the apps list says 0.1.1, and the banner is gone.
+- The refusal is a toast that lasts about three seconds.

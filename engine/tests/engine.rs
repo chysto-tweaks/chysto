@@ -1430,6 +1430,9 @@ mod unattend {
             assert!(xml.contains(needed), "missing {needed}");
         }
         assert!(xml.contains("p&lt;&amp;&gt;&quot;&apos;"), "the password is escaped");
+        // Windows adds one to LogonCount; the count goes to 0 before CHYSTO runs.
+        let stop = xml.find("/v AutoLogonCount /t REG_DWORD /d 0 /f").expect("the count is set to 0");
+        assert!(stop < xml.find("CHYSTO-portable.exe apply").unwrap());
         for never in ["DiskConfiguration", "ProductKey", "<Key>", "WillWipeDisk"] {
             assert!(!xml.contains(never), "{never} must not be there");
         }

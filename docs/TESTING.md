@@ -167,11 +167,36 @@ and given to a new VM as a DVD; Windows was laid on its disk from the ISO.
 - Windows signed in on its own and ran `CHYSTO-portable.exe apply ... --quiet`
   from the drive. The answer file Windows keeps in `Panther` has the password
   removed, and none is left in the registry.
-- The sign-in happens on its own once more after the first restart (the
-  sign-in that ends setup does not count against `LogonCount`), then stops.
+- Windows adds one to `LogonCount`, so the first build of the file signed in
+  on its own once more after the first restart. The answer file now sets the
+  count to 0 at the first sign-in, as Microsoft's page on `LogonCount` says.
 - The first try stopped after 14 settings: Windows was still writing settings
   of its own right after the first sign-in and changed one under CHYSTO. The
   command line now plans what is left again and tries up to three times;
   everything went on in the second try (journal runs 1 and 2).
 - What `apply` and `revert` say is kept in `%ProgramData%\Chysto\cli.log`,
   since at the first sign-in there is no console to read.
+
+## Tools and watch on Home and Pro, 2026-12-21
+
+The same run as on Enterprise (startup with two restarts, DNS, cleanup, the
+command line, the watch at sign-in) on `chysto-home` and `chysto-pro`: every
+step gave the same result. Cleanup also freed the Delivery Optimization cache
+(435 MB on both).
+
+## A standard account, 2026-12-21
+
+A local account `plain` without administrator rights, signed in on the VM's
+desktop.
+
+- The first build asked Windows for rights there too. Windows asks a standard
+  account for an administrator's password; with the password of `tester` the
+  app ran as `tester`. Its window did not even open (WebView2 could not make
+  its folder in that profile), and had it opened, settings "for the current
+  user" would have gone to `tester`, not to `plain`.
+- Now a standard account gets no prompt: the app opens in trial mode at once,
+  and the button that turns writing on says to sign in as an administrator.
+- Rights from another account (run as administrator with `tester`'s password)
+  show a message in both languages and close the app before anything is
+  written: no journal, no files in `tester`'s profile. The command line refuses
+  in the same case.

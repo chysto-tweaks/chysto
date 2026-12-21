@@ -300,6 +300,7 @@
   "error.backend": "{detail}",
   "error.busy": "an installation is already running",
   "error.elevation_declined": "Windows did not give administrator rights, CHYSTO stays in trial mode",
+  "error.standard_account": "This account is not an administrator. Windows would ask for another account's password, and CHYSTO would change that account's settings, not yours. Sign in to Windows as an administrator.",
   "error.link_refused": "this page is not in the guides",
   "page.tools": "Tools",
   "common.loading": "Loading…",

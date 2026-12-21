@@ -300,6 +300,7 @@
   "error.backend": "{detail}",
   "error.busy": "встановлення вже триває",
   "error.elevation_declined": "Windows не дала прав адміністратора, CHYSTO лишається в пробному режимі",
+  "error.standard_account": "Цей обліковий запис не адміністратор. Windows попросила б пароль іншого облікового запису, і CHYSTO змінював би його налаштування, а не твої. Увійди в Windows як адміністратор.",
   "error.link_refused": "цієї сторінки немає в інструкціях",
   "page.tools": "Інструменти",
   "common.loading": "Завантаження…",

@@ -120,6 +120,10 @@ fn writing() -> Result<App<WindowsBackend>, i32> {
         say!("This needs administrator rights. Run it from a terminal opened as administrator.");
         return Err(NEEDS_ADMIN);
     }
+    if let Some((running, signed_in)) = elevation::other_account() {
+        say!("{}", elevation::other_account_text(&running, &signed_in));
+        return Err(FAILED);
+    }
     match Journal::open(&journal_path()) {
         Ok(journal) => Ok(App { catalog: catalog(), backend: WindowsBackend::writable(), journal, trial: false, hardware: None }),
         Err(error) => {

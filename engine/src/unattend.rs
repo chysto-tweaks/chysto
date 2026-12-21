@@ -93,7 +93,12 @@ pub fn first_logon_command(apps: bool) -> String {
     )
 }
 
-const COMPONENT: &str = r#"processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS""#;
+/// Windows adds one to `LogonCount`, so a count of 1 would sign in on its own
+/// twice. Microsoft's answer is to set the count to 0 at the first sign-in:
+/// https://learn.microsoft.com/windows-hardware/customize/desktop/unattend/microsoft-windows-shell-setup-autologon-logoncount
+pub const STOP_AUTOLOGON: &str = r#"reg add "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon" /v AutoLogonCount /t REG_DWORD /d 0 /f"#;
+
+const COMPONENT: &str =  r#"processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS""#;
 
 /// The answer file for these options.
 pub fn answer_file(options: &Options) -> Result<String, Refusal> {
@@ -151,6 +156,12 @@ pub fn answer_file(options: &Options) -> Result<String, Refusal> {
       <FirstLogonCommands>
         <SynchronousCommand wcm:action="add">
           <Order>1</Order>
+          <CommandLine>{STOP_AUTOLOGON}</CommandLine>
+          <Description>No more automatic sign-ins</Description>
+          <RequiresUserInput>false</RequiresUserInput>
+        </SynchronousCommand>
+        <SynchronousCommand wcm:action="add">
+          <Order>2</Order>
           <CommandLine>{command}</CommandLine>
           <Description>CHYSTO</Description>
           <RequiresUserInput>false</RequiresUserInput>

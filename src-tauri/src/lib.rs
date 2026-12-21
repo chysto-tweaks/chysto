@@ -499,12 +499,15 @@ fn setup_skip(app: AppHandle, window: WebviewWindow) -> Result<(), Fault> {
 /// Starts CHYSTO again as administrator when this run could not change
 /// Windows but is meant to. `true` when the new copy took over.
 fn start_with_rights() -> bool {
-    !elevation::wants_trial() && !elevation::is_elevated() && elevation::relaunch_elevated()
+    !elevation::wants_trial() && !elevation::is_elevated() && elevation::can_elevate() && elevation::relaunch_elevated()
 }
 
 /// The button that leaves trial mode: starts CHYSTO again as administrator and closes this copy.
 #[tauri::command]
 fn elevate(app: AppHandle) -> Result<(), Fault> {
+    if !elevation::can_elevate() {
+        return Err(Fault::new("standard_account", ""));
+    }
     if !elevation::relaunch_elevated() {
         return Err(Fault::new("elevation_declined", ""));
     }
@@ -539,6 +542,15 @@ fn setup_uninstall(app: AppHandle) -> Result<(), Fault> {
 pub fn run() {
     if let Some(code) = cli::run_if_asked() {
         std::process::exit(code);
+    }
+    // Rights from another account's password: its settings, not this user's,
+    // would change. Say so and leave before anything is written.
+    if elevation::is_elevated()
+        && !elevation::wants_trial()
+        && let Some((running, signed_in)) = elevation::other_account()
+    {
+        elevation::tell(&elevation::other_account_text(&running, &signed_in));
+        std::process::exit(0);
     }
     // Real writes need administrator rights and a journal that can be read:
     // without the record of what was changed there is no way back.

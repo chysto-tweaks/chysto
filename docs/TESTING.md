@@ -226,7 +226,7 @@ One profile with the 11 context-menu settings, `dns = { choice = "quad9", encryp
 - **Profile extras.** The 11 settings went into journal run 1, DNS and startup into run 2. `revert last` put back the 6 changes of run 2; `revert 1` put back the 11 values of run 1. Both exit 0.
 - **Encrypted DNS.** Before: the built-in Quad9 entries had AutoUpgrade and fallback off, the adapter took DNS from DHCP. After: the adapter used 9.9.9.9 and 149.112.112.112, both entries had AutoUpgrade and fallback on, and after a lookup there was an established TCP connection to 149.112.112.112:443, so lookups went over HTTPS. After the rollback the entries and the adapter were as before.
 - **Startup.** OneDrive was off after the apply and on again after the rollback.
-- **Context menu.** The 11 values were written to `Shell Extensions\Blocked` and all removed by the rollback. Whether each item leaves the menu was not checked on screen: the Evaluation image has neither Copilot nor Clipchamp, and the menu did not open in the screenshot. These settings stay `verified = false`.
+- **Context menu.** The 11 values were written to `Shell Extensions\Blocked` and all removed by the rollback. Whether each item leaves the menu was not checked on screen: the Evaluation image has neither Copilot nor Clipchamp, and the menu did not open in the screenshot. Checked on screen later, see "Context menu on screen" below.
 - **`clean --scheduled`** freed 523 MB (temporary files, Delivery Optimization, thumbnails) and left the Recycle Bin and Windows.old alone; `cli.log` has the run.
 - **Weekly task.** The script from `logon.rs` registered `\CHYSTO\Cleanup`: Sunday 12:00, `CHYSTO.exe clean --scheduled`, highest rights, runs when missed. Started by hand, it ran and finished with 0; deleting it left nothing behind.
 - **Removing a program.** A test entry under the user's Uninstall key was listed and removed by its own uninstall command; a second try, and a key that is not listed, were refused with "there is no program to remove". The uninstaller's console stays hidden.
@@ -239,4 +239,22 @@ One profile with the 11 context-menu settings, `dns = { choice = "quad9", encryp
 - `msiexec /i chysto.msi /qn` finished with 0: `chysto.exe` in `C:\Program Files\CHYSTO`, a shortcut in the Start menu for all users, "CHYSTO 0.2.0 by CHYSTO" in Installed apps.
 - Started from there, CHYSTO opened straight into the app with writing on: no offer to install for one account, no copy in `%LOCALAPPDATA%\Programs`, no per-user uninstall entry.
 - With both tasks registered the way the app registers them (`\CHYSTO\Watch`, `\CHYSTO\Cleanup`), `msiexec /x chysto.msi /qn` finished with 0 and left nothing: no folder, no Installed apps entry, no shortcut, no scheduled task, no `HKLM\Software\CHYSTO`. The tasks are removed by two custom actions in `src-tauri/windows/fragments/tasks.wxs`, which skip upgrades.
-- Not tested yet: an upgrade from one MSI version to the next.
+- An upgrade from one MSI version to the next: see "MSI upgrade" below.
+
+## Context menu on screen, 2026-12-22, Pro 26300
+
+A script right-clicked a picture, a video, a text file, an exe and a folder in Explorer and read every item of the short menu and of the full one ("Show more options"): before, after applying all 11 settings and a restart, and after the rollback and another restart. Photos was updated from the Store first (the version in the image has no menu item yet), and Copilot was installed from the Store.
+
+- **The first pass found two settings that did nothing.** "Ask Copilot" now also comes from the Microsoft 365 Copilot app, under another id; the setting blocks both. Explorer ignores the Blocked list for "Include in library", so the setting now hides the handler with the user's own copy of its key.
+- **After the fix all 11 items are gone** from both menus, and all 11 come back after the rollback. The one exception is the item of the Copilot app itself: during the restart Windows replaced the Store version of Copilot with a desktop one that adds no item.
+- **A side effect Windows adds.** Blocking Notepad's item also hides "Open in Terminal" in the full menu of folders; the short menu keeps it. The other settings tried one by one (Share, Give access, Restore previous versions) do not do this. The setting's description says so.
+- The key made for "Include in library" is deleted by the rollback.
+
+## MSI upgrade, 2026-12-22, Pro 26300
+
+The published `CHYSTO-v0.2.0-x64.msi`, then a package built from the same code with the version raised to 0.2.1, both with `/qn`.
+
+- The upgrade finished with 0: `chysto.exe` 0.2.1, one "CHYSTO 0.2.1" in Installed apps, one shortcut. Both scheduled tasks and the journal stayed.
+- The same with CHYSTO open during the upgrade: it finished with 0, and the window kept running.
+- Installing 0.2.0 over 0.2.1 goes back to 0.2.0.
+- Removing the upgraded package left no folder, entry, shortcut, task or `HKLM\Software\CHYSTO`. The journal in `ProgramData` stays.

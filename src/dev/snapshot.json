@@ -3497,7 +3497,7 @@
       "group": "context-menu",
       "risk": "safe",
       "reversibility": "reversible",
-      "verified": false,
+      "verified": true,
       "reboot": true,
       "min_build": null,
       "max_build": null,
@@ -3521,6 +3521,16 @@
             "string": ""
           },
           "off": null
+        },
+        {
+          "type": "registry",
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Shell Extensions\\Blocked",
+          "name": "{DB6BACB1-FC31-4B28-9C53-7240A4F98404}",
+          "on": {
+            "string": ""
+          },
+          "off": null
         }
       ],
       "state": "off",
@@ -3534,7 +3544,7 @@
       "group": "context-menu",
       "risk": "safe",
       "reversibility": "reversible",
-      "verified": false,
+      "verified": true,
       "reboot": true,
       "min_build": null,
       "max_build": null,
@@ -3571,7 +3581,7 @@
       "group": "context-menu",
       "risk": "safe",
       "reversibility": "reversible",
-      "verified": false,
+      "verified": true,
       "reboot": true,
       "min_build": null,
       "max_build": null,
@@ -3608,7 +3618,7 @@
       "group": "context-menu",
       "risk": "safe",
       "reversibility": "reversible",
-      "verified": false,
+      "verified": true,
       "reboot": true,
       "min_build": null,
       "max_build": null,
@@ -3645,7 +3655,7 @@
       "group": "context-menu",
       "risk": "safe",
       "reversibility": "reversible",
-      "verified": false,
+      "verified": true,
       "reboot": true,
       "min_build": null,
       "max_build": null,
@@ -3655,8 +3665,8 @@
         "en": "Remove \"Edit in Notepad\""
       },
       "description": {
-        "uk": "Пункт зникне з меню будь-якого файлу; Блокнот лишається.",
-        "en": "The item leaves the menu of every file; Notepad stays."
+        "uk": "Пункт зникне з меню будь-якого файлу; Блокнот лишається. З повного меню тек Windows разом із ним ховає «Відкрити в Терміналі».",
+        "en": "The item leaves the menu of every file; Notepad stays. In the full menu of folders Windows hides \"Open in Terminal\" along with it."
       },
       "impact": null,
       "action": [
@@ -3682,7 +3692,7 @@
       "group": "context-menu",
       "risk": "safe",
       "reversibility": "reversible",
-      "verified": false,
+      "verified": true,
       "reboot": true,
       "min_build": null,
       "max_build": null,
@@ -3719,7 +3729,7 @@
       "group": "context-menu",
       "risk": "safe",
       "reversibility": "reversible",
-      "verified": false,
+      "verified": true,
       "reboot": true,
       "min_build": null,
       "max_build": null,
@@ -3756,7 +3766,7 @@
       "group": "context-menu",
       "risk": "safe",
       "reversibility": "reversible",
-      "verified": false,
+      "verified": true,
       "reboot": true,
       "min_build": null,
       "max_build": null,
@@ -3772,12 +3782,17 @@
       "impact": null,
       "action": [
         {
+          "type": "registry_key",
+          "hive": "HKCU",
+          "key": "Software\\Classes\\Folder\\ShellEx\\ContextMenuHandlers\\Library Location"
+        },
+        {
           "type": "registry",
           "hive": "HKCU",
-          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Shell Extensions\\Blocked",
-          "name": "{3dad6c5d-2167-4cae-9914-f99e41c12cfa}",
+          "key": "Software\\Classes\\Folder\\ShellEx\\ContextMenuHandlers\\Library Location",
+          "name": "",
           "on": {
-            "string": ""
+            "string": "-{3dad6c5d-2167-4cae-9914-f99e41c12cfa}"
           },
           "off": null
         }
@@ -3793,7 +3808,7 @@
       "group": "context-menu",
       "risk": "safe",
       "reversibility": "reversible",
-      "verified": false,
+      "verified": true,
       "reboot": true,
       "min_build": null,
       "max_build": null,
@@ -3830,7 +3845,7 @@
       "group": "context-menu",
       "risk": "safe",
       "reversibility": "reversible",
-      "verified": false,
+      "verified": true,
       "reboot": true,
       "min_build": null,
       "max_build": null,
@@ -3867,7 +3882,7 @@
       "group": "context-menu",
       "risk": "safe",
       "reversibility": "reversible",
-      "verified": false,
+      "verified": true,
       "reboot": true,
       "min_build": null,
       "max_build": null,

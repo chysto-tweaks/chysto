@@ -67,8 +67,8 @@ The one file is its own installer: on the first run it offers to install for you
 Each release also has `CHYSTO-vX.Y.Z-x64.msi`. It installs CHYSTO for every account on the computer into `Program Files`, puts it in the Start menu and lists it in Installed apps. A copy installed this way never installs or updates itself: whoever manages the computer deploys the next MSI over it.
 
 ```powershell
-msiexec /i CHYSTO-v0.2.0-x64.msi /qn          # silent install
-msiexec /x CHYSTO-v0.2.0-x64.msi /qn          # silent removal
+msiexec /i CHYSTO-v0.2.1-x64.msi /qn          # silent install
+msiexec /x CHYSTO-v0.2.1-x64.msi /qn          # silent removal
 ```
 
 For Intune, add it as a line-of-business app; the MSI's product code serves as the detection rule. Settings are then applied with `chysto apply <profile.chysto>` from a script that runs as administrator.

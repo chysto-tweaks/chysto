@@ -258,3 +258,14 @@ The published `CHYSTO-v0.2.0-x64.msi`, then a package built from the same code w
 - The same with CHYSTO open during the upgrade: it finished with 0, and the window kept running.
 - Installing 0.2.0 over 0.2.1 goes back to 0.2.0.
 - Removing the upgraded package left no folder, entry, shortcut, task or `HKLM\Software\CHYSTO`. The journal in `ProgramData` stays.
+
+## v0.2 features on Home and Pro, 2026-12-22, 26300
+
+The published 0.2.1 exe on a fresh `ready` snapshot of each edition. The results were the same on both.
+
+- **Profile with the 11 context-menu settings, encrypted Quad9 and OneDrive off at startup:** applied with exit 0; the DNS answer came over a TCP connection to 149.112.112.112:443. Rolling back both runs put back 6 and 13 changes, and DNS, startup and the registry were as before.
+- **`clean --scheduled`** freed about 580 MB.
+- **Weekly cleanup, from the app's own switch:** after installing CHYSTO in the VM the switch made `\CHYSTO\Cleanup` with the installed exe and the highest rights; started by hand it finished with 0; the switch off removed the task.
+- **PC health** read the virtual battery and disk.
+- **Removing a program** worked for a test entry. Microsoft Edge was in the list too, although Windows marks it `NoRemove`: its uninstaller ran for three minutes and removed nothing. Such programs are no longer listed.
+- **The MSI** installed and removed silently with exit 0.

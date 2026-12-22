@@ -60,7 +60,7 @@ pub struct InstalledProgram {
 pub const OWN_KEY: &str = "Chysto";
 
 /// The entries a person would recognise as programs: with a name and an
-/// uninstaller, not a part of Windows, not an update to another program, and
+/// uninstaller Windows allows, not a part of Windows, not an update to another program, and
 /// not CHYSTO itself. Sorted by name; the same program registered twice shows once.
 pub fn listed(entries: impl IntoIterator<Item = (Root, Entry)>) -> Vec<InstalledProgram> {
     let mut programs: Vec<InstalledProgram> = Vec::new();
@@ -71,6 +71,11 @@ pub fn listed(entries: impl IntoIterator<Item = (Root, Entry)>) -> Vec<Installed
             continue;
         }
         if value("SystemComponent") == Some("1") || value("ParentKeyName").is_some() {
+            continue;
+        }
+        // Windows marks what it will not let go, such as Edge outside Europe: its
+        // uninstaller only runs, removes nothing and makes the user wait.
+        if value("NoRemove") == Some("1") {
             continue;
         }
         if value("ReleaseType").is_some_and(|kind| kind.contains("Update") || kind.contains("Hotfix")) {

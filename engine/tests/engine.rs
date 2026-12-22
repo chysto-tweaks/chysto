@@ -1563,6 +1563,7 @@ mod programs {
             (Root::Machine, entry("7-Zip", &[("DisplayName", "7-Zip 26.02"), ("UninstallString", "\"C:\\7z\\Uninstall.exe\""), ("EstimatedSize", "5767")])),
             (Root::Machine, entry("{KB1}", &[("DisplayName", "Security Update"), ("UninstallString", "x"), ("ReleaseType", "Security Update")])),
             (Root::Machine, entry("part", &[("DisplayName", "Runtime part"), ("UninstallString", "x"), ("SystemComponent", "1")])),
+            (Root::Machine32, entry("Microsoft Edge", &[("DisplayName", "Microsoft Edge"), ("UninstallString", "x"), ("NoRemove", "1")])),
             (Root::Machine, entry("child", &[("DisplayName", "Plugin"), ("UninstallString", "x"), ("ParentKeyName", "Office")])),
             (Root::User, entry("noname", &[("UninstallString", "x")])),
             (Root::User, entry("nocommand", &[("DisplayName", "Nothing to run")])),

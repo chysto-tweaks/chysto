@@ -301,11 +301,12 @@ pub fn health() -> Result<Health, Error> {
 }
 
 /// The values of an uninstall entry that say what it is.
-const PROGRAM_VALUES: [&str; 9] = [
+const PROGRAM_VALUES: [&str; 10] = [
     "DisplayName",
     "UninstallString",
     "QuietUninstallString",
     "SystemComponent",
+    "NoRemove",
     "ParentKeyName",
     "ReleaseType",
     "Publisher",

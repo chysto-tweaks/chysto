@@ -10,12 +10,14 @@ import {
   HardDrives,
   Warning,
 } from "@phosphor-icons/react";
-import type { Api, Disk, Health as HealthData } from "./api";
-import { useI18n } from "./i18n";
-import { SkewButton } from "./ui";
+import type { Disk, Health as HealthData } from "../../api";
+import { useApp } from "../../app/AppContext";
+import { useI18n } from "../../i18n";
+import { SkewButton } from "../../ui";
 
-export default function Health({ api }: { api: Api }) {
+export default function HealthPage() {
   const { t, why } = useI18n();
+  const { api } = useApp();
   const [health, setHealth] = useState<HealthData | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [loading, setLoading] = useState(false);

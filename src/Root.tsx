@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import App from "./App";
+import App from "./app/App";
 import Setup from "./Setup";
 import { setupApi, type SetupState, type Stage } from "./install";
 

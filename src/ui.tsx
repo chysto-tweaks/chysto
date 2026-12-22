@@ -231,3 +231,21 @@ export function WindowButtons({ maximize = true }: { maximize?: boolean }) {
     </div>
   );
 }
+
+/** A small outlined label next to a setting's name. */
+export function Chip({
+  children,
+  title,
+}: {
+  children: ReactNode;
+  title: string;
+}) {
+  return (
+    <span
+      className="rounded-[3px] border border-line px-1.5 py-px text-[11px] font-medium text-mute"
+      title={title}
+    >
+      {children}
+    </span>
+  );
+}

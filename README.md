@@ -115,6 +115,9 @@ catalog/          settings, presets, apps and guides as TOML: data, not code
 engine/           Rust: reads the system, plans, applies, journals, rolls back
 src-tauri/        the window: Tauri 2 commands on top of the engine
 src/              the interface: React, TypeScript, Tailwind
+src/app/          the window's shell and the state every page shares
+src/pages/        one folder per tab, with its dialogs and its own state
+src/lib/          plain helpers that turn engine data into text
 src/locales/      interface texts, Ukrainian and English
 brand/            logo, icon and preset art
 ```

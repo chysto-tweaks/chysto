@@ -301,4 +301,14 @@ On Enterprise only:
 - **The MSI**, removed with `/qn` while CHYSTO sat in the tray: files, folder and tasks were gone, but the running copy stayed. A copy in the tray now closes when its own file is gone; the second try took 6 seconds.
 - **Leaving trial mode** started a copy with rights and closed the first one. In trial mode ending a process is refused.
 
-Not covered: updating from GitHub and upgrading the MSI while CHYSTO sits in the tray.
+Not covered here: updating while CHYSTO sits in the tray; see the next section.
+
+## The 0.3.0 release files, 2026-12-23, Enterprise 26300
+
+The exe and the MSI of the draft release, before it was published. The stand-in for GitHub from "Self-update" above handed out the draft's files; the buttons were pressed through UI Automation.
+
+- **0.2.2 updates itself to 0.3.0.** Installed through its own setup screen, 0.2.2 showed "Version 0.3.0 is out". Update downloaded the file, checked its hash, replaced the program and started it. The apps list says 0.3.0; no `CHYSTO.old.exe` and no update folder stayed behind.
+- **A copy in the tray updates itself.** The same exe, announced as 0.3.1: opened from the tray, it updated, one copy was left, and closing its window sent it to the tray again.
+- **The MSI** over 0.2.2 finished with 0, with one entry in Installed apps. Removed with `/qn` while CHYSTO sat in the tray, it finished with 0, the copy closed within 9 seconds and the folder was gone.
+
+Not covered: upgrading the MSI while CHYSTO sits in the tray. If the upgrade takes longer than a few seconds the copy in the tray closes, because its file is gone.

@@ -14,6 +14,7 @@
 //!     vm_test <folder> health               battery, disks, problem devices (reads only)
 //!     vm_test <folder> programs             the programs Settings lists (reads only)
 //!     vm_test <folder> uninstall <root> <key> runs a program's own uninstaller
+//!     vm_test <folder> defender             what Microsoft Defender reports (reads only)
 //!     vm_test <folder> clean <spot,spot,...> deletes for good: no journal
 //!
 //! `apply` takes a set id (`gamer`), `all`, or tweak ids separated by commas.
@@ -85,6 +86,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     if command == "programs" {
         println!("{}", serde_json::to_string_pretty(&chysto_engine::windows::installed_programs())?);
+        return Ok(());
+    }
+    if command == "defender" {
+        println!("{}", serde_json::to_string_pretty(&chysto_engine::windows::defender_state())?);
         return Ok(());
     }
 

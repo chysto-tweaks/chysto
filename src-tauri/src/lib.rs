@@ -303,6 +303,12 @@ fn uninstall_program(engine: State<Engine>, installing: State<Installing>, root:
     Ok(result?)
 }
 
+/// Microsoft Defender's own status, for the Defender walkthrough to show. Reads only.
+#[tauri::command(async)]
+fn defender_state() -> chysto_engine::windows::DefenderState {
+    chysto_engine::windows::defender_state()
+}
+
 /// How much each cleanup spot holds. Reads only; takes a few seconds.
 #[tauri::command(async)]
 fn cleanup_scan() -> Vec<Found> {
@@ -675,6 +681,7 @@ pub fn run() {
             pc_health,
             installed_programs,
             uninstall_program,
+            defender_state,
             cleanup_scan,
             cleanup_run,
             make_usb,

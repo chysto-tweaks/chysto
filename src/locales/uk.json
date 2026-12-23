@@ -76,6 +76,12 @@
   "guides.manualHint": "CHYSTO цього не робить сам: кроки виконуєш ти",
   "guides.demo": "Демо: у програмі ця кнопка відкриває сторінку Windows.",
   "guides.openFailed": "Не вдалося відкрити сторінку: {error}",
+  "defender.now": "Зараз на цьому ПК",
+  "defender.unread": "стан прочитати не вдалося",
+  "defender.tamperOn": "Захист від підробок увімкнено",
+  "defender.tamperOff": "Захист від підробок вимкнено",
+  "defender.realtimeOn": "Захист у реальному часі увімкнено",
+  "defender.realtimeOff": "Захист у реальному часі вимкнено",
 
   "live.title": "Зараз на цьому ПК",
   "live.processes": "{n} процес|{n} процеси|{n} процесів",

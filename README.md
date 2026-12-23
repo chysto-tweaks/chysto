@@ -13,14 +13,14 @@ Version 0.1.0 is a preview, and it is honest about what it does:
 | Part | State |
 | --- | --- |
 | Reading the state of Windows | Works. Every setting shows what the system has right now. |
-| Settings (120 of them) | Work when CHYSTO runs as administrator: it writes the registry values, services, scheduled tasks and apps, keeps a journal in `%ProgramData%\Chysto` and rolls back from it. Without the rights it stays in **trial mode**: the same flow, but the writes stay in memory. |
+| Settings (123 of them) | Work when CHYSTO runs as administrator: it writes the registry values, services, scheduled tasks and apps, keeps a journal in `%ProgramData%\Chysto` and rolls back from it. Without the rights it stays in **trial mode**: the same flow, but the writes stay in memory. |
 | Installing apps (112 in the catalog) | Works, through `winget`. |
 | Profiles (`.chysto` files) | Work: save, open, move to another PC. |
 | Tools: startup, DNS, disk cleanup, removing programs | Work. Startup and DNS changes go through the journal; cleanup and removing a program are the actions with no rollback, and they say so. |
 | PC health | Works. Reads only. |
 | Watch, updates, command line, clean-install drive | Work. See below. |
 
-114 of the settings are marked `verified = true`: each was applied, survived a restart and was rolled back on a clean Windows 11 26H2 in a virtual machine, on Home, Pro and Enterprise (the 11 context-menu ones on Pro; [how](docs/TESTING.md)). The rest could not be tested: those apps are not in the current Windows images, or a VM has no High performance plan, or Windows deletes the app for good.
+118 of the settings are marked `verified = true`: each was applied and rolled back on a clean Windows 11 26H2 in a virtual machine. Most were also checked after a restart on Home, Pro and Enterprise (the 11 context-menu ones on Pro, the newest security tweaks on Enterprise; [how](docs/TESTING.md)). The rest could not be tested: those apps are not in the current Windows images, or a VM has no High performance plan, or Windows deletes the app for good.
 
 ## What it does
 

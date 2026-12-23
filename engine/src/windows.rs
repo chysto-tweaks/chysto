@@ -300,6 +300,31 @@ pub fn health() -> Result<Health, Error> {
     health::parse(&powershell(HEALTH, &[])?)
 }
 
+/// What Microsoft Defender reports about itself. A field is `None` when it
+/// could not be read: Defender missing, or another antivirus in charge.
+#[derive(Debug, Clone, Copy, Default, serde::Serialize)]
+pub struct DefenderState {
+    pub tamper_protection: Option<bool>,
+    pub real_time: Option<bool>,
+}
+
+const DEFENDER: &str = "$ErrorActionPreference = 'Stop'; \
+    $s = Get-MpComputerStatus; \
+    @{ tamper = [bool]$s.IsTamperProtected; realtime = [bool]$s.RealTimeProtectionEnabled } | ConvertTo-Json -Compress";
+
+/// Reads Microsoft Defender's own status. An empty state when it cannot be read.
+pub fn defender_state() -> DefenderState {
+    #[derive(serde::Deserialize)]
+    struct Raw {
+        tamper: Option<bool>,
+        realtime: Option<bool>,
+    }
+    match powershell(DEFENDER, &[]).ok().and_then(|text| serde_json::from_str::<Raw>(text.trim()).ok()) {
+        Some(raw) => DefenderState { tamper_protection: raw.tamper, real_time: raw.realtime },
+        None => DefenderState::default(),
+    }
+}
+
 /// The values of an uninstall entry that say what it is.
 const PROGRAM_VALUES: [&str; 10] = [
     "DisplayName",

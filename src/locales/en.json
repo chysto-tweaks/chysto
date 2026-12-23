@@ -76,6 +76,12 @@
   "guides.manualHint": "CHYSTO does not do this itself: you follow the steps",
   "guides.demo": "Demo: in the app this button opens a page of Windows.",
   "guides.openFailed": "Could not open the page: {error}",
+  "defender.now": "Right now on this PC",
+  "defender.unread": "state could not be read",
+  "defender.tamperOn": "Tamper Protection on",
+  "defender.tamperOff": "Tamper Protection off",
+  "defender.realtimeOn": "Real-time protection on",
+  "defender.realtimeOff": "Real-time protection off",
 
   "live.title": "This PC right now",
   "live.processes": "{n} process|{n} processes",

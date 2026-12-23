@@ -295,6 +295,10 @@ export function mockApi(): Api {
     uninstallProgram: async () => {
       throw { code: "trial_only", detail: "" };
     },
+    defenderState: async () => {
+      await wait(300);
+      return { tamper_protection: true, real_time: true };
+    },
     cleanupScan: async () => {
       await wait(800);
       return structuredClone(found);

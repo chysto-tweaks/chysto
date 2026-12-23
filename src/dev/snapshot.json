@@ -4811,6 +4811,139 @@
       "supported": true,
       "unavailable": null,
       "error": null
+    },
+    {
+      "id": "uac-off",
+      "category": "expert",
+      "group": "security",
+      "risk": "danger",
+      "reversibility": "reversible",
+      "verified": true,
+      "reboot": true,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Вимкнути контроль облікових записів (UAC)",
+        "en": "Turn off User Account Control (UAC)"
+      },
+      "description": {
+        "uk": "Програми з правами адміністратора запускатимуться без запиту на підтвердження. Це помітно послаблює захист, і частина програм зі Store та UWP може перестати запускатися. Потрібен перезапуск.",
+        "en": "Programs run with administrator rights without a confirmation prompt. This weakens protection noticeably, and some Store and UWP apps may stop launching. A restart is needed."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System",
+          "name": "EnableLUA",
+          "on": {
+            "dword": 0
+          },
+          "off": {
+            "dword": 1
+          }
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "cpu-mitigations-off",
+      "category": "expert",
+      "group": "security",
+      "risk": "danger",
+      "reversibility": "reversible",
+      "verified": true,
+      "reboot": true,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Вимкнути пом'якшення Spectre/Meltdown",
+        "en": "Turn off Spectre/Meltdown mitigations"
+      },
+      "description": {
+        "uk": "Вимикає апаратні пом'якшення вразливостей процесора. У частині ігор додає кадри, але відкриває відомі атаки через ці вразливості. Вмикай лише на суто ігровому ПК. Потрібен перезапуск.",
+        "en": "Turns off the hardware mitigations for the processor's known flaws. Some games gain frames, but it opens known attacks through those flaws. Use only on a PC that is purely for games. A restart is needed."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKLM",
+          "key": "SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Memory Management",
+          "name": "FeatureSettingsOverride",
+          "on": {
+            "dword": 3
+          },
+          "off": null
+        },
+        {
+          "type": "registry",
+          "hive": "HKLM",
+          "key": "SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Memory Management",
+          "name": "FeatureSettingsOverrideMask",
+          "on": {
+            "dword": 3
+          },
+          "off": null
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
+    },
+    {
+      "id": "defender-cloud-off",
+      "category": "expert",
+      "group": "security",
+      "risk": "danger",
+      "reversibility": "reversible",
+      "verified": true,
+      "reboot": false,
+      "min_build": null,
+      "max_build": null,
+      "editions": [],
+      "title": {
+        "uk": "Вимкнути хмарний захист Defender",
+        "en": "Turn off Defender cloud protection"
+      },
+      "description": {
+        "uk": "Defender перестане надсилати телеметрію (MAPS) і зразки файлів у Microsoft. Локальна перевірка файлів лишається. Windows може з часом повернути ці пункти.",
+        "en": "Defender stops sending telemetry (MAPS) and file samples to Microsoft. Local file scanning stays. Windows may turn these back over time."
+      },
+      "impact": null,
+      "action": [
+        {
+          "type": "registry",
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Windows Defender\\Spynet",
+          "name": "SpynetReporting",
+          "on": {
+            "dword": 0
+          },
+          "off": null
+        },
+        {
+          "type": "registry",
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Windows Defender\\Spynet",
+          "name": "SubmitSamplesConsent",
+          "on": {
+            "dword": 2
+          },
+          "off": null
+        }
+      ],
+      "state": "off",
+      "supported": true,
+      "unavailable": null,
+      "error": null
     }
   ],
   "presets": [

@@ -122,3 +122,44 @@ reboot = true
 title = { uk = "Вимкнути цілісність пам'яті", en = "Turn off Memory Integrity" }
 description = { uk = "Вимикає захист ядра на основі віртуалізації. У частині ігор це додає кадри, але шкідливому драйверу стає легше закріпитися в системі. Вмикай тільки на суто ігровому ПК.", en = "Turns off virtualization-based protection of the kernel. Some games gain frames, but a malicious driver gets an easier way into the system. Use only on a PC that is purely for games." }
 action = [{ type = "registry", hive = "HKLM", key = 'SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity', name = "Enabled", on = { dword = 0 } }]
+
+[[tweak]]
+id = "uac-off"
+category = "expert"
+group = "security"
+risk = "danger"
+reversibility = "reversible"
+verified = true
+reboot = true
+title = { uk = "Вимкнути контроль облікових записів (UAC)", en = "Turn off User Account Control (UAC)" }
+description = { uk = "Програми з правами адміністратора запускатимуться без запиту на підтвердження. Це помітно послаблює захист, і частина програм зі Store та UWP може перестати запускатися. Потрібен перезапуск.", en = "Programs run with administrator rights without a confirmation prompt. This weakens protection noticeably, and some Store and UWP apps may stop launching. A restart is needed." }
+action = [{ type = "registry", hive = "HKLM", key = 'SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System', name = "EnableLUA", on = { dword = 0 }, off = { dword = 1 } }]
+
+[[tweak]]
+id = "cpu-mitigations-off"
+category = "expert"
+group = "security"
+risk = "danger"
+reversibility = "reversible"
+verified = true
+reboot = true
+title = { uk = "Вимкнути пом'якшення Spectre/Meltdown", en = "Turn off Spectre/Meltdown mitigations" }
+description = { uk = "Вимикає апаратні пом'якшення вразливостей процесора. У частині ігор додає кадри, але відкриває відомі атаки через ці вразливості. Вмикай лише на суто ігровому ПК. Потрібен перезапуск.", en = "Turns off the hardware mitigations for the processor's known flaws. Some games gain frames, but it opens known attacks through those flaws. Use only on a PC that is purely for games. A restart is needed." }
+action = [
+    { type = "registry", hive = "HKLM", key = 'SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management', name = "FeatureSettingsOverride", on = { dword = 3 } },
+    { type = "registry", hive = "HKLM", key = 'SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management', name = "FeatureSettingsOverrideMask", on = { dword = 3 } },
+]
+
+[[tweak]]
+id = "defender-cloud-off"
+category = "expert"
+group = "security"
+risk = "danger"
+reversibility = "reversible"
+verified = true
+title = { uk = "Вимкнути хмарний захист Defender", en = "Turn off Defender cloud protection" }
+description = { uk = "Defender перестане надсилати телеметрію (MAPS) і зразки файлів у Microsoft. Локальна перевірка файлів лишається. Windows може з часом повернути ці пункти.", en = "Defender stops sending telemetry (MAPS) and file samples to Microsoft. Local file scanning stays. Windows may turn these back over time." }
+action = [
+    { type = "registry", hive = "HKLM", key = 'SOFTWARE\Policies\Microsoft\Windows Defender\Spynet', name = "SpynetReporting", on = { dword = 0 } },
+    { type = "registry", hive = "HKLM", key = 'SOFTWARE\Policies\Microsoft\Windows Defender\Spynet', name = "SubmitSamplesConsent", on = { dword = 2 } },
+]

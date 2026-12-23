@@ -269,3 +269,13 @@ The published 0.2.1 exe on a fresh `ready` snapshot of each edition. The results
 - **PC health** read the virtual battery and disk.
 - **Removing a program** worked for a test entry. Microsoft Edge was in the list too, although Windows marks it `NoRemove`: its uninstaller ran for three minutes and removed nothing. Such programs are no longer listed.
 - **The MSI** installed and removed silently with exit 0.
+
+## Expert security settings and the Edge region trick, 2026-12-23, Enterprise 26300
+
+Four new expert settings and a would-be Edge remover, on a fresh `ready` snapshot (Tamper Protection on).
+
+- **UAC off (`EnableLUA`=0)** and **Spectre/Meltdown mitigations off (`FeatureSettingsOverride`=3, mask 3):** the exact registry values were written and then removed by the rollback, back to the clean state (`EnableLUA`=1, the override absent). Both take effect after a restart.
+- **Defender cloud protection off:** the Spynet policy values were written, and Defender honoured them even with Tamper Protection on — `Get-MpPreference` showed `MAPSReporting` 2→0 and `SubmitSamplesConsent` 1→2. The rollback put both back.
+- **Defender real-time off was dropped.** The Group Policy `DisableRealtimeMonitoring` was written, but Defender ignored it: real-time protection stayed on. Microsoft deprecated and removed that policy, so it does nothing on current builds even with Tamper Protection off. The supported route stays the guide's "turn off real-time protection" button and installing another antivirus.
+- **Edge region trick did not work.** Setting the device region to an EEA country (GeoId 94) and running Edge's own registered uninstaller left Edge in place (`NoRemove`=1 was not lifted live); the region was restored (244→244). Only `--force-uninstall`, which breaks WebView2 apps and is undone by updates, removes Edge outside the EEA, so CHYSTO keeps the walkthrough instead.
+- All four settings' rollback restored the registry exactly (6 writes, 0 failed).

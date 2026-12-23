@@ -306,6 +306,12 @@ export interface Guide {
   step: { text: Localized; link: { label: Localized; uri: string } | null }[];
 }
 
+/** What Microsoft Defender reports about itself; a field is `null` when unread. */
+export interface DefenderState {
+  tamper_protection: boolean | null;
+  real_time: boolean | null;
+}
+
 export interface Change {
   target: Target;
   before: Value;
@@ -421,6 +427,8 @@ export interface Api {
   installedPrograms(): Promise<InstalledProgram[]>;
   /** Runs the program's own uninstaller. Cannot be undone; refused in trial mode. */
   uninstallProgram(program: InstalledProgram): Promise<void>;
+  /** Microsoft Defender's own status, for the walkthrough to show. Reads only. */
+  defenderState(): Promise<DefenderState>;
   /** How much each place holds. Reads only; takes a few seconds. */
   cleanupScan(): Promise<Found[]>;
   /** Deletes for good. Refused in trial mode. */
@@ -481,6 +489,7 @@ export async function connect(): Promise<Api> {
       pcHealth: () => invoke("pc_health"),
       installedPrograms: () => invoke("installed_programs"),
       uninstallProgram: (program) => invoke("uninstall_program", { root: program.root, key: program.key }),
+      defenderState: () => invoke("defender_state"),
       cleanupScan: () => invoke("cleanup_scan"),
       cleanupRun: (spots) => invoke("cleanup_run", { spots }),
       makeUsb: (name, tweaks, apps, options, folder, replace) =>

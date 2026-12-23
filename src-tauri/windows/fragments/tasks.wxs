@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- When the MSI removes CHYSTO it also removes the two scheduled tasks the app can make:
-     \CHYSTO\Watch (Watch at sign-in) and \CHYSTO\Cleanup (weekly cleanup). Without this they
+<!-- When the MSI removes CHYSTO it also removes the scheduled tasks the app can make:
+     \CHYSTO\Watch (Watch at sign-in), \CHYSTO\Cleanup (weekly cleanup) and \CHYSTO\Tray (start in the tray). Without this they
      would stay behind and point at an exe that is gone. Not on an upgrade: the next version
      keeps using them. A task that does not exist is not an error. -->
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
@@ -17,9 +17,13 @@
     <CustomAction Id="ChystoRemoveCleanupTask" Directory="TARGETDIR" Execute="deferred" Impersonate="no" Return="ignore"
                   ExeCommand="&quot;[SystemFolder]schtasks.exe&quot; /delete /tn &quot;\CHYSTO\Cleanup&quot; /f" />
 
+    <CustomAction Id="ChystoRemoveTrayTask" Directory="TARGETDIR" Execute="deferred" Impersonate="no" Return="ignore"
+                  ExeCommand="&quot;[SystemFolder]schtasks.exe&quot; /delete /tn &quot;\CHYSTO\Tray&quot; /f" />
+
     <InstallExecuteSequence>
       <Custom Action="ChystoRemoveWatchTask" Before="RemoveFiles">REMOVE~="ALL" AND NOT UPGRADINGPRODUCTCODE</Custom>
       <Custom Action="ChystoRemoveCleanupTask" After="ChystoRemoveWatchTask">REMOVE~="ALL" AND NOT UPGRADINGPRODUCTCODE</Custom>
+      <Custom Action="ChystoRemoveTrayTask" After="ChystoRemoveCleanupTask">REMOVE~="ALL" AND NOT UPGRADINGPRODUCTCODE</Custom>
     </InstallExecuteSequence>
   </Fragment>
 </Wix>

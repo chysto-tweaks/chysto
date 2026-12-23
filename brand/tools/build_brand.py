@@ -10,6 +10,7 @@ from PIL import Image, ImageDraw
 
 LIME = "#C6F432"
 INK = "#0D0D0D"
+WARN = "#FFC53D"
 
 # Coordinates in the 2048 px source image.
 UPPER = [(1635, 512), (717, 512), (410, 1508), (785, 1183), (903, 801), (809, 749), (1243, 749), (1205, 886)]
@@ -51,7 +52,7 @@ def icon_svg(pad=0.16, radius=0.22):
     )
 
 
-def render(size, pad, radius=0.22, tile=True):
+def render(size, pad, radius=0.22, tile=True, fill=LIME):
     """Rasterise at 8x and downsample, so small sizes stay crisp."""
     k = 8
     big = size * k
@@ -62,11 +63,18 @@ def render(size, pad, radius=0.22, tile=True):
     s = big * (1 - 2 * pad) / BOX
     o = big * pad
     for poly in (UPPER, LOWER):
-        d.polygon([(o + x * s, o + y * s) for x, y in placed(poly)], fill=LIME)
+        d.polygon([(o + x * s, o + y * s) for x, y in placed(poly)], fill=fill)
     return im.resize((size, size), Image.LANCZOS)
 
 
+def tray():
+    """The notification area icon, and the one shown when memory is short."""
+    render(32, 0.08).save("src-tauri/icons/tray.png")
+    render(32, 0.08, fill=WARN).save("src-tauri/icons/tray-warn.png")
+
+
 def main():
+    tray()
     out = Path("brand/final")
     out.mkdir(parents=True, exist_ok=True)
     (out / "chysto-mark.svg").write_text(mark_svg(), encoding="utf-8")

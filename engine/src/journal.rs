@@ -74,6 +74,18 @@ impl Journal {
         Ok(())
     }
 
+    /// Takes in what another CHYSTO wrote to the file meanwhile, such as the
+    /// command line while the window sits in the tray. Saving writes the whole
+    /// file, so without this those runs would be lost, and with them the way back.
+    pub fn refresh(&mut self) {
+        let Some(path) = &self.path else { return };
+        // A file that cannot be read, or lacks a run kept only in memory, changes nothing.
+        match Journal::open(path) {
+            Ok(disk) if disk.next_id >= self.next_id => *self = disk,
+            _ => {}
+        }
+    }
+
     pub(crate) fn take_id(&mut self) -> u64 {
         self.next_id += 1;
         self.next_id

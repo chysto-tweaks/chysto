@@ -18,6 +18,7 @@ Version 0.1.0 is a preview, and it is honest about what it does:
 | Profiles (`.chysto` files) | Work: save, open, move to another PC. |
 | Tools: startup, DNS, disk cleanup, removing programs | Work. Startup and DNS changes go through the journal; cleanup and removing a program are the actions with no rollback, and they say so. |
 | PC health | Works. Reads only. |
+| Processes and the tray | Work. Closing a program cannot be undone, and CHYSTO warns about unsaved work. |
 | Watch, updates, command line, clean-install drive | Work. See below. |
 
 118 of the settings are marked `verified = true`: each was applied and rolled back on a clean Windows 11 26H2 in a virtual machine. Most were also checked after a restart on Home, Pro and Enterprise (the 11 context-menu ones on Pro, the newest security tweaks on Enterprise; [how](docs/TESTING.md)). The rest could not be tested: those apps are not in the current Windows images, or a VM has no High performance plan, or Windows deletes the app for good.
@@ -40,6 +41,8 @@ Version 0.1.0 is a preview, and it is honest about what it does:
 - **Disk cleanup.** Temporary files, the Windows Update and Delivery Optimization caches, thumbnails, crash reports, the Recycle Bin and Windows.old, each with its size and its own checkbox. Files changed in the last day and files in use are left alone. This cannot be undone, and the button says so. "Clean up every week" does the safe part (never the Recycle Bin or Windows.old) on Sunday at noon.
 - **Programs on this PC.** Every program Settings lists under Installed apps, with a search and a Remove button that runs the program's own uninstaller. What the uninstaller leaves behind is left alone.
 - **PC health.** Battery wear and charge cycles, disk health, SSD wear and temperature, and devices that have no driver. It only reads.
+- **Processes.** A button under the memory gauge leads to the list: each program on one line however many processes it runs, with its memory and processor load. Close asks a program to close, like the X of its window; CHYSTO ends one by force only after you confirm. Programs that stopped responding and left-over processes that do nothing have lists of their own. Parts of Windows are shown but cannot be ended. From here you can also take a program out of startup, see which program has a file open, and restart Explorer.
+- **Tray.** If you like, the X hides CHYSTO next to the clock, where you see the memory in use and programs that stopped responding; without its window it takes about 10 MB. The icon turns yellow when more than 90% of the memory is in use for over a minute. It can go to the tray right after you sign in.
 - **Clean-install drive.** Adds an answer file and your profile to a Windows 11 install USB: Windows installs with a local account and no Microsoft account screens, and CHYSTO applies the profile at the first sign-in. It never touches disk partitions.
 - **Updates.** CHYSTO checks GitHub for a new version at start. An installed copy downloads it, checks its SHA-256 and replaces itself; a portable copy opens the download page. The check can be turned off.
 - **For companies.** An MSI package installs CHYSTO for the whole computer, silently and through Intune or any other deployment tool. See below.

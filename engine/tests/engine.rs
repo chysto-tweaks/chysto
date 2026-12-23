@@ -1621,3 +1621,70 @@ mod health {
         assert_eq!(new.battery.unwrap().cycles, None);
     }
 }
+#[test]
+fn a_copy_in_the_tray_does_not_lose_what_the_command_line_wrote_meanwhile() {
+    let catalog = small_catalog();
+    let folder = std::env::temp_dir().join(format!("chysto-refresh-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+    let path = folder.join("journal.json");
+    let mut backend = FakeBackend::with_defaults(&catalog);
+    let turn_on = |id: &str, backend: &mut FakeBackend, journal: &mut Journal| {
+        let steps = plan(&catalog, backend, journal, &[(id, true)]).unwrap();
+        apply(&steps, backend, journal).unwrap().session.unwrap()
+    };
+    let ids: Vec<&str> = catalog.tweaks.iter().filter(|t| t.min_build.is_none()).map(|t| t.id.as_str()).take(2).collect();
+
+    // The window is opened first, then the command line writes a run of its own.
+    let mut window = Journal::open(&path).unwrap();
+    let mut command_line = Journal::open(&path).unwrap();
+    let first = turn_on(ids[0], &mut backend, &mut command_line);
+
+    window.refresh();
+    let second = turn_on(ids[1], &mut backend, &mut window);
+    assert_ne!(first, second);
+    let saved = Journal::open(&path).unwrap();
+    assert_eq!(saved.sessions.iter().map(|s| s.id).collect::<Vec<_>>(), [first, second]);
+
+    // A roll back done elsewhere is seen too, though it adds no run.
+    let mut command_line = saved;
+    revert_session(first, &mut backend, &mut command_line).unwrap();
+    window.refresh();
+    assert!(window.sessions[0].reverted);
+
+    // A broken file does not wipe what is in memory, and a journal of trial mode has no file.
+    std::fs::write(&path, "not a journal").unwrap();
+    window.refresh();
+    assert_eq!(window.sessions.len(), 2);
+    let mut trial = Journal::default();
+    trial.refresh();
+    assert_eq!(trial, Journal::default());
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+#[test]
+fn measuring_after_a_restart_keeps_what_the_command_line_wrote() {
+    let folder = std::env::temp_dir().join(format!("chysto-settle-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+    let path = folder.join("journal.json");
+    let open = || {
+        let catalog = small_catalog();
+        let mut backend = FakeBackend::with_defaults(&catalog);
+        backend.usage = Some(Usage { processes: 120, ram_mb: 4000, disk_mb: 30000, ram_total_mb: 8000, disk_total_mb: 60000 });
+        App { catalog, backend, journal: Journal::open(&path).unwrap(), trial: false, hardware: None }
+    };
+    let mut window = open();
+    let first = window.catalog.tweaks[0].id.clone();
+    window.apply(&[(first, true)]).unwrap();
+    let mut command_line = open();
+    let second = command_line.catalog.tweaks[1].id.clone();
+    command_line.apply(&[(second, true)]).unwrap();
+
+    // The window still holds the journal with one run when it measures.
+    assert_eq!(window.journal.sessions.len(), 1);
+    let later = window.journal.sessions[0].time + 1000;
+    assert!(window.settle_usage(later, 500).unwrap());
+    let saved = Journal::open(&path).unwrap();
+    assert_eq!(saved.sessions.len(), 2);
+    assert!(saved.sessions.iter().all(|session| session.usage_settled.is_some()));
+    std::fs::remove_dir_all(&folder).unwrap();
+}

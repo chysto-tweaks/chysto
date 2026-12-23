@@ -2,6 +2,7 @@
 // side sends (engine/src/app.rs and engine/src/model.rs).
 
 import { Channel, invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 
 export type Category = "junk" | "privacy" | "ui" | "perf" | "expert";
 export type Risk = "safe" | "advanced" | "danger";
@@ -135,6 +136,69 @@ export interface InstalledProgram {
   size_kb: number | null;
 }
 
+/** What may be done to a process: end it, restart it (Explorer), or nothing. */
+export type ProcessKind = "app" | "explorer" | "system";
+
+/** One running process. `pid` and `started` together name it: Windows hands a pid out again. */
+export interface ProcessId {
+  pid: number;
+  /** Milliseconds since the Unix epoch. */
+  started: number;
+}
+
+export interface ProcessView extends ProcessId {
+  /** Bytes of memory only this process uses. */
+  ram: number;
+  /** Share of the whole processor; `null` until it was seen twice. */
+  cpu_pct: number | null;
+  /** Its window does not answer. */
+  hung: boolean;
+  /** What started it is gone, it has no window and does nothing. A hint, not a verdict. */
+  leftover: boolean;
+}
+
+/** The processes of one program file. */
+export interface ProcessGroup {
+  id: string;
+  name: string;
+  /** The program's file name. */
+  exe: string;
+  path: string | null;
+  publisher: string | null;
+  kind: ProcessKind;
+  /** It has a window on screen, so it can be asked to close. */
+  windowed: boolean;
+  ram: number;
+  cpu_pct: number | null;
+  /** The startup item that starts it at sign-in. */
+  startup: StartupItem | null;
+  /** The largest first. */
+  processes: ProcessView[];
+}
+
+export interface Processes {
+  cpu_pct: number | null;
+  count: number;
+  groups: ProcessGroup[];
+  /** Seconds of watching left before a process can be called left over. */
+  leftovers_in: number;
+}
+
+/** What became of the processes asked to end. */
+export interface Ended {
+  ended: number;
+  left: (ProcessId & { name: string; reason: "running" | "protected" | "denied" })[];
+}
+
+/** The programs that have a file open. */
+export interface FileHolders {
+  path: string;
+  holders: (ProcessId & { name: string; kind: ProcessKind })[];
+}
+
+/** Where the tray icon asks the window to open. */
+export type Place = "processes" | "hung" | "tools";
+
 /** What a switch outside the catalog wrote, and the journal after it. */
 export interface Recorded {
   outcome: Applied["outcome"];
@@ -152,6 +216,10 @@ export interface About {
   watch_at_logon: boolean;
   /** The safe spots are emptied every week. */
   cleanup_weekly: boolean;
+  /** Closing the window leaves CHYSTO in the tray. */
+  tray: boolean;
+  /** CHYSTO starts in the tray at sign-in. */
+  tray_at_logon: boolean;
 }
 
 /** A newer release on GitHub. */
@@ -449,6 +517,24 @@ export interface Api {
   setCheckUpdates(on: boolean): Promise<void>;
   setWatchAtLogon(on: boolean): Promise<void>;
   setCleanupWeekly(on: boolean): Promise<void>;
+  setTray(on: boolean): Promise<void>;
+  setTrayAtLogon(on: boolean): Promise<void>;
+  /** Tells the tray icon which language to speak. */
+  setLang(lang: "uk" | "en"): Promise<void>;
+  /** Where the tray icon wanted this window to open, if it did. */
+  openingPlace(): Promise<Place | null>;
+  /** Calls back when the tray icon sends an open window somewhere. Resolves to a way to stop. */
+  onPlace(go: (place: Place) => void): Promise<() => void>;
+  /** What is running right now. Reads only. */
+  processes(): Promise<Processes>;
+  /** Asks to close, or with `force` ends at once. Refused in trial mode and for parts of Windows. */
+  endProcesses(ids: ProcessId[], force: boolean): Promise<Ended>;
+  /** A program's own icon as a data address, or `null`. */
+  processIcon(path: string): Promise<string | null>;
+  /** Asks for a file and says who has it open. Resolves to `null` when cancelled. */
+  fileHolders(): Promise<FileHolders | null>;
+  /** Closes the taskbar and the folders and opens the taskbar again. Refused in trial mode. */
+  restartExplorer(): Promise<void>;
   /** A newer release, or `null`. Never fails loudly: no network means nothing new. */
   checkUpdate(): Promise<UpdateInfo | null>;
   /** Updates the installed copy and restarts it; a portable copy opens the release page. */
@@ -498,6 +584,16 @@ export async function connect(): Promise<Api> {
       setCheckUpdates: (on) => invoke("set_check_updates", { on }),
       setWatchAtLogon: (on) => invoke("set_watch_at_logon", { on }),
       setCleanupWeekly: (on) => invoke("set_cleanup_weekly", { on }),
+      setTray: (on) => invoke("set_tray", { on }),
+      setTrayAtLogon: (on) => invoke("set_tray_at_logon", { on }),
+      setLang: (lang) => invoke("set_lang", { lang }),
+      openingPlace: () => invoke("opening_place"),
+      onPlace: (go) => listen<Place>("place", (event) => go(event.payload)),
+      processes: () => invoke("processes"),
+      endProcesses: (ids, force) => invoke("end_processes", { ids, force }),
+      processIcon: (path) => invoke("process_icon", { path }),
+      fileHolders: () => invoke("file_holders"),
+      restartExplorer: () => invoke("restart_explorer"),
       checkUpdate: () => invoke("check_update"),
       installUpdate: () => invoke("install_update"),
     };

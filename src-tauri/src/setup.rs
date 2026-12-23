@@ -107,11 +107,12 @@ pub fn stage(layout: &Layout, exe: &Path, args: &[String]) -> Stage {
     if args.iter().any(|arg| arg == UNINSTALL_ARG) {
         return Stage::Uninstall;
     }
-    // The watch at sign-in shows what came back, never the first-run screen.
+    // The watch at sign-in shows what came back, never the first-run screen;
+    // the start in the tray shows nothing at all.
     if same_file(exe, &layout.exe())
         || managed(exe)
         || layout.portable_mark.exists()
-        || args.iter().any(|arg| arg == "--watch")
+        || args.iter().any(|arg| arg == "--watch" || arg == "--tray")
     {
         return Stage::App;
     }
@@ -267,6 +268,7 @@ mod tests {
         assert_eq!(stage(&layout, &layout.exe(), &[UNINSTALL_ARG.to_owned()]), Stage::Uninstall);
         // The watch at sign-in goes straight to the app, installed or not.
         assert_eq!(stage(&layout, &source, &["--watch".to_owned()]), Stage::App);
+        assert_eq!(stage(&layout, &source, &["--tray".to_owned()]), Stage::App);
     }
 
     #[test]

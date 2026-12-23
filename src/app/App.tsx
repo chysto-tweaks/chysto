@@ -2,7 +2,7 @@
 // the current page. Each page and dialog lives in its own file under pages/.
 
 import { useEffect, useMemo, useState } from "react";
-import type { Category } from "../api";
+import type { Category, Place } from "../api";
 import { I18nProvider, initialLang, makeI18n, rememberLang, type Lang } from "../i18n";
 import { Toast } from "../ui";
 import AppsPage from "../pages/apps/AppsPage";
@@ -10,6 +10,7 @@ import { InstallConfirmModal, InstallProgressModal, UpdatesModal } from "../page
 import { useApps } from "../pages/apps/useApps";
 import HealthPage from "../pages/health/HealthPage";
 import JournalPage from "../pages/journal/JournalPage";
+import ProcessesPage from "../pages/processes/ProcessesPage";
 import ProfilesPage from "../pages/profiles/ProfilesPage";
 import { UsbModal, UsbReplaceModal } from "../pages/profiles/UsbModals";
 import { useProfiles } from "../pages/profiles/useProfiles";
@@ -21,7 +22,7 @@ import { AppProvider, type AppContextValue } from "./AppContext";
 import ApplyBar from "./ApplyBar";
 import { DriftBanner, UpdateBanner } from "./Banners";
 import Header from "./Header";
-import type { Page } from "./page";
+import type { Page, ProcessTab } from "./page";
 import { FatalScreen, LoadingScreen } from "./Splash";
 import { useAppUpdate } from "./useAppUpdate";
 import { useSelection } from "./useSelection";
@@ -47,6 +48,7 @@ export default function App({
   useEffect(() => rememberLang(lang), [lang]);
 
   const [page, setPage] = useState<Page>("settings");
+  const [processTab, setProcessTab] = useState<ProcessTab>("apps");
   const [tab, setTab] = useState<Category>("junk");
   const [query, setQuery] = useState("");
 
@@ -57,6 +59,22 @@ export default function App({
   const apps = useApps({ api, snap, say, i18n });
   const profiles = useProfiles({ api, snap, setSnap, say, i18n, sel, apps, setPage });
   const update = useAppUpdate(api, i18n);
+
+  // The tray icon speaks the window's language and can say where to open.
+  useEffect(() => {
+    api?.setLang(lang).catch(() => {});
+  }, [api, lang]);
+  useEffect(() => {
+    if (!api) return;
+    const go = (place: Place | null) => {
+      if (!place) return;
+      if (place !== "tools") setProcessTab(place === "hung" ? "hung" : "apps");
+      setPage(place === "tools" ? "tools" : "processes");
+    };
+    api.openingPlace().then(go, () => {});
+    const listening = api.onPlace(go);
+    return () => void listening.then((stop) => stop(), () => {});
+  }, [api]);
 
   if (fatal) return <FatalScreen message={i18n.why(fatal)} />;
   if (!api || !snap) return <LoadingScreen text={i18n.t("app.loading")} />;
@@ -72,6 +90,8 @@ export default function App({
     setLang,
     page,
     setPage,
+    processTab,
+    setProcessTab,
     titles,
     sel,
     apps,
@@ -103,6 +123,7 @@ export default function App({
             {page === "tools" && <ToolsPage />}
             {page === "health" && <HealthPage />}
             {page === "journal" && <JournalPage />}
+            {page === "processes" && <ProcessesPage />}
           </main>
 
           <ApplyBar />

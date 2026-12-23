@@ -375,6 +375,8 @@ impl<B: SystemBackend> App<B> {
             return Ok(false);
         }
         let Some(usage) = self.backend.usage() else { return Ok(false) };
+        // Saving writes the whole file, so what another CHYSTO added comes in first.
+        self.journal.refresh();
         for session in self.journal.sessions.iter_mut().filter(|session| waiting(session)) {
             session.usage_settled = Some(usage);
         }

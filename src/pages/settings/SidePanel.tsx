@@ -1,7 +1,7 @@
 // The column on the right of Settings: the live gauge, the chosen preset and
 // what applying it would change.
 
-import { ShieldCheck } from "@phosphor-icons/react";
+import { CaretRight, ShieldCheck } from "@phosphor-icons/react";
 import { useApp } from "../../app/AppContext";
 import { useI18n } from "../../i18n";
 import { gb } from "../../lib/format";
@@ -9,7 +9,7 @@ import { SkewButton } from "../../ui";
 
 export default function SidePanel() {
   const { t, loc, why } = useI18n();
-  const { snap, usage, sel, say, onElevate, journalProblem } = useApp();
+  const { snap, usage, sel, say, setPage, setProcessTab, onElevate, journalProblem } = useApp();
   const { steps, summary, turnOn, turnOff } = sel;
   const activePreset = snap.presets.find((p) => p.id === sel.preset);
   return (
@@ -27,6 +27,16 @@ export default function SidePanel() {
           </div>
           <Bar label={t("live.ram")} used={usage.ram_mb} total={usage.ram_total_mb} unit={t("live.gb")} of={t("live.of")} />
           <Bar label={t("live.disk")} used={usage.disk_mb} total={usage.disk_total_mb} unit={t("live.gb")} of={t("live.of")} />
+          <button
+            type="button"
+            onClick={() => {
+              setProcessTab("apps");
+              setPage("processes");
+            }}
+            className="mt-4 flex w-full items-center justify-between border-t border-line pt-3 text-[13px] font-semibold text-mute transition-colors hover:text-lime"
+          >
+            {t("live.details")} <CaretRight size={14} weight="bold" />
+          </button>
         </div>
       )}
       <div className="bg-panel p-5">

@@ -12,10 +12,10 @@ import {
 import { useI18n, type Lang } from "../i18n";
 import { Mark, WindowButtons } from "../ui";
 import { useApp } from "./AppContext";
-import { PAGES, type Page } from "./page";
+import { PAGES, type Tab } from "./page";
 
 /** Shown in place of a page's name when the window is too narrow for all of them. */
-const PAGE_ICONS: Record<Page, typeof Wrench> = {
+const PAGE_ICONS: Record<Tab, typeof Wrench> = {
   settings: SlidersHorizontal,
   apps: SquaresFour,
   profiles: UserCircle,

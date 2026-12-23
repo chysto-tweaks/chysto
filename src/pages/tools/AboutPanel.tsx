@@ -1,7 +1,7 @@
-// CHYSTO itself: its version, the update check and the watch at sign-in.
+// CHYSTO itself: its version, the update check, the watch at sign-in and the tray.
 
 import { useEffect, useState } from "react";
-import { ArrowsClockwise, Eye, Info } from "@phosphor-icons/react";
+import { ArrowsClockwise, Eye, Info, RocketLaunch, Tray } from "@phosphor-icons/react";
 import type { About } from "../../api";
 import { useApp } from "../../app/AppContext";
 import { useI18n } from "../../i18n";
@@ -33,6 +33,24 @@ export default function AboutPanel() {
       say(t(on ? "about.watchOn" : "about.watchOff"));
     } catch (e) {
       say(t("about.watchFailed", { error: why(e) }));
+    }
+  };
+
+  const setTray = async (on: boolean) => {
+    try {
+      await api.setTray(on);
+      // Leaving the tray also stops the start in it.
+      setAbout((a) => a && { ...a, tray: on, tray_at_logon: on && a.tray_at_logon });
+    } catch (e) {
+      say(why(e));
+    }
+  };
+  const setTrayLogon = async (on: boolean) => {
+    try {
+      await api.setTrayAtLogon(on);
+      setAbout((a) => a && { ...a, tray_at_logon: on });
+    } catch (e) {
+      say(t("about.trayLogonFailed", { error: why(e) }));
     }
   };
 
@@ -70,6 +88,34 @@ export default function AboutPanel() {
           disabled={!about || trial}
           onChange={(on) => void setWatch(on)}
           label={t("about.watch")}
+        />
+      </div>
+      <div className="flex items-start gap-4 border-t border-line py-3">
+        <Tray size={20} className="mt-0.5 shrink-0 text-mute" />
+        <div className="min-w-0 flex-1">
+          <div className="text-[14px] font-medium">{t("about.tray")}</div>
+          <div className="text-[12px] leading-relaxed text-mute">{t("about.trayNote")}</div>
+        </div>
+        <Toggle
+          on={about?.tray ?? false}
+          disabled={!about}
+          onChange={(on) => void setTray(on)}
+          label={t("about.tray")}
+        />
+      </div>
+      <div className="flex items-start gap-4 border-t border-line py-3">
+        <RocketLaunch size={20} className="mt-0.5 shrink-0 text-mute" />
+        <div className="min-w-0 flex-1">
+          <div className="text-[14px] font-medium">{t("about.trayLogon")}</div>
+          <div className="text-[12px] leading-relaxed text-mute">
+            {t(trial ? "about.watchTrial" : "about.trayLogonNote")}
+          </div>
+        </div>
+        <Toggle
+          on={about?.tray_at_logon ?? false}
+          disabled={!about?.tray || trial}
+          onChange={(on) => void setTrayLogon(on)}
+          label={t("about.trayLogon")}
         />
       </div>
     </Panel>

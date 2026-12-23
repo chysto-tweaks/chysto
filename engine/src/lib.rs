@@ -17,6 +17,7 @@ pub mod hardware;
 pub mod health;
 pub mod journal;
 pub mod model;
+pub mod processes;
 pub mod profile;
 pub mod programs;
 pub mod unattend;

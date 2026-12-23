@@ -16,6 +16,10 @@
 //!     vm_test <folder> uninstall <root> <key> runs a program's own uninstaller
 //!     vm_test <folder> defender             what Microsoft Defender reports (reads only)
 //!     vm_test <folder> clean <spot,spot,...> deletes for good: no journal
+//!     vm_test <folder> processes            what is running, by program (reads only)
+//!     vm_test <folder> holders <file>       who has a file open (reads only)
+//!     vm_test <folder> end <close|force> <pid,pid,...> asks to close, or ends
+//!     vm_test <folder> explorer             restarts Explorer
 //!
 //! `apply` takes a set id (`gamer`), `all`, or tweak ids separated by commas.
 
@@ -29,6 +33,7 @@ use chysto_engine::cleanup::Cleaner;
 use chysto_engine::engine::{apply, detect, plan, revert_all, unavailable};
 use chysto_engine::journal::Journal;
 use chysto_engine::model::{Tweak, TweakState};
+use chysto_engine::processes::{self, Watcher};
 use chysto_engine::windows::{inside_hyper_v_guest, WindowsBackend, WindowsCleaner};
 use serde_json::{json, Value as Json};
 
@@ -86,6 +91,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     if command == "programs" {
         println!("{}", serde_json::to_string_pretty(&chysto_engine::windows::installed_programs())?);
+        return Ok(());
+    }
+    if command == "processes" {
+        // Two looks, as the window takes them: load and silence show only then.
+        let mut watcher = Watcher::default();
+        processes::look(&mut watcher, &[]).map_err(|e| e.to_string())?;
+        std::thread::sleep(std::time::Duration::from_secs(2));
+        println!("{}", serde_json::to_string(&processes::look(&mut watcher, &[]).map_err(|e| e.to_string())?)?);
+        return Ok(());
+    }
+    if command == "holders" {
+        let file = PathBuf::from(args.next().ok_or("holders needs a file")?);
+        println!("{}", serde_json::to_string(&processes::holders(&file).map_err(|e| e.to_string())?)?);
         return Ok(());
     }
     if command == "defender" {
@@ -185,6 +203,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             let key = args.next().ok_or("uninstall needs <root> <key>")?;
             let result = chysto_engine::windows::uninstall_program(root, &key);
             println!("{}", json!({ "ok": result.is_ok(), "error": result.err().map(|e| e.to_string()) }));
+        }
+        "end" => {
+            // end <close|force> <pid>[,<pid>...]: the start times are read here, as the window has them from its list.
+            let force = args.next().as_deref() == Some("force");
+            let pids: Vec<u32> = args.next().ok_or("end needs pids")?.split(',').map(str::parse).collect::<Result<_, _>>()?;
+            let found = processes::look(&mut Watcher::default(), &[]).map_err(|e| e.to_string())?;
+            let ids: Vec<_> =
+                found.groups.iter().flat_map(|g| &g.processes).map(|p| p.id).filter(|id| pids.contains(&id.pid)).collect();
+            println!("{}", serde_json::to_string(&processes::end(&ids, force).map_err(|e| e.to_string())?)?);
+        }
+        "explorer" => {
+            let result = processes::restart_explorer();
+            println!("{}", json!({ "restarted": result.as_ref().ok(), "error": result.err().map(|e| e.to_string()) }));
         }
         other => return Err(format!("unknown command {other:?}").into()),
     }

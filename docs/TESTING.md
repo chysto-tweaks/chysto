@@ -279,3 +279,26 @@ Four new expert settings and a would-be Edge remover, on a fresh `ready` snapsho
 - **Defender real-time off was dropped.** The Group Policy `DisableRealtimeMonitoring` was written, but Defender ignored it: real-time protection stayed on. Microsoft deprecated and removed that policy, so it does nothing on current builds even with Tamper Protection off. The supported route stays the guide's "turn off real-time protection" button and installing another antivirus.
 - **Edge region trick did not work.** Setting the device region to an EEA country (GeoId 94) and running Edge's own registered uninstaller left Edge in place (`NoRemove`=1 was not lifted live); the region was restored (244→244). Only `--force-uninstall`, which breaks WebView2 apps and is undone by updates, removes Edge outside the EEA, so CHYSTO keeps the walkthrough instead.
 - All four settings' rollback restored the registry exactly (6 writes, 0 failed).
+
+## Processes and the tray, 2026-12-23, Enterprise, Pro and Home 26300
+
+A 0.3.0 build with the debugging port of its web view open, so that a script could press the window's own switches and read its answers. The machines ran with 3 GB of memory. The same results on all three editions:
+
+- **Closing.** A program with a window closed when asked. One that refuses to close was reported as still running after 3 seconds, and ended by force. A program with a blocked window was the only one flagged as not responding, and was ended.
+- **What is protected.** Ending winlogon, dwm, lsass, services, csrss and explorer by force, from an elevated run: all refused, all still running.
+- **Who has a file open.** The program holding a file was named; a free file gave an empty list.
+- **Restarting Explorer** through the Restart Manager: a new process, without administrator rights although CHYSTO has them, and the tray icon came back.
+- **The tray.** Closing the window ended all six web view processes; CHYSTO alone took 6 MB of private memory. A second start without rights showed the window of the running copy in about 2 seconds, with no administrator prompt.
+- **The journal.** With CHYSTO in the tray, `CHYSTO.exe apply` from a console wrote run 1; the window then wrote run 2. Both are in the file.
+
+On Enterprise only:
+
+- **Left over.** A hidden process whose launcher had closed appeared in the list once it was 10 minutes old and had been watched for a minute, and nothing else did.
+- **At sign-in.** Start in the tray and the watch both on, a setting turned back by hand, then a restart: one copy, no window at first, no prompt; the watch then opened that copy's window with "Windows turned 1 setting back".
+- **The icon** turned yellow with 95% of the memory in use for over a minute; its menu opened and a left click opened the window.
+- **Installing** from a copy in the tray, and over an installed copy in the tray, worked. The first try left the sign-in tasks pointing at the downloaded file; installing now moves all three to the installed copy.
+- **Removing** with a copy in the tray left no folder, task or entry in the apps list.
+- **The MSI**, removed with `/qn` while CHYSTO sat in the tray: files, folder and tasks were gone, but the running copy stayed. A copy in the tray now closes when its own file is gone; the second try took 6 seconds.
+- **Leaving trial mode** started a copy with rights and closed the first one. In trial mode ending a process is refused.
+
+Not covered: updating from GitHub and upgrading the MSI while CHYSTO sits in the tray.

@@ -6,7 +6,7 @@ import type { Api, Session, Snapshot, Usage } from "../api";
 import type { Lang } from "../i18n";
 import type { Apps } from "../pages/apps/useApps";
 import type { Profiles } from "../pages/profiles/useProfiles";
-import type { Page } from "./page";
+import type { Page, ProcessTab } from "./page";
 import type { AppUpdate } from "./useAppUpdate";
 import type { Selection } from "./useSelection";
 import type { Titles } from "./useTitles";
@@ -23,6 +23,8 @@ export interface AppContextValue {
   setLang: (lang: Lang) => void;
   page: Page;
   setPage: (page: Page) => void;
+  processTab: ProcessTab;
+  setProcessTab: (tab: ProcessTab) => void;
   titles: Titles;
   sel: Selection;
   apps: Apps;

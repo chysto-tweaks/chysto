@@ -9,13 +9,16 @@
 
 mod cli;
 mod elevation;
+mod instance;
 mod logon;
 mod settings;
 mod setup;
+mod tray;
 mod update;
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Mutex;
+use std::time::Duration;
 
 use chysto_engine::app::{App, Applied, DnsView, Preview, Recorded, RolledBack, Snapshot, StartupView};
 use chysto_engine::apps::{install_all, InstallReport, PackageManager, Progress, Upgrade};
@@ -26,6 +29,7 @@ use chysto_engine::dns::DnsChoice;
 use chysto_engine::hardware::Hardware;
 use chysto_engine::journal::Journal;
 use chysto_engine::model::{Hive, StartupList};
+use chysto_engine::processes::{self, Ended, Holder, ProcessId, Processes, Watcher};
 use chysto_engine::profile::{Loaded, ProfileDns, MAX_BYTES};
 use chysto_engine::programs::{InstalledProgram, Root};
 use chysto_engine::unattend;
@@ -34,7 +38,7 @@ use chysto_engine::winget::Winget;
 use chysto_engine::{Error, ProfileProblem};
 use serde::Serialize;
 use tauri::ipc::Channel;
-use tauri::{AppHandle, LogicalSize, Manager, State, WebviewWindow};
+use tauri::{AppHandle, Emitter, LogicalSize, Manager, RunEvent, State, WebviewWindow, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 
@@ -46,6 +50,57 @@ struct JournalProblem(Option<String>);
 
 /// Set while programs are being installed, so two runs never overlap.
 struct Installing(AtomicBool);
+
+/// How many commands are writing to Windows right now. CHYSTO does not quit,
+/// and does not drop its window, in the middle of one.
+static WRITING: AtomicUsize = AtomicUsize::new(0);
+
+/// Counts one writing command for as long as it lives.
+struct Writing;
+
+impl Writing {
+    fn start() -> Self {
+        WRITING.fetch_add(1, Ordering::SeqCst);
+        Writing
+    }
+}
+
+impl Drop for Writing {
+    fn drop(&mut self) {
+        WRITING.fetch_sub(1, Ordering::SeqCst);
+    }
+}
+
+fn busy(app: &AppHandle) -> bool {
+    WRITING.load(Ordering::SeqCst) > 0 || app.state::<Installing>().0.load(Ordering::SeqCst)
+}
+
+/// Whether this run is in trial mode. Kept outside the engine, which stays
+/// locked for as long as a run takes.
+struct Trial(bool);
+
+impl Trial {
+    fn refuse(&self) -> Result<(), Fault> {
+        if self.0 { Err(Fault::new("trial_only", "")) } else { Ok(()) }
+    }
+}
+
+/// The looks at the running programs so far, and the startup items they are matched with.
+#[derive(Default)]
+struct Watching(Mutex<(Watcher, Vec<StartupView>)>);
+
+/// Where the tray icon sends the window.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Place {
+    Processes,
+    Hung,
+    Tools,
+}
+
+/// The place a window that is still being made should open at.
+#[derive(Default)]
+struct Opening(Mutex<Option<Place>>);
 
 /// What a failed command sends to the interface: a code it translates, and
 /// the detail that needs no translation (an id, a path, the system's own words).
@@ -92,11 +147,27 @@ fn locked<T>(
     Ok(run(&mut app)?)
 }
 
+/// Like `locked`, for a command that writes. The journal is read again first:
+/// the command line may have added runs since.
+fn writing<T>(
+    engine: &State<Engine>,
+    run: impl FnOnce(&mut App<Mode<WindowsBackend>>) -> Result<T, Error>,
+) -> Result<T, Fault> {
+    let _writing = Writing::start();
+    locked(engine, |app| {
+        app.journal.refresh();
+        run(app)
+    })
+}
+
 // These four run off the main thread: a real apply can take minutes, and the
 // window has to stay alive meanwhile.
 #[tauri::command(async)]
 fn snapshot(engine: State<Engine>) -> Result<Snapshot, Fault> {
-    locked(&engine, |app| Ok(app.snapshot()))
+    locked(&engine, |app| {
+        app.journal.refresh();
+        Ok(app.snapshot())
+    })
 }
 
 #[tauri::command(async)]
@@ -106,12 +177,12 @@ fn preview(engine: State<Engine>, wanted: Vec<(String, bool)>) -> Result<Preview
 
 #[tauri::command(async)]
 fn apply(engine: State<Engine>, wanted: Vec<(String, bool)>) -> Result<Applied, Fault> {
-    locked(&engine, |app| app.apply(&wanted))
+    writing(&engine, |app| app.apply(&wanted))
 }
 
 #[tauri::command(async)]
 fn revert(engine: State<Engine>, session: u64) -> Result<RolledBack, Fault> {
-    locked(&engine, |app| app.revert(session))
+    writing(&engine, |app| app.revert(session))
 }
 
 #[derive(serde::Serialize)]
@@ -257,7 +328,7 @@ fn startup_items(engine: State<Engine>) -> Result<Vec<StartupView>, Fault> {
 
 #[tauri::command(async)]
 fn set_startup(engine: State<Engine>, hive: Hive, list: StartupList, name: String, enabled: bool) -> Result<Recorded, Fault> {
-    locked(&engine, |app| app.set_startup(hive, list, &name, enabled))
+    writing(&engine, |app| app.set_startup(hive, list, &name, enabled))
 }
 
 #[tauri::command(async)]
@@ -267,13 +338,13 @@ fn dns_state(engine: State<Engine>) -> Result<Vec<DnsView>, Fault> {
 
 #[tauri::command(async)]
 fn set_dns(engine: State<Engine>, choice: DnsChoice, encrypted: bool) -> Result<Recorded, Fault> {
-    locked(&engine, |app| app.set_dns(choice, encrypted))
+    writing(&engine, |app| app.set_dns(choice, encrypted))
 }
 
 /// The DNS servers and startup items of a profile, as one journal run.
 #[tauri::command(async)]
 fn apply_profile_extras(engine: State<Engine>, dns: Option<ProfileDns>, startup_off: Vec<String>) -> Result<Recorded, Fault> {
-    locked(&engine, |app| app.apply_profile_extras(dns, &startup_off))
+    writing(&engine, |app| app.apply_profile_extras(dns, &startup_off))
 }
 
 /// Battery, disks and problem devices. Reads only; takes a few seconds.
@@ -321,7 +392,59 @@ fn cleanup_run(engine: State<Engine>, spots: Vec<Spot>) -> Result<Vec<Cleaned>, 
     if engine.lock().map_err(Fault::internal)?.trial {
         return Err(Fault::new("trial_only", ""));
     }
+    let _writing = Writing::start();
     Ok(WindowsCleaner.clean(&spots))
+}
+
+// ---- Running programs ----
+
+/// What is running right now, by program. Reads only.
+#[tauri::command(async)]
+fn processes(engine: State<Engine>, watching: State<Watching>) -> Result<Processes, Fault> {
+    let mut watching = watching.0.lock().map_err(Fault::internal)?;
+    let (watcher, startup) = &mut *watching;
+    // While the engine is busy with a run the last list of startup items will do.
+    if let Ok(app) = engine.try_lock()
+        && let Ok(items) = app.startup()
+    {
+        *startup = items;
+    }
+    Ok(processes::look(watcher, startup)?)
+}
+
+/// Asks programs to close, or with `force` ends them. What was not saved in
+/// them is lost, so trial mode refuses, and the engine refuses for parts of Windows.
+#[tauri::command(async)]
+fn end_processes(trial: State<Trial>, ids: Vec<ProcessId>, force: bool) -> Result<Ended, Fault> {
+    trial.refuse()?;
+    Ok(processes::end(&ids, force)?)
+}
+
+#[tauri::command(async)]
+fn process_icon(path: String) -> Option<String> {
+    processes::icon(&path)
+}
+
+#[derive(Serialize)]
+struct FileHolders {
+    path: String,
+    holders: Vec<Holder>,
+}
+
+/// Asks for a file and says which programs have it open. `None` when cancelled.
+#[tauri::command(async)]
+fn file_holders(window: WebviewWindow) -> Result<Option<FileHolders>, Fault> {
+    let Some(chosen) = window.dialog().file().set_parent(&window).blocking_pick_file() else { return Ok(None) };
+    let path = chosen.into_path().map_err(Fault::internal)?;
+    let holders = processes::holders(&path)?;
+    Ok(Some(FileHolders { path: path.display().to_string(), holders }))
+}
+
+/// Closes the taskbar and the folder windows and opens the taskbar again.
+#[tauri::command(async)]
+fn restart_explorer(trial: State<Trial>) -> Result<(), Fault> {
+    trial.refuse()?;
+    if processes::restart_explorer()? { Ok(()) } else { Err(Fault::new("no_shell", "")) }
 }
 
 /// Writes a drive for a clean install of Windows: the answer file, this
@@ -379,24 +502,70 @@ struct About {
     watch_at_logon: bool,
     /// Whether the weekly cleanup is scheduled.
     cleanup_weekly: bool,
+    /// Closing the window leaves CHYSTO in the tray.
+    tray: bool,
+    /// Whether CHYSTO starts in the tray at sign-in.
+    tray_at_logon: bool,
 }
 
 #[tauri::command(async)]
 fn about(app: AppHandle) -> Result<About, Fault> {
     let layout = layout(&app)?;
+    let settings = settings::load();
     Ok(About {
         version: env!("CARGO_PKG_VERSION"),
         installed: std::env::current_exe().is_ok_and(|exe| setup::same_file(&exe, &layout.exe())),
         managed: std::env::current_exe().is_ok_and(|exe| setup::managed(&exe)),
-        check_updates: settings::load().check_updates,
+        check_updates: settings.check_updates,
         watch_at_logon: logon::exists(),
         cleanup_weekly: logon::cleanup_exists(),
+        tray: settings.tray,
+        tray_at_logon: settings.tray && logon::tray_exists(),
     })
 }
 
 #[tauri::command]
 fn set_check_updates(on: bool) -> Result<(), Fault> {
-    Ok(settings::save(&settings::Settings { check_updates: on })?)
+    Ok(settings::change(|settings| settings.check_updates = on)?)
+}
+
+/// Keeps CHYSTO in the tray when its window is closed, or stops doing so.
+#[tauri::command(async)]
+fn set_tray(app: AppHandle, on: bool) -> Result<(), Fault> {
+    settings::change(|settings| settings.tray = on)?;
+    if on {
+        return tray::start(&app).map_err(Fault::internal);
+    }
+    tray::stop(&app);
+    // Without the rights the task stays, but what it starts sees the setting and closes at once.
+    if logon::tray_exists()
+        && let Ok(exe) = std::env::current_exe()
+    {
+        let _ = logon::set_tray(false, &exe);
+    }
+    Ok(())
+}
+
+/// Starts CHYSTO in the tray at sign-in, or stops doing so. It needs administrator rights.
+#[tauri::command(async)]
+fn set_tray_at_logon(trial: State<Trial>, on: bool) -> Result<(), Fault> {
+    trial.refuse()?;
+    let exe = std::env::current_exe()?;
+    logon::set_tray(on, &exe).map_err(|e| Fault::new("tray_task", e))
+}
+
+/// The window's language, for the tray icon to follow.
+#[tauri::command(async)]
+fn set_lang(app: AppHandle, lang: settings::Lang) -> Result<(), Fault> {
+    settings::change(|settings| settings.lang = lang)?;
+    tray::speak(&app, lang);
+    Ok(())
+}
+
+/// Where the tray icon wanted this window to open. Asked once by a new window.
+#[tauri::command]
+fn opening_place(opening: State<Opening>) -> Option<Place> {
+    opening.0.lock().ok()?.take()
 }
 
 /// Turns the watch at sign-in on or off. It needs administrator rights.
@@ -446,7 +615,7 @@ fn install_update(app: AppHandle, updates: State<Mutex<Option<update::Available>
     let folder = update_folder(&app)?;
     let new = update::download(&found, &folder)?;
     update::replace(&layout, &new, &found.version)?;
-    setup::launch(&layout).map_err(|e| Fault::new("setup_launch", e))?;
+    hand_over(&app, || setup::launch(&layout).map_err(|e| Fault::new("setup_launch", e)))?;
     app.exit(0);
     Ok(())
 }
@@ -545,11 +714,97 @@ fn setup_show(window: WebviewWindow, stage: setup::Stage) -> Result<(), Fault> {
 #[tauri::command]
 fn setup_skip(app: AppHandle, window: WebviewWindow) -> Result<(), Fault> {
     setup::mark_portable(&layout(&app)?)?;
-    if start_with_rights() {
+    if instance::call(instance::Signal::Show) || start_with_rights() {
         app.exit(0);
         return Ok(());
     }
+    settle_in(&app);
     shape(&window, setup::Stage::App).map_err(Fault::internal)
+}
+
+/// Makes this copy the one that runs in this Windows session, and puts the
+/// tray icon up when the user wants it. A copy started in the same moment may
+/// have been faster: then that one shows its window and this one closes.
+fn settle_in(app: &AppHandle) {
+    if !listen(app) && instance::call(instance::Signal::Show) {
+        std::process::exit(0);
+    }
+    // An update leaves the previous program file behind; it is no longer running.
+    // Only the copy that runs tidies up: a second one, started while the first
+    // downloads the next version, would delete the download.
+    if let (Ok(layout), Ok(folder)) = (layout(app), update_folder(app)) {
+        update::tidy(&layout, &folder);
+    }
+    if settings::load().tray
+        && let Err(error) = tray::start(app)
+    {
+        eprintln!("the tray icon could not be made: {error}");
+    }
+}
+
+/// `false` when another copy already listens.
+fn listen(app: &AppHandle) -> bool {
+    let app = app.clone();
+    instance::claim(move |signal| match signal {
+        instance::Signal::Show => open_window(&app, None),
+        instance::Signal::Quit if !busy(&app) => app.exit(0),
+        instance::Signal::Quit => {}
+    })
+}
+
+/// Starts a copy that takes over from this one. This copy steps aside first,
+/// or the new one would find it running and close; if the start fails, it comes back.
+fn hand_over(app: &AppHandle, start: impl FnOnce() -> Result<(), Fault>) -> Result<(), Fault> {
+    instance::release();
+    start().inspect_err(|_| {
+        listen(app);
+    })
+}
+
+/// How long another copy gets to close before its file is replaced or deleted.
+const CLOSING: Duration = Duration::from_secs(5);
+
+/// Closes the copy that sits in the tray, if there is one.
+fn close_other() -> Result<(), Fault> {
+    if instance::quit_other(CLOSING) { Ok(()) } else { Err(Fault::new("still_running", "")) }
+}
+
+/// Brings the window to the front, or makes a new one when it was closed.
+/// Works on its own thread: making a web view inside an event of the main
+/// thread would hang.
+pub(crate) fn open_window(app: &AppHandle, place: Option<Place>) {
+    static MAKING: Mutex<()> = Mutex::new(());
+    let app = app.clone();
+    std::thread::spawn(move || {
+        // Two quick clicks must not make two windows.
+        let _one_at_a_time = MAKING.lock();
+        if let Some(window) = app.get_webview_window("main") {
+            let _ = window.unminimize();
+            let _ = window.show();
+            let _ = window.set_focus();
+            if let Some(place) = place {
+                let _ = window.emit("place", place);
+            }
+            return;
+        }
+        if let Ok(mut opening) = app.state::<Opening>().0.lock() {
+            *opening = place;
+        }
+        let stage = layout(&app).map_or(setup::Stage::App, |layout| opening_stage(&layout));
+        if let Err(error) = make_window(&app, stage) {
+            eprintln!("the window could not be made: {error}");
+        }
+    });
+}
+
+/// Makes the window described in `tauri.conf.json`. It starts hidden so that
+/// it first appears in the right size.
+fn make_window(app: &AppHandle, stage: setup::Stage) -> tauri::Result<()> {
+    let config = app.config().app.windows.first().expect("the window is described in tauri.conf.json");
+    let window = WebviewWindowBuilder::from_config(app, config)?.build()?;
+    let _ = shape(&window, stage);
+    window.show()?;
+    window.set_focus()
 }
 
 /// Starts CHYSTO again as administrator when this run could not change
@@ -564,9 +819,9 @@ fn elevate(app: AppHandle) -> Result<(), Fault> {
     if !elevation::can_elevate() {
         return Err(Fault::new("standard_account", ""));
     }
-    if !elevation::relaunch_elevated() {
-        return Err(Fault::new("elevation_declined", ""));
-    }
+    hand_over(&app, || {
+        if elevation::relaunch_elevated() { Ok(()) } else { Err(Fault::new("elevation_declined", "")) }
+    })?;
     app.exit(0);
     Ok(())
 }
@@ -576,8 +831,18 @@ fn elevate(app: AppHandle) -> Result<(), Fault> {
 fn setup_install(app: AppHandle, desktop: bool, start_menu: bool) -> Result<(), Fault> {
     let layout = layout(&app)?;
     let source = std::env::current_exe()?;
-    setup::install(&layout, &source, setup::Options { desktop, start_menu }, env!("CARGO_PKG_VERSION"))?;
-    setup::launch(&layout).map_err(|e| Fault::new("setup_launch", e))?;
+    hand_over(&app, || {
+        // An installed copy in the tray keeps its file busy.
+        close_other()?;
+        setup::install(&layout, &source, setup::Options { desktop, start_menu }, env!("CARGO_PKG_VERSION"))?;
+        // Without the rights there is nothing to move: the tasks need them too.
+        if elevation::is_elevated()
+            && let Err(error) = logon::move_to(&layout.exe())
+        {
+            eprintln!("the sign-in tasks still start the old copy: {error}");
+        }
+        setup::launch(&layout).map_err(|e| Fault::new("setup_launch", e))
+    })?;
     app.exit(0);
     Ok(())
 }
@@ -587,6 +852,7 @@ fn setup_install(app: AppHandle, desktop: bool, start_menu: bool) -> Result<(), 
 #[tauri::command(async)]
 fn setup_uninstall(app: AppHandle) -> Result<(), Fault> {
     let layout = layout(&app)?;
+    close_other()?;
     logon::remove_on_uninstall(elevation::is_elevated());
     setup::uninstall(&layout)?;
     setup::remove_files_after_exit(&layout)?;
@@ -616,9 +882,10 @@ pub fn run() {
         Some(Err(error)) => (Mode::Trial(Overlay::new(WindowsBackend::default())), Journal::default(), Some(error.to_string())),
         None => (Mode::Trial(Overlay::new(WindowsBackend::default())), Journal::default(), None),
     };
+    let trial = matches!(backend, Mode::Trial(_));
     let app = App {
         catalog: Catalog::embedded().expect("the built-in catalog is valid"),
-        trial: matches!(backend, Mode::Trial(_)),
+        trial,
         backend,
         journal,
         hardware: Some(Hardware::detect()),
@@ -634,23 +901,48 @@ pub fn run() {
         .manage(Installing(AtomicBool::new(false)))
         .manage(JournalProblem(problem))
         .manage(Mutex::new(None::<update::Available>))
-        .setup(|app| {
-            // An update leaves the previous program file behind; it is no longer running.
-            if let (Ok(layout), Ok(folder)) = (layout(app.handle()), update_folder(app.handle())) {
-                update::tidy(&layout, &folder);
+        .manage(Trial(trial))
+        .manage(Watching::default())
+        .manage(Opening::default())
+        .manage(tray::Tray::default())
+        .on_menu_event(|app, event| match tray::chosen(event.id().as_ref()) {
+            Some(tray::Choice::Open(place)) => open_window(app, place),
+            // In the middle of a run the window comes up instead, to show what is going on.
+            Some(tray::Choice::Quit) if busy(app) => open_window(app, None),
+            Some(tray::Choice::Quit) => app.exit(0),
+            None => {}
+        })
+        .on_window_event(|window, event| {
+            // With the tray icon on, closing the window drops it and its web
+            // view, unless something is still being written: then it only hides.
+            if let WindowEvent::CloseRequested { api, .. } = event
+                && tray::on()
+                && busy(window.app_handle())
+            {
+                api.prevent_close();
+                let _ = window.hide();
             }
-            // The window starts hidden so that it first appears in the right size.
-            if let Some(window) = app.get_webview_window("main") {
-                if let Ok(layout) = layout(app.handle()) {
-                    let stage = opening_stage(&layout);
-                    // The app itself asks for administrator rights at once; setup and removal need none.
-                    if stage == setup::Stage::App && start_with_rights() {
+        })
+        .setup(|app| {
+            let app = app.handle();
+            let stage = layout(app).map_or(setup::Stage::App, |layout| opening_stage(&layout));
+            if stage == setup::Stage::App {
+                if std::env::args().any(|arg| arg == logon::TRAY_ARG) {
+                    // Started at sign-in: no window, no prompt, and nothing at all when the tray is off.
+                    if !settings::load().tray || instance::running() {
                         std::process::exit(0);
                     }
-                    let _ = shape(&window, stage);
+                    settle_in(app);
+                    return Ok(());
                 }
-                window.show()?;
+                // A copy that runs already comes to the front. Otherwise the app
+                // asks for administrator rights at once; setup and removal need none.
+                if instance::call(instance::Signal::Show) || start_with_rights() {
+                    std::process::exit(0);
+                }
+                settle_in(app);
             }
+            make_window(app, stage)?;
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -684,14 +976,31 @@ pub fn run() {
             defender_state,
             cleanup_scan,
             cleanup_run,
+            processes,
+            end_processes,
+            process_icon,
+            file_holders,
+            restart_explorer,
             make_usb,
             about,
             set_check_updates,
             set_watch_at_logon,
             set_cleanup_weekly,
+            set_tray,
+            set_tray_at_logon,
+            set_lang,
+            opening_place,
             check_update,
             install_update
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while running tauri application")
+        .run(|_, event| {
+            // The last window has closed; with the tray icon on the program stays. Quitting on purpose has a code.
+            if let RunEvent::ExitRequested { code: None, api, .. } = event
+                && tray::on()
+            {
+                api.prevent_exit();
+            }
+        });
 }

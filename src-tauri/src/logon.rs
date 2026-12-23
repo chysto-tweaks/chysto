@@ -74,15 +74,49 @@ fn register_or_delete(on: bool, exe: &std::path::Path, register: &str, task: &st
     }
 }
 
+/// CHYSTO in the tray after sign-in: `CHYSTO.exe --tray`, with the rights it
+/// needs to change Windows, so no prompt appears later. It stays running, so
+/// the task has no time limit; and it draws a window, so it runs at normal
+/// priority instead of the low one tasks get.
+pub const TRAY_ARG: &str = "--tray";
+const TRAY_TASK: &str = r"\CHYSTO\Tray";
+const REGISTER_TRAY: &str = "$ErrorActionPreference = 'Stop'; \
+    $user = \"$env:USERDOMAIN\\$env:USERNAME\"; \
+    $action = New-ScheduledTaskAction -Execute $env:CHYSTO_EXE -Argument '--tray'; \
+    $trigger = New-ScheduledTaskTrigger -AtLogOn -User $user; $trigger.Delay = 'PT15S'; \
+    $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Highest; \
+    $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero) -Priority 5; \
+    Register-ScheduledTask -TaskPath '\\CHYSTO\\' -TaskName 'Tray' -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force | Out-Null";
+
+pub fn tray_exists() -> bool {
+    task_exists(TRAY_TASK)
+}
+
+/// Turns the start in the tray at sign-in on for `exe`, or off.
+pub fn set_tray(on: bool, exe: &std::path::Path) -> Result<(), String> {
+    register_or_delete(on, exe, REGISTER_TRAY, TRAY_TASK)
+}
+
 /// Turns the watch at sign-in on for `exe`, or off.
 pub fn set(on: bool, exe: &std::path::Path) -> Result<(), String> {
     register_or_delete(on, exe, REGISTER, TASK)
 }
 
+/// Points the tasks that exist at `exe`, where CHYSTO has just been installed.
+/// The copy they were made from is often a download that gets deleted.
+pub fn move_to(exe: &std::path::Path) -> Result<(), String> {
+    for (task, register) in [(TASK, REGISTER), (CLEANUP_TASK, REGISTER_CLEANUP), (TRAY_TASK, REGISTER_TRAY)] {
+        if task_exists(task) {
+            register_or_delete(true, exe, register, task)?;
+        }
+    }
+    Ok(())
+}
+
 /// Removes the task while CHYSTO is being uninstalled. Without administrator
 /// rights Windows asks for them for this one command.
 pub fn remove_on_uninstall(elevated: bool) {
-    let tasks: Vec<&str> = [TASK, CLEANUP_TASK].into_iter().filter(|task| task_exists(task)).collect();
+    let tasks: Vec<&str> = [TASK, CLEANUP_TASK, TRAY_TASK].into_iter().filter(|task| task_exists(task)).collect();
     if tasks.is_empty() {
         return;
     }

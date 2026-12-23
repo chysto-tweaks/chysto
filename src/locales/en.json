@@ -302,7 +302,7 @@
   "size.gb": "{n} GB",
   "size.mb": "{n} MB",
   "tools.title": "Tools",
-  "tools.intro": "Startup and DNS changes go through the journal and roll back like any setting. Disk cleanup is the one thing CHYSTO does that cannot be undone.",
+  "tools.intro": "Startup and DNS changes go through the journal and roll back like any setting. Disk cleanup and removing a program cannot be undone.",
   "startup.title": "Startup",
   "startup.count": "{on} of {n} program starts at sign-in|{on} of {n} programs start at sign-in",
   "startup.note": "A switched-off item stays in the list, as in Task Manager: nothing is deleted and it can be switched back on.",

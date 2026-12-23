@@ -21,7 +21,7 @@ Version 0.1.0 is a preview, and it is honest about what it does:
 | Processes and the tray | Work. Closing a program cannot be undone, and CHYSTO warns about unsaved work. |
 | Watch, updates, command line, clean-install drive | Work. See below. |
 
-118 of the settings are marked `verified = true`: each was applied and rolled back on a clean Windows 11 26H2 in a virtual machine. Most were also checked after a restart on Home, Pro and Enterprise (the 11 context-menu ones on Pro, the newest security tweaks on Enterprise; [how](docs/TESTING.md)). The rest could not be tested: those apps are not in the current Windows images, or a VM has no High performance plan, or Windows deletes the app for good.
+117 of the settings are marked `verified = true`: each was applied and rolled back on a clean Windows 11 26H2 in a virtual machine. Most were also checked after a restart on Home, Pro and Enterprise (the 11 context-menu ones on Pro, the newest security tweaks on Enterprise; [how](docs/TESTING.md)). The rest could not be tested: those apps are not in the current Windows images, or a VM has no High performance plan, or Windows deletes the app for good.
 
 ## What it does
 

@@ -362,7 +362,7 @@ export function mockApi(): Api {
       if (!options.user.trim()) throw { code: "usb_bad_user", detail: "" };
       return folder ?? "E:\\";
     },
-    about: async () => ({ version: "0.2.2", installed: true, managed: false, check_updates: true, watch_at_logon: false, cleanup_weekly: false, tray, tray_at_logon: false }),
+    about: async () => ({ version: "0.3.0", installed: true, managed: false, check_updates: true, watch_at_logon: false, cleanup_weekly: false, tray, tray_at_logon: false }),
     setCheckUpdates: async () => {},
     setWatchAtLogon: async () => {
       throw { code: "trial_only", detail: "" };
@@ -433,7 +433,7 @@ export function mockApi(): Api {
       await wait(900);
     },
     checkUpdate: async () =>
-      ask.has("update") ? { version: "0.3.0", notes: "Демо: нова версія з виправленнями." } : null,
+      ask.has("update") ? { version: "0.4.0", notes: "Демо: нова версія з виправленнями." } : null,
     installUpdate: async () => {
       throw { code: "update_demo", detail: "" };
     },

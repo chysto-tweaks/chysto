@@ -425,7 +425,7 @@ checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
 
 [[package]]
 name = "chysto"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "chysto-engine",
  "serde",
@@ -441,7 +441,7 @@ dependencies = [
 
 [[package]]
 name = "chysto-engine"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "serde",
  "serde_json",

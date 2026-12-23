@@ -311,7 +311,7 @@ export function mockApi(): Api {
       if (!options.user.trim()) throw { code: "usb_bad_user", detail: "" };
       return folder ?? "E:\\";
     },
-    about: async () => ({ version: "0.2.1", installed: true, managed: false, check_updates: true, watch_at_logon: false, cleanup_weekly: false }),
+    about: async () => ({ version: "0.2.2", installed: true, managed: false, check_updates: true, watch_at_logon: false, cleanup_weekly: false }),
     setCheckUpdates: async () => {},
     setWatchAtLogon: async () => {
       throw { code: "trial_only", detail: "" };

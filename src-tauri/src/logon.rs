@@ -113,24 +113,33 @@ pub fn move_to(exe: &std::path::Path) -> Result<(), String> {
     Ok(())
 }
 
-/// Removes the task while CHYSTO is being uninstalled. Without administrator
-/// rights Windows asks for them for this one command.
-pub fn remove_on_uninstall(elevated: bool) {
+/// Removes the sign-in tasks and the guarded copy they run while CHYSTO is
+/// being uninstalled. Both are changed only with administrator rights; without
+/// them Windows asks once for this one command.
+pub fn remove_on_uninstall(elevated: bool, guarded: Option<std::path::PathBuf>) {
     let tasks: Vec<&str> = [TASK, CLEANUP_TASK, TRAY_TASK].into_iter().filter(|task| task_exists(task)).collect();
-    if tasks.is_empty() {
+    let guarded = guarded.filter(|exe| exe.exists());
+    if tasks.is_empty() && guarded.is_none() {
         return;
     }
     if elevated {
         for task in tasks {
             let _ = quiet("schtasks.exe", &["/delete", "/tn", task, "/f"]);
         }
+        if let Some(exe) = guarded {
+            let _ = std::fs::remove_file(exe);
+        }
         return;
     }
     use windows::core::HSTRING;
     use windows::Win32::UI::Shell::ShellExecuteW;
     use windows::Win32::UI::WindowsAndMessaging::SW_HIDE;
-    // One prompt for rights: the whole folder of tasks goes in one command.
-    let command = tasks.iter().map(|task| format!("schtasks /delete /tn {task} /f")).collect::<Vec<_>>().join(" & ");
+    // One prompt for rights: the tasks and the guarded copy go in one command.
+    let mut steps: Vec<String> = tasks.iter().map(|task| format!("schtasks /delete /tn {task} /f")).collect();
+    if let Some(exe) = guarded.as_ref().and_then(|exe| exe.to_str()).filter(|exe| !exe.contains('"')) {
+        steps.push(format!("del /f /q \"{exe}\""));
+    }
+    let command = steps.join(" & ");
     unsafe {
         ShellExecuteW(
             None,

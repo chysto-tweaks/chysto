@@ -191,6 +191,105 @@ fn remove_file(path: &Path) -> io::Result<()> {
     }
 }
 
+// ---- The guarded copy ----
+//
+// A per-user install sits in `%LOCALAPPDATA%\Programs\Chysto`, a folder the
+// account can change, so any program that account runs — not only one with
+// administrator rights — can replace the exe or drop a DLL next to it. A
+// scheduled task that ran that exe with the highest rights would then run
+// whatever had been put there. So the sign-in tasks run a copy of CHYSTO kept
+// in `%ProgramData%\Chysto`, next to the journal, in a folder locked down to
+// administrators. A machine-wide (MSI) install already sits in Program Files
+// and needs none of this.
+
+/// The well-known SIDs the folder is locked to, which do not change with the
+/// Windows display language: SYSTEM, the Administrators group, the Users group.
+const SYSTEM_SID: &str = "*S-1-5-18";
+const ADMINISTRATORS_SID: &str = "*S-1-5-32-544";
+const USERS_SID: &str = "*S-1-5-32-545";
+/// The guarded exe is renamed to this while a newer one takes its place, because
+/// a running file can be renamed but not overwritten.
+const GUARDED_OLD: &str = "CHYSTO.old.exe";
+
+/// The folder the guarded copy and the journal live in: `%ProgramData%\Chysto`.
+pub fn guarded_dir() -> Option<PathBuf> {
+    std::env::var_os("ProgramData").map(|root| PathBuf::from(root).join("Chysto"))
+}
+
+/// The guarded copy the sign-in tasks run.
+pub fn guarded_exe() -> Option<PathBuf> {
+    guarded_dir().map(|dir| dir.join(EXE_NAME))
+}
+
+fn icacls(args: &[&str]) -> Result<(), Problem> {
+    let output = Command::new("icacls").args(args).creation_flags(CREATE_NO_WINDOW).output().map_err(|e| Problem::new("guard", e))?;
+    if output.status.success() {
+        Ok(())
+    } else {
+        Err(Problem::new("guard", String::from_utf8_lossy(&output.stderr).trim().to_string()))
+    }
+}
+
+/// Makes `%ProgramData%\Chysto` and locks it down so only SYSTEM and
+/// administrators may change anything in it, while everyone may read and run.
+/// Idempotent. Needs administrator rights. Returns the folder.
+pub fn harden() -> Result<PathBuf, Problem> {
+    let dir = guarded_dir().ok_or_else(|| Problem::new("guard", "ProgramData is not set"))?;
+    fs::create_dir_all(&dir).map_err(|e| Problem::new("guard", e))?;
+    let path = dir.to_string_lossy();
+    // Drop the rights inherited from ProgramData, which let any account create files here.
+    icacls(&[&path, "/inheritance:r"])?;
+    icacls(&[
+        &path,
+        "/grant:r",
+        &format!("{SYSTEM_SID}:(OI)(CI)F"),
+        &format!("{ADMINISTRATORS_SID}:(OI)(CI)F"),
+        &format!("{USERS_SID}:(OI)(CI)RX"),
+    ])?;
+    Ok(dir)
+}
+
+fn copy_guarded(source: &Path, exe: &Path) -> Result<(), Problem> {
+    if same_file(source, exe) {
+        return Ok(());
+    }
+    if let Err(error) = fs::copy(source, exe) {
+        // A task may be running the guarded copy; move the running file aside first.
+        if exe.exists() {
+            if let Some(dir) = exe.parent() {
+                let old = dir.join(GUARDED_OLD);
+                let _ = fs::remove_file(&old);
+                fs::rename(exe, &old).map_err(|_| Problem::new("guard", error))?;
+            }
+            fs::copy(source, exe).map_err(|e| Problem::new("guard", e))?;
+        } else {
+            return Err(Problem::new("guard", error));
+        }
+    }
+    Ok(())
+}
+
+/// Puts `source` in the guarded folder, locks the folder down, and returns the
+/// guarded copy's path. Needs administrator rights.
+pub fn guard(source: &Path) -> Result<PathBuf, Problem> {
+    let dir = harden()?;
+    let _ = fs::remove_file(dir.join(GUARDED_OLD));
+    let exe = dir.join(EXE_NAME);
+    copy_guarded(source, &exe)?;
+    Ok(exe)
+}
+
+/// Locks the folder down (the journal lives there too) and, only if the guarded
+/// copy is already in use by a task, refreshes it from `source`. Does nothing
+/// useful without administrator rights, and never fails loudly. The guarded copy
+/// is removed on uninstall by `logon::remove_on_uninstall`, with the tasks.
+pub fn reguard(source: &Path) {
+    let _ = harden();
+    if guarded_exe().is_some_and(|exe| exe.exists()) {
+        let _ = guard(source);
+    }
+}
+
 fn set_link(link: &Path, wanted: bool, target: &Path, dir: &Path) -> Result<(), Problem> {
     if !wanted {
         return remove_file(link).map_err(|e| Problem::new("setup_shortcut", e));
@@ -255,6 +354,13 @@ mod tests {
             registry: false,
         };
         (layout, source)
+    }
+
+    #[test]
+    fn the_guarded_copy_sits_in_programdata_beside_the_journal() {
+        let exe = guarded_exe().expect("ProgramData is set on Windows");
+        assert!(exe.ends_with(r"Chysto\CHYSTO.exe"));
+        assert!(exe.starts_with(std::env::var("ProgramData").unwrap()));
     }
 
     #[test]

@@ -312,3 +312,13 @@ The exe and the MSI of the draft release, before it was published. The stand-in 
 - **The MSI** over 0.2.2 finished with 0, with one entry in Installed apps. Removed with `/qn` while CHYSTO sat in the tray, it finished with 0, the copy closed within 9 seconds and the folder was gone.
 
 Not covered: upgrading the MSI while CHYSTO sits in the tray. If the upgrade takes longer than a few seconds the copy in the tray closes, because its file is gone.
+
+## The guarded sign-in copy, 2026-12-23, Enterprise 26300
+
+CHYSTO 0.3.1 moves what the sign-in tasks run into `%ProgramData%\Chysto`, a folder only administrators can change. Driven through the window's debugging port, on a clean `ready` snapshot.
+
+- **The task runs the guarded copy.** With the tray turned on from a per-user copy, `\CHYSTO\Tray` runs `C:\ProgramData\Chysto\CHYSTO.exe --tray` at the highest rights, and the guarded copy was there. `icacls` showed the folder with inheritance removed and only SYSTEM (F), Administrators (F) and Users (RX) — no write for an ordinary account.
+- **A non-administrator cannot tamper.** A process running as the signed-in user but without administrator rights was refused ("Access denied") both when overwriting the guarded exe and when planting a `version.dll` next to it; the guarded copy was unchanged. Starting the task launched the ProgramData copy.
+- **An older task is migrated.** A task made the way 0.3.0 made it, running the user-writable exe, was moved onto the guarded copy the first time 0.3.1 ran with administrator rights.
+- **Uninstall** removed the guarded copy and the tasks and kept the journal.
+- **The MSI** copy's task points at `C:\Program Files\CHYSTO\chysto.exe` and makes no guarded copy; removing the MSI left no files or tasks.

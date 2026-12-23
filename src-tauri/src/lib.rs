@@ -550,8 +550,7 @@ fn set_tray(app: AppHandle, on: bool) -> Result<(), Fault> {
 #[tauri::command(async)]
 fn set_tray_at_logon(trial: State<Trial>, on: bool) -> Result<(), Fault> {
     trial.refuse()?;
-    let exe = std::env::current_exe()?;
-    logon::set_tray(on, &exe).map_err(|e| Fault::new("tray_task", e))
+    logon::set_tray(on, &task_exe(on)?).map_err(|e| Fault::new("tray_task", e))
 }
 
 /// The window's language, for the tray icon to follow.
@@ -568,14 +567,26 @@ fn opening_place(opening: State<Opening>) -> Option<Place> {
     opening.0.lock().ok()?.take()
 }
 
+/// The exe a sign-in task should run. A per-user or portable copy lives where
+/// the account can change it, so turning a task on puts a copy in a folder only
+/// administrators can change and points the task there; a machine-wide (MSI)
+/// copy already sits in such a place. Turning a task off only deletes it, so the
+/// path does not matter then.
+fn task_exe(on: bool) -> Result<std::path::PathBuf, Fault> {
+    let current = std::env::current_exe()?;
+    if !on || setup::managed(&current) {
+        return Ok(current);
+    }
+    Ok(setup::guard(&current)?)
+}
+
 /// Turns the watch at sign-in on or off. It needs administrator rights.
 #[tauri::command(async)]
 fn set_watch_at_logon(engine: State<Engine>, on: bool) -> Result<(), Fault> {
     if engine.lock().map_err(Fault::internal)?.trial {
         return Err(Fault::new("trial_only", ""));
     }
-    let exe = std::env::current_exe()?;
-    logon::set(on, &exe).map_err(|e| Fault::new("watch_task", e))
+    logon::set(on, &task_exe(on)?).map_err(|e| Fault::new("watch_task", e))
 }
 
 /// Turns the weekly cleanup of the safe spots on or off. It needs administrator rights.
@@ -584,8 +595,7 @@ fn set_cleanup_weekly(engine: State<Engine>, on: bool) -> Result<(), Fault> {
     if engine.lock().map_err(Fault::internal)?.trial {
         return Err(Fault::new("trial_only", ""));
     }
-    let exe = std::env::current_exe()?;
-    logon::set_cleanup(on, &exe).map_err(|e| Fault::new("cleanup_task", e))
+    logon::set_cleanup(on, &task_exe(on)?).map_err(|e| Fault::new("cleanup_task", e))
 }
 
 /// A newer release, if there is one and the user wants to know.
@@ -615,6 +625,10 @@ fn install_update(app: AppHandle, updates: State<Mutex<Option<update::Available>
     let folder = update_folder(&app)?;
     let new = update::download(&found, &folder)?;
     update::replace(&layout, &new, &found.version)?;
+    // The sign-in tasks run a guarded copy; keep it in step with the new version.
+    if elevation::is_elevated() {
+        setup::reguard(&layout.exe());
+    }
     hand_over(&app, || setup::launch(&layout).map_err(|e| Fault::new("setup_launch", e)))?;
     app.exit(0);
     Ok(())
@@ -722,6 +736,25 @@ fn setup_skip(app: AppHandle, window: WebviewWindow) -> Result<(), Fault> {
     shape(&window, setup::Stage::App).map_err(Fault::internal)
 }
 
+/// Locks down `%ProgramData%\Chysto` and makes sure any sign-in task runs the
+/// guarded copy there, not a per-user file the account can change. Run elevated
+/// at startup, so a task made by an older CHYSTO — which ran the per-user exe —
+/// is moved onto the guarded copy. Never fails loudly.
+fn guard_tasks() {
+    let Ok(current) = std::env::current_exe() else { return };
+    let have_tasks = logon::exists() || logon::cleanup_exists() || logon::tray_exists();
+    // A machine-wide copy already sits where only administrators can change it,
+    // and so does the guarded copy itself: for them, only harden the journal folder.
+    let own = setup::guarded_exe().is_some_and(|guarded| setup::same_file(&guarded, &current));
+    if setup::managed(&current) || own || !have_tasks {
+        setup::reguard(&current);
+        return;
+    }
+    if let Ok(guarded) = setup::guard(&current) {
+        let _ = logon::move_to(&guarded);
+    }
+}
+
 /// Makes this copy the one that runs in this Windows session, and puts the
 /// tray icon up when the user wants it. A copy started in the same moment may
 /// have been faster: then that one shows its window and this one closes.
@@ -734,6 +767,11 @@ fn settle_in(app: &AppHandle) {
     // downloads the next version, would delete the download.
     if let (Ok(layout), Ok(folder)) = (layout(app), update_folder(app)) {
         update::tidy(&layout, &folder);
+    }
+    // Run elevated, secure the sign-in tasks and the ProgramData folder (the
+    // journal lives there), off the main thread so the window is not held up.
+    if elevation::is_elevated() {
+        std::thread::spawn(guard_tasks);
     }
     if settings::load().tray
         && let Err(error) = tray::start(app)
@@ -835,11 +873,14 @@ fn setup_install(app: AppHandle, desktop: bool, start_menu: bool) -> Result<(), 
         // An installed copy in the tray keeps its file busy.
         close_other()?;
         setup::install(&layout, &source, setup::Options { desktop, start_menu }, env!("CARGO_PKG_VERSION"))?;
+        // Point any sign-in tasks at a guarded copy of the freshly installed exe.
         // Without the rights there is nothing to move: the tasks need them too.
-        if elevation::is_elevated()
-            && let Err(error) = logon::move_to(&layout.exe())
-        {
-            eprintln!("the sign-in tasks still start the old copy: {error}");
+        if elevation::is_elevated() && (logon::exists() || logon::cleanup_exists() || logon::tray_exists()) {
+            let installed = layout.exe();
+            let exe = setup::guard(&installed).unwrap_or(installed);
+            if let Err(error) = logon::move_to(&exe) {
+                eprintln!("the sign-in tasks still start the old copy: {error}");
+            }
         }
         setup::launch(&layout).map_err(|e| Fault::new("setup_launch", e))
     })?;
@@ -853,7 +894,8 @@ fn setup_install(app: AppHandle, desktop: bool, start_menu: bool) -> Result<(), 
 fn setup_uninstall(app: AppHandle) -> Result<(), Fault> {
     let layout = layout(&app)?;
     close_other()?;
-    logon::remove_on_uninstall(elevation::is_elevated());
+    // The tasks and the guarded copy are removed together, under one prompt for rights.
+    logon::remove_on_uninstall(elevation::is_elevated(), setup::guarded_exe());
     setup::uninstall(&layout)?;
     setup::remove_files_after_exit(&layout)?;
     app.exit(0);
